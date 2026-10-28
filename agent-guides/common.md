@@ -35,8 +35,10 @@ caprichometro_docs/
 │   └── ios.md
 ├── product/
 ├── architecture/
+│   ├── firebase-data-contract.md
 │   └── decisions/
 └── development/
+    └── git-workflow.md
 ```
 
 `agent-guides/` contiene instrucciones de trabajo. Los flujos del producto pertenecen a `product/`; la arquitectura, el contrato de datos y las decisiones técnicas, a `architecture/`; las convenciones de Git y de pruebas, a `development/`. La guía Android y los documentos detallados se añadirán cuando se preparen: no los cites como archivos existentes antes de comprobarlo.
@@ -60,18 +62,7 @@ Cuando se integre el submódulo, cada repo de aplicación tendrá un `AGENTS.md`
 - Representa errores esperados de forma explícita y tradúcelos a mensajes comprensibles. Conserva el motivo técnico para el diagnóstico sin mostrar información sensible.
 - No cambies nombres persistidos para hacerlos coincidir con las convenciones locales del lenguaje. Por ejemplo, la propiedad Swift `userID` se guarda actualmente como `userId`.
 
-Como referencia inicial, el formato verificado durante este trabajo es:
-
-| Ubicación | Campos y tipos relevantes |
-| --- | --- |
-| `users/{uid}` | `username`: string; `createdAt`: Timestamp de Firestore. El UID es el ID del documento. |
-| `usernames/{username}` | `uid`: string. El ID es el nombre de usuario normalizado. |
-| `friendships/{friendshipID}` | `memberIDs`: array de dos UID; `requestedBy`: string; `status`: string; `createdAt` y `updatedAt`: Timestamp de Firestore. |
-| `caprices/{documentID}` | `userId`, `type`, `question`, `answer1`, `answer2`: string; `timestamp`: entero de milisegundos desde Unix epoch. |
-
-Los estados de amistad son exactamente `pending`, `accepted` y `declined`. El ID de relación se construye ordenando los dos UID y uniéndolos con `_`. Algunas escrituras Android incluyen un campo adicional `id`; iOS utiliza el ID del documento. No conviertas ese campo adicional en un requisito nuevo sin coordinar ambos lectores.
-
-Los perfiles y las amistades usan Timestamp, mientras que el campo actual `caprices.timestamp` usa milisegundos numéricos. Conserva esa diferencia mientras no se acuerde una migración.
+Los campos, tipos, consultas y diferencias entre clientes se describen en el [contrato de datos de Firebase](../architecture/firebase-data-contract.md). Consúltalo cuando una tarea afecte al formato compartido de datos.
 
 ## 5. Interfaz y experiencia de usuario
 
@@ -105,9 +96,7 @@ Los perfiles y las amistades usan Timestamp, mientras que el campo actual `capri
 
 - Mantén esta guía para los acuerdos duraderos. Los detalles del producto, los esquemas completos y las decisiones extensas deben vivir en sus documentos específicos cuando se creen.
 - Distingue siempre **implementado**, **planificado** y **pendiente de decidir**. Actualiza la documentación con el comportamiento real del código.
-- El flujo Git acordado es sencillo: `main` o `master` para versiones estables, `develop` para integración y ramas `feature/...` para funcionalidades. En repos separados no hace falta añadir la plataforma al nombre de `develop`.
-- Ejemplos de ramas: `feature/authentication`, `feature/friendships`, `feature/caprices`, `feature/caprice-photos` y `feature/caprice-timer`. Las funcionalidades se integran mediante pull request a `develop`.
-- Escribe los títulos y descripciones de commit en inglés. Usa `feat` para funcionalidad, `fix` para correcciones, `test` para pruebas, `docs` para documentación y `chore` para organización o mantenimiento.
+- Las cinco ramas funcionales, la integración de cambios, los nombres de commit y la actualización del submódulo se describen en el [flujo de trabajo con Git](../development/git-workflow.md).
 - Respeta las ramas y cambios locales existentes. No cambies de rama, crees commits, publiques cambios ni actualices referencias del submódulo por el mero hecho de editar un documento: hazlo cuando forme parte de la tarea autorizada.
 - Entrega un resumen de archivos afectados, comportamiento resultante, comprobaciones realizadas y limitaciones pendientes. Cuando el usuario escriba el código, da pasos ordenados y aclara qué se añade y qué se sustituye.
 
