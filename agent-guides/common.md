@@ -10,7 +10,7 @@ El proyecto incluye registro e inicio de sesión, perfiles identificados por un 
 
 La duración de cinco minutos es un requisito del producto. Las fotos, la cuenta atrás y la votación completa no deben darse por implementadas en ambas plataformas: comprueba el estado del código y diferencia las funciones disponibles de las acordadas para después.
 
-Se ha acordado organizar el proyecto en tres repositorios: caprichometro_android, caprichometro_iOS y `caprichometro_docs`. El repositorio de documentación se utilizará como submódulo Git de las aplicaciones. La creación de este repositorio no implica que los otros repositorios ya se hayan separado ni que los submódulos estén instalados.
+Se ha acordado organizar el proyecto en tres repositorios: `Caprichometro-Android`, `Caprichometro-iOS` y `caprichometro_docs`. El repositorio de documentación se utiliza como submódulo Git (`shared-docs/`) de las aplicaciones. La aplicación Android ya cuenta con su repositorio independiente y submódulo integrado.
 
 ## 2. Reglas generales para modificar el código
 
@@ -32,6 +32,7 @@ caprichometro_docs/
 ├── README.md
 ├── agent-guides/
 │   ├── common.md
+│   ├── android.md
 │   └── ios.md
 ├── product/
 ├── architecture/
@@ -41,7 +42,7 @@ caprichometro_docs/
     └── git-workflow.md
 ```
 
-`agent-guides/` contiene instrucciones de trabajo. Los flujos del producto pertenecen a `product/`; la arquitectura, el contrato de datos y las decisiones técnicas, a `architecture/`; las convenciones de Git y de pruebas, a `development/`. La guía Android y los documentos detallados se añadirán cuando se preparen: no los cites como archivos existentes antes de comprobarlo.
+`agent-guides/` contiene instrucciones de trabajo. Los flujos del producto pertenecen a `product/`; la arquitectura, el contrato de datos y las decisiones técnicas, a `architecture/`; las convenciones de Git y de pruebas, a `development/`. Los documentos detallados de producto y arquitectura se añadirán cuando se preparen: no los cites como archivos existentes antes de comprobarlo.
 
 En las aplicaciones, organiza el código con estas responsabilidades:
 
