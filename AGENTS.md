@@ -7,6 +7,7 @@ Este repositorio contiene la documentación compartida de Caprichómetro para An
 Consulta los documentos relacionados con la tarea:
 
 - [common.md](agent-guides/common.md): acuerdos e instrucciones compartidas.
+- [android.md](agent-guides/android.md): particularidades de Kotlin, Jetpack Compose, Gradle y Android Studio.
 - [ios.md](agent-guides/ios.md): particularidades de Swift, SwiftUI y Xcode.
 - [Contrato de Firebase](architecture/firebase-data-contract.md): colecciones, campos, tipos y diferencias entre clientes.
 - [Flujo de Git](development/git-workflow.md): ramas acordadas, commits y actualización del submódulo.
@@ -17,10 +18,11 @@ Consulta los documentos relacionados con la tarea:
 - Documenta los acuerdos expresos y el funcionamiento comprobado. Distingue lo implementado de lo pendiente.
 - No añadas funcionalidades, validaciones, restricciones o tareas que el usuario no haya pedido.
 - Mantén las instrucciones compartidas en `common.md` y solo las particularidades en las guías de plataforma.
-- Conserva los nueve apartados existentes de las guías `common.md` e `ios.md`.
+- Conserva los nueve apartados existentes de las guías `common.md`, `android.md` e `ios.md`.
 - Mantén el esquema de datos en el contrato de Firebase y el procedimiento de Git en su documento. Enlaza a ellos para evitar duplicaciones.
 - Escribe documentación breve en español y conserva los identificadores del código en inglés.
 - Las tareas de este repositorio modifican documentación. Los cambios en las apps o en Firebase deben formar parte de una petición que los autorice.
+- **Prefijo de commits obligatorio:** Cualquier commit realizado dentro de este repositorio (`caprichometro_docs`) o que modifique únicamente documentación debe usar el prefijo `docs:` (por ejemplo, `docs: update Android guide and commit rules`), nunca `feat:`, `fix:` ni `refactor:`.
 
 ## Comprobación y entrega
 
