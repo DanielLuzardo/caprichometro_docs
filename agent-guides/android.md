@@ -29,7 +29,8 @@ app/
 │   │   ├── AndroidManifest.xml
 │   │   ├── java/com/example/caprichometro/
 │   │   │   ├── domain/
-│   │   │   │   ├── model/ (Caprice, User, UserProfile, UsernameRules, IncomingFriendRequest)
+│   │   │   │   ├── model/ (Caprice con Builder, User, UserProfile, UsernameRules, IncomingFriendRequest)
+│   │   │   │   ├── validation/ (Validator, BaseValidator, ValidationResult, CapriceValidators - Chain of Responsibility)
 │   │   │   │   ├── repository/ (AuthRepository, CapriceRepository, UserProfileRepository)
 │   │   │   │   └── friendship/ (Friendship, FriendshipStatus, FriendshipRepository)
 │   │   │   ├── application/usecase/
@@ -48,12 +49,30 @@ app/
 │   └── test/java/com/example/caprichometro/
 │       ├── auth/ (AuthViewModelTest, AuthUseCasesTest)
 │       ├── friendship/ (FriendshipUseCasesTest)
-│       ├── caprice/ (SaveCapriceUseCaseTest)
+│       ├── caprice/ (SaveCapriceUseCaseTest, CapricePatternsTest)
 │       └── domain/ (UsernameRulesTest)
 shared-docs/ (submódulo git a caprichometro_docs)
 ```
 
-## 4. Convenciones de código
+## 4. Patrones de Diseño Implementados (PAMN)
+
+El proyecto incorpora patrones de diseño clásicos (GoF) en consonancia con la asignatura:
+
+1. **Patrón Creacional - Builder (`Caprice.Builder`)**:
+   - Ubicación: `domain/model/Caprice.kt`.
+   - Propósito: Construcción fluida y desacoplada de caprichos con validación de obligatoriedad antes de emitir la instancia inmutable.
+2. **Patrón de Comportamiento - Chain of Responsibility (`Validator<T>`)**:
+   - Ubicación: `domain/validation/`.
+   - Eslabones: `NotBlankValidator` ➔ `MinLengthValidator` ➔ `DifferentOptionsValidator`.
+   - Propósito: Desacopla la lógica de validación de los formularios de la interfaz gráfica y de los casos de uso.
+3. **Patrón de Comportamiento - Observer (`StateFlow` / `SharedFlow`)**:
+   - Ubicación: Capa `presentation` (`AuthViewModel`, `CapriceViewModel`, `FriendshipViewModel`).
+   - Propósito: Notificación reactiva de cambios de estado hacia los Composables de Jetpack Compose.
+4. **Patrón Estructural - Adapter (Arquitectura Hexagonal)**:
+   - Ubicación: `infrastructure/data/` y `infrastructure/auth/`.
+   - Propósito: Adaptadores tecnológicos concretos que implementan los puertos de dominio aislando Firebase.
+
+## 5. Convenciones de código
 
 - Usa `UpperCamelCase` para clases, interfaces y objetos en Kotlin, y `lowerCamelCase` para propiedades, funciones y parámetros.
 - Prefiere `data class` para modelos inmutables del dominio, `enum class` para estados cerrados (`FriendshipStatus`), y `interface` para los puertos del dominio.
@@ -65,7 +84,7 @@ shared-docs/ (submódulo git a caprichometro_docs)
 - Evita llamadas bloqueantes en el hilo principal (`Dispatchers.Main`); delega operaciones de E/S pesadas a `Dispatchers.IO` o a las tareas asíncronas de Firebase (`await()`).
 - Respeta estrictamente los nombres persistidos en Firestore acordados con iOS (`userId`, `memberIDs`, `requestedBy`, `status`, `createdAt`, `updatedAt`).
 
-## 5. Interfaz y experiencia de usuario
+## 6. Interfaz y experiencia de usuario
 
 - Utiliza Jetpack Compose nativo con tema oscuro y acento lima:
   - `DarkBackground = Color(0xFF121212)`
@@ -76,49 +95,36 @@ shared-docs/ (submódulo git a caprichometro_docs)
 - Las vistas Compose hijas deben ser *stateless* respecto a la navegación: delegan eventos mediante funciones lambda / callbacks (`onNavigateBack`, `onTimerFinished`, etc.).
 - Las vistas previas (`@Preview`) de Compose deben instanciar composables con datos ficticios o estados fijos sin depender de conexiones activas a Firebase.
 
-## 6. Validación, pruebas y ejecución
+## 7. Validación, pruebas y ejecución
 
 La base Android contiene estas validaciones clave:
 
 - `UsernameRules.normalize` elimina espacios exteriores, retira `@` inicial y convierte a minúsculas.
 - `UsernameRules.isValid` valida de 3 a 15 caracteres alfanuméricos y guiones bajos (`^[a-zA-Z0-9_]{3,15}$`).
-- Validación de email con `android.util.Patterns.EMAIL_ADDRESS`, contraseña mínima de 6 caracteres y comprobación de que la fecha de nacimiento no sea futura.
-- Prevención de duplicados de amistad y validación de disponibilidad de username en Firestore antes de registrar.
+- Validación de email, longitud mínima de contraseña y fecha de nacimiento válida.
+- Validación de formulario con **Chain of Responsibility** (`domain/validation`).
+- Construcción de modelos con **Builder** (`Caprice.Builder`).
 
-La suite de pruebas unitarias se ubica en `app/src/test/` y utiliza **JUnit 5 / JUnit 4**, **MockK** y **kotlinx-coroutines-test**:
-- `AuthUseCasesTest`: Valida flujos de registro, colisiones de nombre, inicio con Google y borrado de cuenta.
-- `AuthViewModelTest`: Valida el comportamiento del ViewModel, auto-login y cierre de sesión.
-- `FriendshipUseCasesTest`: Valida el filtrado de solicitudes entrantes, respuestas (aceptar/rechazar) y listado de amigos.
-- `SaveCapriceUseCaseTest`: Valida el guardado de caprichos en el repositorio.
-- `UsernameRulesTest`: Valida la normalización y expresiones regulares del nombre de usuario.
+La suite de pruebas unitarias se ubica en `app/src/test/` y utiliza **JUnit 5**, **MockK** y **AssertJ**:
+- `AuthUseCasesTest`: Valida flujos de autenticación.
+- `AuthViewModelTest`: Valida ViewModels y auto-login.
+- `FriendshipUseCasesTest`: Valida solicitudes y amigos.
+- `SaveCapriceUseCaseTest`: Valida guardado de caprichos con el Builder.
+- `CapricePatternsTest`: Valida unitariamente el patrón **Builder** y la cadena **Chain of Responsibility**.
+- `UsernameRulesTest`: Valida normalización y regex.
 
-Para compilar y ejecutar pruebas unitarias con Gradle (no se requiere emulador):
-```bash
-./gradlew testDebugUnitTest
-```
-
-## 7. Seguridad y tratamiento de datos
+## 8. Seguridad y tratamiento de datos
 
 - El archivo `app/google-services.json` y `local.properties` contienen credenciales y configuración local sensibles. Deben permanecer **estrictamente ignorados por Git** en `.gitignore`.
-- La autenticación de Google se gestiona mediante Google Credential Manager y `GoogleIdTokenCredential` usando el `WEB_CLIENT_ID` inyectado por BuildConfig.
-- En `AuthViewModel`, el método `signOut()` y `deleteAccount()` cancelan activamente los escuchadores en tiempo real (`friendshipViewModel.stopListening()`) antes de revocar el token en Firebase, evitando excepciones de tipo `PERMISSION_DENIED`.
-- En `FirestoreUserProfileRepository`, la reserva de nombre de usuario y el perfil de usuario se guardan atómicamente en un `batch` de Firestore (`users/{uid}` y `usernames/{username}`).
-- El inicio de sesión con Google verifica si el usuario ya existe en Firestore; si es nuevo, deriva un `@username` válido sin colisiones y crea su documento automáticamente.
-
-## 8. Documentación y entrega de cambios
-
-- Mantén sincronizado este repositorio con el flujo de trabajo de Git acordado en [git-workflow.md](../development/git-workflow.md):
-  - `main`: Versiones estables.
-  - `develop`: Rama de integración principal.
-  - Cinco ramas funcionales acordadas: `feature/authentication`, `feature/friendships`, `feature/caprices`, `feature/voting`, `feature/profile`.
-- Los mensajes de commit se escriben en **inglés** usando **Conventional Commits** (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`).
-- Las modificaciones en contratos de datos compartidos deben actualizarse en `shared-docs/architecture/firebase-data-contract.md` antes de aplicarse en código.
+- La autenticación de Google se gestiona mediante Google Credential Manager.
+- En `AuthViewModel`, `signOut()` y `deleteAccount()` cancelan activamente los escuchadores (`friendshipViewModel.stopListening()`) antes de revocar el token en Firebase para evitar errores `PERMISSION_DENIED`.
+- En `FirestoreUserProfileRepository`, la reserva de nombre de usuario y el perfil de usuario se guardan atómicamente en un batch de Firestore.
 
 ## 9. Verificación de cambios (obligatorio)
 
 Antes de dar por finalizada cualquier tarea en Android, debe verificarse:
 
 1. Que las capas respeten la regla de dependencia de la Arquitectura Hexagonal.
-2. Que no se rompa la compatibilidad con iOS en Firestore (fechas con `Date` / `Timestamp`, arrays con `memberIDs`, estados en minúsculas).
+2. Que no se rompa la compatibilidad con iOS en Firestore.
 3. Que la suite de pruebas unitarias compile y pase limpiamente (`./gradlew testDebugUnitTest`).
-4. Que no se incluyan archivos generados (`build/`, `.gradle/`, `local.properties`, `google-services.json`).
+4. Que no se incluyan archivos generados en Git.
