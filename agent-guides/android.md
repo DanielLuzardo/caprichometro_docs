@@ -10,13 +10,13 @@ La base revisada incluye `AuthViewModel`, `FriendshipViewModel` y `CapriceViewMo
 
 ## 2. Reglas generales para modificar el código
 
-- Conserva el ciclo de vida de Jetpack Compose y la inicialización de dependencias en `MainActivity`.
+- Conserva el ciclo de vida de Jetpack Compose y la inicialización de dependencias delegada en `ViewModelFactory`.
 - Mantén las versiones de Gradle (`build.gradle.kts`, `settings.gradle.kts`, `gradle/libs.versions.toml`). Al añadir una dependencia, comprueba que se agregue en el catálogo de versiones y en el bloque `dependencies` correspondiente.
 - Respeta los niveles de API de Android: `compileSdk = 34`, `minSdk = 26`, `targetSdk = 34`.
 - Respeta estrictamente la **Arquitectura Hexagonal (Ports & Adapters)**:
   - La capa `domain` **NO** debe importar librerías de Android (`android.*`, `androidx.*`) ni de Firebase (`com.google.firebase.*`).
   - La capa `application` solo coordina casos de uso interactuando con los puertos (interfaces) del dominio.
-  - La capa `infrastructure` contiene las implementaciones reales de datos, autenticación y la interfaz de usuario en Compose.
+  - La capa `infrastructure` contiene las implementaciones reales de datos, autenticación, fábricas y la interfaz de usuario en Compose.
 
 ## 3. Estructura del proyecto
 
@@ -40,6 +40,7 @@ app/
 │   │   │   └── infrastructure/
 │   │   │       ├── auth/ (FirebaseAuthRepository)
 │   │   │       ├── data/ (FirestoreCapriceRepository, FirestoreFriendshipRepository, FirestoreUserProfileRepository)
+│   │   │       ├── factory/ (ViewModelFactory - Patrón Creacional Factory)
 │   │   │       └── ui/
 │   │   │           ├── auth/ (AuthScreen, AuthViewModel)
 │   │   │           ├── friendship/ (AddFriendScreen, FriendshipViewModel)
@@ -58,17 +59,20 @@ shared-docs/ (submódulo git a caprichometro_docs)
 
 El proyecto incorpora patrones de diseño clásicos (GoF) en consonancia con la asignatura:
 
-1. **Patrón Creacional - Builder (`Caprice.Builder`)**:
+1. **Patrón Creacional - Factory (`ViewModelFactory`)**:
+   - Ubicación: `infrastructure/factory/ViewModelFactory.kt`.
+   - Propósito: Centraliza la creación e inyección de casos de uso y repositorios hacia los ViewModels, limpiando `MainActivity` y desacoplando la UI de los detalles de infraestructura.
+2. **Patrón Creacional - Builder (`Caprice.Builder`)**:
    - Ubicación: `domain/model/Caprice.kt`.
    - Propósito: Construcción fluida y desacoplada de caprichos con validación de obligatoriedad antes de emitir la instancia inmutable.
-2. **Patrón de Comportamiento - Chain of Responsibility (`Validator<T>`)**:
+3. **Patrón de Comportamiento - Chain of Responsibility (`Validator<T>`)**:
    - Ubicación: `domain/validation/`.
    - Eslabones: `NotBlankValidator` ➔ `MinLengthValidator` ➔ `DifferentOptionsValidator`.
    - Propósito: Desacopla la lógica de validación de los formularios de la interfaz gráfica y de los casos de uso.
-3. **Patrón de Comportamiento - Observer (`StateFlow` / `SharedFlow`)**:
+4. **Patrón de Comportamiento - Observer (`StateFlow` / `SharedFlow`)**:
    - Ubicación: Capa `presentation` (`AuthViewModel`, `CapriceViewModel`, `FriendshipViewModel`).
    - Propósito: Notificación reactiva de cambios de estado hacia los Composables de Jetpack Compose.
-4. **Patrón Estructural - Adapter (Arquitectura Hexagonal)**:
+5. **Patrón Estructural - Adapter (Arquitectura Hexagonal)**:
    - Ubicación: `infrastructure/data/` y `infrastructure/auth/`.
    - Propósito: Adaptadores tecnológicos concretos que implementan los puertos de dominio aislando Firebase.
 
@@ -104,6 +108,7 @@ La base Android contiene estas validaciones clave:
 - Validación de email, longitud mínima de contraseña y fecha de nacimiento válida.
 - Validación de formulario con **Chain of Responsibility** (`domain/validation`).
 - Construcción de modelos con **Builder** (`Caprice.Builder`).
+- Creación de dependencias con **Factory** (`ViewModelFactory`).
 
 La suite de pruebas unitarias se ubica en `app/src/test/` y utiliza **JUnit 5**, **MockK** y **AssertJ**:
 - `AuthUseCasesTest`: Valida flujos de autenticación.
