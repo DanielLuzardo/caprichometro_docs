@@ -72,6 +72,7 @@ CaprichometroTests/
 - Conserva la relación entre `invalidField` y el foco del formulario SwiftUI para señalar el campo que necesita corrección.
 - `ContentView` mantiene una instancia de `FriendRequestsViewModel` durante la sesión y la comparte mediante `.environment`. `SearchUserView` y el botón `FriendsToolbarButton` la obtienen con `@Environment`; la pantalla de solicitudes recibe esa misma instancia como parámetro.
 - `FriendsToolbarButton`, definido en `LoggedInView.swift`, observa `requests.count` y dibuja el contador rojo sobre el icono. Con cero solicitudes se oculta; el texto de accesibilidad comunica la cantidad. El indicador no abre otra escucha.
+- La pantalla de amigos compartirá la opción **Invitar a un amigo** mediante `ShareLink` o `UIActivityViewController`, difundiendo el mensaje de invitación con el `@username` de la sesión activa para que sus amigos puedan localizarlo en la app.
 - Las previews deben recibir ViewModels y repositorios ficticios. Abrir una preview no debe iniciar autenticación ni operaciones contra Firebase real.
 
 ## 6. Validación, pruebas y ejecución

@@ -79,7 +79,7 @@ shared-docs/ (submódulo git a caprichometro_docs)
   - `DarkSurface = Color(0xFF1E1E1E)`
   - `LimeGreen = Color(0xFFD4FF00)` con texto en `Color.Black`.
 - En `AuthScreen`, representa de forma reactiva las propiedades de `AuthState`: `isSubmitting`, `errorMessage` e `isAuthSuccessful`.
-- En `AddFriendScreen`, gestiona la búsqueda en tiempo real (indicando `"Tú"`, `"Ya sois amigos"` o `"No disponible"` cuando existe un bloqueo), el listado de solicitudes pendientes y la lista de amigos aceptados con un menú desplegable (`DropdownMenu`) para eliminar amigos o bloquear usuarios.
+- En `AddFriendScreen` ("Tu gente"), gestiona la búsqueda en tiempo real integrada, el listado de solicitudes pendientes con contador, la lista de amigos aceptados con iniciales en tonos pastel y menú desplegable (`DropdownMenu`) para eliminar amigos o bloquear usuarios, el botón "Invitar a un amigo" para compartir la invitación con el `@username` del usuario, y el pie de privacidad ("Sin seguidores públicos. Sin desconocidos.").
 - En `ActivePollScreen`, la cuenta atrás está configurada a **5 minutos** (`5 * 60 * 1000L`) sincronizados con `caprice.timestamp`.
 - Las vistas Compose hijas deben ser *stateless* respecto a la navegación: delegan eventos mediante funciones lambda / callbacks (`onNavigateBack`, `onTimerFinished`, `onGoHome`).
 - Las vistas previas (`@Preview`) de Compose deben instanciar composables con datos ficticios o estados fijos sin depender de conexiones activas a Firebase.
