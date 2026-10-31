@@ -79,7 +79,7 @@ shared-docs/ (submódulo git a caprichometro_docs)
   - `DarkSurface = Color(0xFF1E1E1E)`
   - `LimeGreen = Color(0xFFD4FF00)` con texto en `Color.Black`.
 - En `AuthScreen`, representa de forma reactiva las propiedades de `AuthState`: `isSubmitting`, `errorMessage` e `isAuthSuccessful`.
-- En `AddFriendScreen`, gestiona la búsqueda en tiempo real, el listado de solicitudes pendientes y la lista de amigos aceptados con un menú desplegable (`DropdownMenu`) para eliminar amigos o bloquear usuarios.
+- En `AddFriendScreen`, gestiona la búsqueda en tiempo real (indicando `"Tú"`, `"Ya sois amigos"` o `"No disponible"` cuando existe un bloqueo), el listado de solicitudes pendientes y la lista de amigos aceptados con un menú desplegable (`DropdownMenu`) para eliminar amigos o bloquear usuarios.
 - En `ActivePollScreen`, la cuenta atrás está configurada a **5 minutos** (`5 * 60 * 1000L`) sincronizados con `caprice.timestamp`.
 - Las vistas Compose hijas deben ser *stateless* respecto a la navegación: delegan eventos mediante funciones lambda / callbacks (`onNavigateBack`, `onTimerFinished`, `onGoHome`).
 - Las vistas previas (`@Preview`) de Compose deben instanciar composables con datos ficticios o estados fijos sin depender de conexiones activas a Firebase.
@@ -89,7 +89,7 @@ shared-docs/ (submódulo git a caprichometro_docs)
 La base Android contiene estas validaciones clave:
 
 - `UsernameRules.normalize` elimina espacios exteriores, retira `@` inicial y convierte a minúsculas.
-- `UsernameRules.isValid` valida de 3 a 15 caracteres alfanuméricos y guiones bajos (`^[a-zA-Z0-9_]{3,15}$`).
+- `UsernameRules.isValid` normaliza el texto y valida de 3 a 20 caracteres alfanuméricos en minúscula y guiones bajos (`^[a-z0-9_]{3,20}$`), unificado con iOS.
 - `AuthViewModel` comprueba formato de correo electrónico, contraseña mínima de 6 caracteres y que la fecha de nacimiento no sea futura.
 - `CapriceScreen` valida el formulario con la cadena **Chain of Responsibility** (`domain/validation`) y construye el modelo mediante `Caprice.Builder`.
 
@@ -99,7 +99,7 @@ La suite de pruebas unitarias se ubica en `app/src/test/` y utiliza **JUnit 5**,
 - `FriendshipUseCasesTest`: Valida búsqueda normalizada de usuarios, envío de solicitudes (`minUid_maxUid`), filtrado de solicitudes entrantes, omisión de perfiles ausentes, omisión de relaciones bloqueadas, propagación de errores de red, eliminación de amigos (`RemoveFriendUseCase`), bloqueo de usuarios (`BlockUserUseCase`) y respuestas (`accepted` / `declined`).
 - `SaveCapriceUseCaseTest`: Valida guardado (`SaveCapriceUseCase`) y lectura (`GetCapricesUseCase`) de caprichos.
 - `CapricePatternsTest`: Valida unitariamente el patrón **Builder** y la cadena **Chain of Responsibility**.
-- `UsernameRulesTest`: Valida normalización y expresiones regulares del nombre de usuario.
+- `UsernameRulesTest`: Valida normalización y expresiones regulares del nombre de usuario (3 a 20 caracteres).
 
 Para compilar y ejecutar las pruebas unitarias localmente con Gradle (sin necesidad de emulador):
 ```bash
@@ -122,7 +122,8 @@ Para compilar y ejecutar las pruebas unitarias localmente con Gradle (sin necesi
   - `main`: Versiones estables.
   - `develop`: Rama de integración principal.
   - Cinco ramas funcionales acordadas: `feature/authentication`, `feature/friendships`, `feature/caprices`, `feature/voting`, `feature/profile`.
-- **Regla estricta de prefijos de Commit (Conventional Commits en inglés):**
+- **Commits atómicos y regla estricta de prefijos (Conventional Commits en inglés):**
+  - Haz commits pequeños y atómicos: un único cambio lógico por commit, sin mezclar distintas funcionalidades ni incluir la actualización del submódulo dentro de un commit de código.
   - En el repositorio de documentación (`caprichometro_docs` / submódulo `shared-docs/`), **TODOS los commits deben llevar siempre el prefijo `docs:`** (por ejemplo, `docs: update Android agent guide`), **nunca `feat:`, `fix:` ni `refactor:`**.
   - En el repositorio de la aplicación (`Caprichometro-Android`), si un commit solo actualiza la referencia del submódulo o archivos Markdown, debe usar `docs:` (o `chore:` para ajustes de configuración). Reserva `feat:`, `fix:`, `refactor:` y `test:` exclusivamente para cambios de código y pruebas de la aplicación.
 
@@ -133,4 +134,4 @@ Antes de dar por finalizada cualquier tarea en Android, debe verificarse:
 1. Que las capas respeten la regla de dependencia de la Arquitectura Hexagonal.
 2. Que no se rompa la compatibilidad con iOS en Firestore.
 3. Que la suite de pruebas unitarias compile y pase limpiamente (`./gradlew testDebugUnitTest`).
-4. Que no se incluyan archivos generados en Git y que los commits de documentación utilicen el prefijo `docs:`.
+4. Que no se incluyan archivos generados en Git y que los commits sean atómicos y usen `docs:` para documentación.

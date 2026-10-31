@@ -62,6 +62,6 @@ caprices/{documentID}
 ## Diferencias actuales
 
 - El estado de rechazo es `declined` en ambos clientes. Los documentos provisionales `rejected` se admiten para reenviar; no se han migrado esos documentos.
-- Android valida usernames de 3 a 15 caracteres; iOS, de 3 a 20. Ambos admiten letras, números y `_`. No hay un máximo unificado todavía.
+- Ambos clientes normalizan y validan usernames de 3 a 20 caracteres (`^[a-z0-9_]{3,20}$`).
 - Ambos clientes omiten relaciones mal formadas y perfiles ausentes o mal formados en `users/{uid}` sin inventar perfiles de reemplazo, y propagan los errores de consulta, red y permisos.
 - Las escrituras actuales no incluyen los antiguos campos de nombre y precio de caprichos. Los campos para fotos, votos y expiración todavía no tienen un formato compartido definido.
