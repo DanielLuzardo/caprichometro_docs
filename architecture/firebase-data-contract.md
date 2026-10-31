@@ -47,7 +47,7 @@ caprices/{documentID}
 - Tras un rechazo se puede reenviar: el mismo documento vuelve a `pending` con nuevas marcas de tiempo. Android e iOS admiten también el valor provisional `rejected` para permitir ese reenvío; no sobrescriben relaciones pendientes o aceptadas.
 - Eliminar una amistad aceptada borra el documento completo, no los perfiles. Ambos participantes pueden eliminarla y después enviar una nueva solicitud.
 - Android añade un campo `id` a las amistades. Es adicional: iOS utiliza el ID del documento y Android puede leerlo si falta ese campo.
-- Ambos clientes observan las amistades cuyo `memberIDs` contiene el UID de la sesión y separan solicitudes pendientes de amigos aceptados. iOS comparte una escucha para las dos listas durante la sesión. Los perfiles y bloqueos se consultan al procesar cada actualización; cambiar solo esos documentos no dispara por sí mismo una actualización de `friendships`.
+- Ambos clientes observan las amistades cuyo `memberIDs` contiene el UID de la sesión y separan solicitudes pendientes de amigos aceptados. Los perfiles y bloqueos se consultan al procesar cada actualización; cambiar solo esos documentos no dispara por sí mismo una actualización de `friendships`.
 - Los caprichos usan ID automático. La clave guardada del propietario es exactamente `userId`, aunque la propiedad Swift se llame `userID`.
 - Android consulta caprichos por `userId`, ordenados por `timestamp` descendente y con un límite. Esa consulta aún no está implementada en la base iOS revisada.
 
@@ -55,7 +55,7 @@ caprices/{documentID}
 
 - El primer UID identifica a quien bloquea y el segundo a la persona bloqueada. No se añade un estado nuevo a `friendships`.
 - Android e iOS crean el bloqueo y eliminan el documento de amistad en la misma transacción. Repetir un bloqueo existente conserva su fecha original.
-- Ambos clientes comprueban los dos sentidos para ocultar relaciones bloqueadas e impedir enviar o responder solicitudes. iOS propaga los errores al consultar bloqueos; las diferencias al cargar listas se indican abajo.
+- Ambos clientes comprueban los dos sentidos para ocultar relaciones bloqueadas e impedir enviar o responder solicitudes, y propagan los errores al consultar bloqueos o perfiles.
 - Estas comprobaciones se realizan en los clientes Android e iOS. Todavía no se han publicado reglas específicas para proteger los bloqueos o hacer cumplir esta política a todos los clientes.
 - El desbloqueo se implementará con los perfiles. Deberá retirar solo el bloqueo del usuario que lo creó; no restablecerá automáticamente la amistad.
 
@@ -63,5 +63,5 @@ caprices/{documentID}
 
 - El estado de rechazo es `declined` en ambos clientes. Los documentos provisionales `rejected` se admiten para reenviar; no se han migrado esos documentos.
 - Android valida usernames de 3 a 15 caracteres; iOS, de 3 a 20. Ambos admiten letras, números y `_`. No hay un máximo unificado todavía.
-- iOS omite relaciones mal formadas y perfiles ausentes o mal formados; los errores de consulta, red y permisos se propagan. Android omite las relaciones cuyo perfil no puede resolver y puede recuperarlo desde el índice `usernames`. Sus listas usan `getOrNull()` para perfiles y `getOrDefault(false)` para bloqueos: un fallo puede omitir el perfil o tratarse como ausencia de bloqueo. El manejo de errores no es equivalente entre clientes.
+- Ambos clientes omiten relaciones mal formadas y perfiles ausentes o mal formados en `users/{uid}` sin inventar perfiles de reemplazo, y propagan los errores de consulta, red y permisos.
 - Las escrituras actuales no incluyen los antiguos campos de nombre y precio de caprichos. Los campos para fotos, votos y expiración todavía no tienen un formato compartido definido.

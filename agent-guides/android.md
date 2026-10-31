@@ -6,7 +6,7 @@ Instrucciones específicas de Kotlin, Jetpack Compose, Gradle y Android Studio. 
 
 La aplicación Android utiliza Kotlin nativo, Jetpack Compose (Material 3), el SDK de Firebase para Android (Firebase Authentication y Cloud Firestore) y Google Credential Manager para el inicio de sesión con Google. Su punto de entrada es `MainActivity` con `ComponentActivity` y ciclo de vida de Jetpack Compose.
 
-La base revisada incluye `AuthViewModel`, `FriendshipViewModel` y `CapriceViewModel`, junto con sus respectivos casos de uso y repositorios bajo Arquitectura Hexagonal. El siguiente trabajo asignado a Android es incorporar el bloqueo y eliminación de amistades (siguiendo el contrato compartido con iOS), fotos reales y sincronización de votos en tiempo real.
+La base revisada incluye `AuthViewModel`, `FriendshipViewModel` y `CapriceViewModel`, junto con sus respectivos casos de uso y repositorios bajo Arquitectura Hexagonal. Las solicitudes y los amigos se actualizan en tiempo real durante la sesión (mostrando el contador de solicitudes pendientes en el botón de Amigos), y ya están implementados el bloqueo de usuarios (`BlockUserUseCase`) y la eliminación de amigos (`RemoveFriendUseCase`). El siguiente trabajo asignado a Android es incorporar fotos reales y sincronización de votos en tiempo real.
 
 ## 2. Reglas generales para modificar el código
 
@@ -35,7 +35,7 @@ app/
 │   │   │   │   └── friendship/ (Friendship, FriendshipStatus, FriendshipRepository)
 │   │   │   ├── application/usecase/
 │   │   │   │   ├── auth/ (SignInUseCase, RegisterUseCase, SignInWithGoogleUseCase, SignOutUseCase, DeleteAccountUseCase, GetCurrentUserUseCase)
-│   │   │   │   ├── friendship/ (SearchUserByUsernameUseCase, SendFriendRequestUseCase, GetIncomingFriendRequestsUseCase, RespondToFriendRequestUseCase, GetAcceptedFriendsUseCase)
+│   │   │   │   ├── friendship/ (SearchUserByUsernameUseCase, SendFriendRequestUseCase, GetIncomingFriendRequestsUseCase, RespondToFriendRequestUseCase, GetAcceptedFriendsUseCase, RemoveFriendUseCase, BlockUserUseCase)
 │   │   │   │   └── (SaveCapriceUseCase, GetCapricesUseCase)
 │   │   │   └── infrastructure/
 │   │   │       ├── auth/ (FirebaseAuthRepository)
@@ -79,7 +79,7 @@ shared-docs/ (submódulo git a caprichometro_docs)
   - `DarkSurface = Color(0xFF1E1E1E)`
   - `LimeGreen = Color(0xFFD4FF00)` con texto en `Color.Black`.
 - En `AuthScreen`, representa de forma reactiva las propiedades de `AuthState`: `isSubmitting`, `errorMessage` e `isAuthSuccessful`.
-- En `AddFriendScreen`, gestiona la búsqueda en tiempo real, el listado de solicitudes pendientes y la lista de amigos aceptados.
+- En `AddFriendScreen`, gestiona la búsqueda en tiempo real, el listado de solicitudes pendientes y la lista de amigos aceptados con un menú desplegable (`DropdownMenu`) para eliminar amigos o bloquear usuarios.
 - En `ActivePollScreen`, la cuenta atrás está configurada a **5 minutos** (`5 * 60 * 1000L`) sincronizados con `caprice.timestamp`.
 - Las vistas Compose hijas deben ser *stateless* respecto a la navegación: delegan eventos mediante funciones lambda / callbacks (`onNavigateBack`, `onTimerFinished`, `onGoHome`).
 - Las vistas previas (`@Preview`) de Compose deben instanciar composables con datos ficticios o estados fijos sin depender de conexiones activas a Firebase.
@@ -96,7 +96,7 @@ La base Android contiene estas validaciones clave:
 La suite de pruebas unitarias se ubica en `app/src/test/` y utiliza **JUnit 5**, **MockK** y **AssertJ**:
 - `AuthUseCasesTest`: Valida registro, colisiones de username, login con Google y borrado completo de cuenta (incluyendo limpieza de amistades).
 - `AuthViewModelTest`: Valida auto-login, validaciones de correo/contraseña/fecha, Google Sign-In, cierre de sesión y borrado de cuenta.
-- `FriendshipUseCasesTest`: Valida búsqueda normalizada de usuarios, envío de solicitudes (`minUid_maxUid`), filtrado de solicitudes entrantes, omisión de perfiles ausentes y respuestas (`accepted` / `declined`).
+- `FriendshipUseCasesTest`: Valida búsqueda normalizada de usuarios, envío de solicitudes (`minUid_maxUid`), filtrado de solicitudes entrantes, omisión de perfiles ausentes, omisión de relaciones bloqueadas, propagación de errores de red, eliminación de amigos (`RemoveFriendUseCase`), bloqueo de usuarios (`BlockUserUseCase`) y respuestas (`accepted` / `declined`).
 - `SaveCapriceUseCaseTest`: Valida guardado (`SaveCapriceUseCase`) y lectura (`GetCapricesUseCase`) de caprichos.
 - `CapricePatternsTest`: Valida unitariamente el patrón **Builder** y la cadena **Chain of Responsibility**.
 - `UsernameRulesTest`: Valida normalización y expresiones regulares del nombre de usuario.
@@ -111,8 +111,10 @@ Para compilar y ejecutar las pruebas unitarias localmente con Gradle (sin necesi
 - El archivo `app/google-services.json` y `local.properties` contienen credenciales y configuración local sensibles. Deben permanecer **estrictamente ignorados por Git** en `.gitignore`.
 - La autenticación de Google se gestiona mediante Google Credential Manager.
 - En `AuthViewModel`, `signOut()` y `deleteAccount()` cancelan activamente los escuchadores (`friendshipViewModel.stopListening()`) antes de revocar el token en Firebase para evitar excepciones `PERMISSION_DENIED`.
+- `FriendshipViewModel.listenToIncomingRequests` conserva el `listeningUserId` activo durante la sesión para evitar duplicar escuchadores al navegar entre pantallas.
 - En `FirestoreUserProfileRepository.saveProfile`, la reserva del username y la escritura del perfil se ejecutan atómicamente mediante una **transacción de Firestore (`db.runTransaction`)**, verificando que `usernames/{username}` no esté ocupado por otro UID.
-- `GetIncomingFriendRequestsUseCase` y `GetAcceptedFriendsUseCase` omiten con `mapNotNull` las relaciones cuyo perfil asociado no exista en Firestore, sin inventar perfiles de reemplazo.
+- `FirestoreFriendshipRepository` omite documentos mal formados al escuchar amistades y ejecuta `sendFriendRequest`, `updateFriendshipStatus`, `removeFriendship` y `blockUser` dentro de transacciones de Firestore comprobando bloqueos en ambos sentidos (`userBlocks/{blockerId}/blockedUsers/{blockedUserId}`).
+- `GetIncomingFriendRequestsUseCase` y `GetAcceptedFriendsUseCase` omiten las relaciones bloqueadas o cuyo perfil asociado no exista en `users/{uid}`, y propagan errores reales de consulta, red o permisos mediante `.getOrThrow()`.
 
 ## 8. Documentación y entrega de cambios
 
