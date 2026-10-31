@@ -74,7 +74,7 @@ Los campos, tipos, consultas y diferencias entre clientes se describen en el [co
 - Conserva los estados de carga, contenido, lista vacía y error existentes en cada flujo.
 - Una pregunta de capricho tiene dos opciones de respuesta. Las fotos y el contador se incorporarán sin sustituir ese flujo.
 - Las solicitudes rechazadas pueden volver a enviarse. Eliminar una amistad aceptada borra su documento y permite solicitarla de nuevo. El formato de estados y la compatibilidad entre plataformas se mantienen en el contrato de Firebase.
-- Bloquear elimina la amistad e impide solicitudes en ambos sentidos mientras exista un bloqueo. Se ofrece por ahora desde amigos; el desbloqueo se deja para los perfiles. La primera implementación es iOS; Android se adaptará después.
+- Bloquear elimina la amistad e impide solicitudes en ambos sentidos mientras exista un bloqueo. Se ofrece por ahora desde amigos; el desbloqueo se deja para los perfiles. El alcance de las implementaciones de cada cliente se describe en el contrato de Firebase.
 - El criterio compartido para solicitudes y amigos es omitir solo la relación con datos mal formados o cuyo perfil asociado falte o esté mal formado, y seguir mostrando las válidas. No inventes perfiles de reemplazo ni borres documentos al cargar listas. Los errores de consulta, red, permisos y cancelación se propagan. Comprueba por separado qué casos están implementados en cada plataforma.
 
 ## 6. Validación, pruebas y ejecución

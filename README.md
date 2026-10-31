@@ -23,4 +23,4 @@ architecture/decisions/   Carpeta reservada para decisiones técnicas.
 development/              Convenciones de Git.
 ```
 
-El contrato y las guías distinguen lo implementado de lo pendiente. El bloqueo está implementado en el cliente iOS; la adaptación Android, las reglas específicas y el desbloqueo desde perfiles siguen pendientes.
+El contrato y las guías distinguen lo implementado de lo pendiente. Android e iOS ya implementan bloqueos en sus clientes. iOS también actualiza solicitudes y amigos durante la sesión y muestra el número de solicitudes pendientes en el icono de amigos. Las reglas específicas de protección de bloqueos y el desbloqueo desde perfiles siguen pendientes.

@@ -6,7 +6,7 @@ Instrucciones específicas de Swift, SwiftUI y Xcode. Se utilizan junto con [com
 
 La aplicación iOS utiliza Swift, SwiftUI, el SDK Firebase para Apple y Google Sign-In. Su entrada es `CaprichometroApp`, con `AppDelegate` adaptado al ciclo de vida SwiftUI.
 
-La base revisada incluye `AuthViewModel`, `SearchUserViewModel`, `FriendRequestsViewModel` y `CapriceViewModel`, junto con sus casos de uso y composición. El siguiente trabajo asignado a iOS es incorporar fotos y la cuenta atrás; esas funciones todavía no están implementadas en esta base.
+La base revisada incluye `AuthViewModel`, `SearchUserViewModel`, `FriendRequestsViewModel` y `CapriceViewModel`, junto con sus casos de uso y composición. Las solicitudes y los amigos se actualizan durante la sesión, y el icono de amigos muestra el número de solicitudes pendientes. Las fotos y la cuenta atrás de los caprichos todavía no están implementadas en esta base.
 
 ## 2. Reglas generales para modificar el código
 
@@ -48,6 +48,7 @@ CaprichometroTests/
 ```
 
 - `Infrastructure/App/Composition` contiene `AuthComposition`, `UserProfileComposition` y `CapriceComposition`.
+- `Application/Friendship/ObserveFriendshipsUseCase.swift` expone la observación de relaciones mediante el puerto `FriendshipRepository`.
 - `Infrastructure/App/Bootstrap` contiene `CaprichometroApp` y `AppDelegate`.
 - `SearchUserView` y `SearchUserViewModel` están en `Infrastructure/UserProfile`.
 - `FirestoreFriendshipRepository` está en `Infrastructure/Presentation/Friendship`.
@@ -69,6 +70,8 @@ CaprichometroTests/
 
 - En `AuthView`, representa las propiedades actuales de `AuthViewModel`: `isCheckingSession`, `isSubmitting`, `invalidField`, `errorMessage` y `signOutError`.
 - Conserva la relación entre `invalidField` y el foco del formulario SwiftUI para señalar el campo que necesita corrección.
+- `ContentView` mantiene una instancia de `FriendRequestsViewModel` durante la sesión y la comparte mediante `.environment`. `SearchUserView` y el botón `FriendsToolbarButton` la obtienen con `@Environment`; la pantalla de solicitudes recibe esa misma instancia como parámetro.
+- `FriendsToolbarButton`, definido en `LoggedInView.swift`, observa `requests.count` y dibuja el contador rojo sobre el icono. Con cero solicitudes se oculta; el texto de accesibilidad comunica la cantidad. El indicador no abre otra escucha.
 - Las previews deben recibir ViewModels y repositorios ficticios. Abrir una preview no debe iniciar autenticación ni operaciones contra Firebase real.
 
 ## 6. Validación, pruebas y ejecución
@@ -82,7 +85,9 @@ La base iOS revisada contiene estas validaciones:
 
 Las pruebas de comportamiento actuales utilizan principalmente XCTest: `UsernameRulesTests`, `RegisterUserUseCaseTests`, `AuthUseCasesTests`, `AuthViewModelTests`, `SaveCapriceUseCaseTests`, `LoadIncomingFriendRequestsUseCaseTests`, `FirestoreFriendshipDecodingTests`, `FriendshipActionsTests` y `BlockUserTests`. También hay un archivo inicial con Swift Testing. Conserva las suites existentes y evita migrarlas como parte de un cambio no relacionado.
 
-Última ejecución verificada, el 30 de octubre de 2026: **56 pruebas superadas y 0 fallos** en el simulador iPhone 17 con iOS 27.2. Esta comprobación cubre las pruebas automáticas; no sustituye una prueba entre cuentas reales de ambas plataformas.
+Última ejecución de tests verificada, el 30 de octubre de 2026: **56 pruebas superadas y 0 fallos** en el simulador iPhone 17 con iOS 27.2. Este resultado es anterior a la incorporación de la escucha en tiempo real y del contador. Los tests de estos cambios están pendientes. Los dobles de repositorio y los constructores de ViewModels de las pruebas todavía deben adaptarse a `observeFriendships` y `observeUseCase`.
+
+Comprobación manual del 31 de octubre de 2026: se recompiló y ejecutó la app en un iPhone con iOS 27.2 y se confirmó que el icono mostraba una solicitud pendiente. Esta comprobación no verifica todos los flujos entre Android e iOS.
 
 Para compilar y ejecutar pruebas, localiza el proyecto y sus esquemas actuales. En Xcode, usa **Product > Build** (`⌘B`) y **Product > Test** (`⌘U`) con el target y destino adecuados. Si utilizas `xcodebuild`, descubre antes el esquema y un destino disponible; no presupongas un UUID de simulador ni el nombre de un dispositivo concreto.
 
@@ -95,6 +100,9 @@ Un fallo al arrancar el simulador o un problema de codesigning puede impedir la 
 - En `AuthViewModel`, limpia `password` al completar la autenticación y al cerrar sesión. Maneja `AuthenticationError.cancelled` sin mostrarlo como un fallo de acceso.
 - La reserva del username se implementa en `FirestoreUserProfileRepository.save` mediante una transacción. El acceso social actual no completa automáticamente el perfil Firestore.
 - `FirestoreFriendshipRepository` omite documentos mal formados al leer solicitudes y amigos aceptados. `LoadIncomingFriendRequestsUseCase` omite las relaciones cuyo perfil falte o lance `invalidUserProfileData`; conserva el orden de las solicitudes y de los amigos. Los demás errores se propagan al ViewModel y cargar una lista no modifica Firestore.
+- `observeFriendships(for:)` devuelve `AsyncThrowingStream<[Friendship], Error>` y usa `query.snapshots` del SDK instalado. Conserva la actualización más reciente y cancela la tarea del adaptador al terminar el flujo. `ObserveFriendshipsUseCase` comprueba el UID y delega en el puerto.
+- El ViewModel prepara ambas listas a partir de cada actualización mediante `incomingRequests(from:for:)` y `friends(from:for:)`. Esos métodos reutilizan las relaciones recibidas y consultan los perfiles y bloqueos necesarios. Los métodos de carga puntual siguen disponibles.
+- `ContentView` inicia la observación con `.task(id: isLoggedIn)`. `startObserving` evita duplicarla para el mismo usuario; `stopObserving` cancela la tarea y limpia las listas. Se detiene antes de cerrar sesión y se reinicia si ese cierre falla. El ViewModel usa captura débil y cancela la tarea en `deinit`. La actualización manual llama a `restartObserving`.
 - `RemoveFriendUseCase` recibe los UID de los dos participantes. El adaptador de Firestore comprueba la relación y la elimina en una transacción; si ya no existe, la operación se considera completada. `FriendRequestsViewModel` actualiza la lista tras el éxito y conserva al amigo si hay un error.
 - `BlockUserUseCase` se compone en `UserProfileComposition`. `FriendRequestsViewModel` coordina el bloqueo y el estado `blockingUserID`; `SearchUserViewModel` desactiva el envío con `isFriendRequestBlocked`. La vista ofrece un menú con eliminar y bloquear. El caso de uso es reutilizable desde los perfiles futuros.
 - Para diagnosticar solicitudes, revisa el error registrado por `FriendRequestsViewModel`. Los mensajes informativos de Analytics o StoreKit no identifican por sí solos el fallo de ese flujo.
@@ -112,6 +120,7 @@ Además de las comprobaciones comunes, en iOS debe revisarse:
 
 - La pertenencia de los archivos y productos Swift Package Manager al target correspondiente.
 - La actualización del estado observable en `@MainActor` y el tratamiento de las tareas asíncronas iniciadas desde SwiftUI.
+- La instancia compartida del ViewModel, la ausencia de escuchas duplicadas al navegar y la cancelación al cerrar sesión. El contador debe reflejar las solicitudes visibles y ocultarse con cero.
 - Las firmas Swift, los requisitos de los protocolos y los `switch` afectados por cambios en enums.
 - La construcción de los ViewModels usados por las previews con dependencias ficticias.
 - La conservación de una única inicialización de Firebase y del callback URL de Google Sign-In.
