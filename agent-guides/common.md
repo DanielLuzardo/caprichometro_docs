@@ -6,9 +6,9 @@ Guía compartida para trabajar en las aplicaciones Android e iOS de Caprichómet
 
 Caprichómetro es una aplicación social en la que una persona publica una pregunta sobre un capricho, una compra o un plan, ofrece dos respuestas y deja que sus amigos voten. El objetivo del producto es que cada votación permanezca abierta durante **cinco minutos**.
 
-El proyecto incluye registro e inicio de sesión, perfiles identificados por un nombre de usuario único, búsqueda de usuarios, solicitudes de amistad, lista de amigos y creación de caprichos. Las interfaces son nativas: Kotlin y Jetpack Compose en Android; Swift y SwiftUI en iOS. Firebase Authentication gestiona las cuentas y Cloud Firestore almacena los datos de la aplicación.
+El proyecto incluye registro e inicio de sesión, perfiles identificados por un nombre de usuario único, búsqueda de usuarios, solicitudes de amistad, lista de amigos, pantalla de perfil con recuerdos/ajustes y creación de caprichos. Las interfaces son nativas: Kotlin y Jetpack Compose en Android; Swift y SwiftUI en iOS. Firebase Authentication gestiona las cuentas y Cloud Firestore almacena los datos de la aplicación.
 
-La duración de cinco minutos es un requisito del producto. Las fotos, la cuenta atrás y la votación completa no deben darse por implementadas en ambas plataformas: comprueba el estado del código y diferencia las funciones disponibles de las acordadas para después.
+La duración de cinco minutos es un requisito del producto. Las fotos reales desde cámara/galería, la cuenta atrás y la votación completa no deben darse por implementadas en ambas plataformas: comprueba el estado del código y diferencia las funciones disponibles de las acordadas para después.
 
 Se ha acordado organizar el proyecto en tres repositorios: `Caprichometro-Android`, `Caprichometro-iOS` y `caprichometro_docs`. El repositorio de documentación se utiliza como submódulo Git (`shared-docs/`) de las aplicaciones. Las aplicaciones Android e iOS ya cuentan con repositorios independientes y el submódulo integrado.
 
@@ -70,11 +70,20 @@ Los campos, tipos, consultas y diferencias entre clientes se describen en el [co
 
 - Mantén las pantallas claras y ajusta los cambios visuales al alcance solicitado. Se ha priorizado una interfaz sencilla antes de añadir efectos o elementos decorativos.
 - Usa el nombre de usuario como identidad social. Muestra `@usuario` en la interfaz; guarda y busca el nombre normalizado sin `@`.
-- En la pantalla de amigos, respeta el orden acordado: buscador, solicitudes pendientes y lista completa de amigos aceptados. La búsqueda debe seguir siendo accesible al incorporar nuevas secciones.
+- **Barra de navegación inferior (Bottom Bar)**: Tras iniciar sesión, la navegación principal cuenta con tres pestañas inferiores sobre fondo oscuro:
+  1. **Inicio / Feed** (icono de casa).
+  2. **Crear Capricho** (icono de cámara central).
+  3. **Perfil** (icono de persona, resaltado en verde lima cuando está activo).
+- **Pantalla de Perfil (`Perfil · Recuerdos`)**:
+  - Incluye icono de ajustes (`⚙`) en la esquina superior derecha, avatar circular grande con botón `+` en color verde lima en la esquina inferior derecha, nombre visible, bio descriptiva (*"Decisiones, caprichos y planes con mis amigos"*) y fila de tres métricas (**dudas**, **resueltas** y **% hice caso**).
+  - Debajo de las métricas incluye dos pestañas con indicador inferior verde lima: vista en cuadrícula de recuerdos (grid de 3 columnas de tarjetas redondeadas con insignia circular verde `✔`, roja `✖` o contador `+N`) y vista de estadísticas/barras.
+- **Hoja inferior de Ajustes (`Perfil · Ajustes`)**:
+  - Al pulsar el icono de engranaje (`⚙`) en el perfil, se despliega un `BottomSheet` oscuro con las opciones: **Editar perfil**, **Amigos** (navega a la pantalla "Tu gente"), **Notificaciones**, **Privacidad**, **Idioma** y **Cerrar sesión** (en rojo).
+- En la pantalla de amigos ("Tu gente"), respeta el orden acordado: buscador integrado, solicitudes pendientes con contador y lista completa de amigos aceptados. La búsqueda debe seguir siendo accesible al incorporar nuevas secciones.
 - Conserva los estados de carga, contenido, lista vacía y error existentes en cada flujo.
 - Una pregunta de capricho tiene dos opciones de respuesta. Las fotos y el contador se incorporarán sin sustituir ese flujo.
 - Las solicitudes rechazadas pueden volver a enviarse. Eliminar una amistad aceptada borra su documento y permite solicitarla de nuevo. El formato de estados y la compatibilidad entre plataformas se mantienen en el contrato de Firebase.
-- Bloquear elimina la amistad e impide solicitudes en ambos sentidos mientras exista un bloqueo. Se ofrece por ahora desde amigos; el desbloqueo se deja para los perfiles. El alcance de las implementaciones de cada cliente se describe en el contrato de Firebase.
+- **Bloqueo y desbloqueo de usuarios**: Bloquear elimina la amistad e impide solicitudes en ambos sentidos mientras exista un bloqueo (`userBlocks/{blockerId}/blockedUsers/{blockedUserId}`). El bloqueo se ofrece desde la lista de amigos; el **desbloqueo** se gestiona desde **Perfil > Ajustes (`⚙`) > Privacidad**, donde se listan los perfiles bloqueados por el usuario actual y se permite desbloquearlos eliminando el documento `userBlocks/{blockerId}/blockedUsers/{blockedUserId}` (sin recrear automáticamente la amistad en `friendships`).
 - El criterio compartido para solicitudes y amigos es omitir solo la relación con datos mal formados o cuyo perfil asociado falte o esté mal formado, y seguir mostrando las válidas. No inventes perfiles de reemplazo ni borres documentos al cargar listas. Los errores de consulta, red, permisos y cancelación se propagan. Comprueba por separado qué casos están implementados en cada plataforma.
 - La pantalla de amigos incluye la acción **Invitar a un amigo**, que abre la hoja nativa para compartir del sistema con un texto de invitación personalizado que contiene el nombre de usuario de la sesión (`@username`) para que la persona invitada pueda buscarla directamente al unirse a la app.
 
@@ -95,7 +104,7 @@ Los campos, tipos, consultas y diferencias entre clientes se describen en el [co
 - No expongas contraseñas, tokens, claves privadas, cuentas de servicio ni datos personales en logs, documentos o fixtures. Usa datos ficticios en ejemplos.
 - No añadas el Admin SDK ni credenciales de administrador a las aplicaciones móviles.
 - Firestore, Auth y Storage pueden tener datos inconsistentes. Distingue documento ausente, documento mal formado y operación denegada; no conviertas todos esos casos en una lista vacía.
-- Cambiar reglas, índices, datos reales o funciones desplegadas requiere que forme parte del trabajo solicitado. Evita sustituir reglas globales durante un cambio de interfaz o de una sola funcionalidad.
+- Cambiar reglas, índices, datos reales o funciones desplegadas requiere que forme parte de la trabajo solicitado. Evita sustituir reglas globales durante un cambio de interfaz o de una sola funcionalidad.
 
 ## 8. Documentación y entrega de cambios
 
