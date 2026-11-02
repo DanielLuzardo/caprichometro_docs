@@ -75,12 +75,13 @@ CaprichometroTests/
 - La pantalla de amigos compartirá la opción **Invitar a un amigo** mediante `ShareLink` o `UIActivityViewController`, difundiendo el mensaje de invitación con el `@username` de la sesión activa para que sus amigos puedan localizarlo en la app.
 - **Diseño acordado de Perfil, Ajustes y Barra Inferior** (ya implementado en Android, pendiente de alinear en iOS):
   - **Barra de navegación inferior (Bottom Bar)**: 3 pestañas sobre fondo oscuro (`#0D0D0D`): *Inicio/Home* (icono casa), *Crear Capricho* (icono cámara central) y *Perfil* (icono persona en verde lima cuando está seleccionado).
-  - **Pantalla de Perfil (`Perfil · Recuerdos`)**:
+  - **Pantalla de Perfil (`Perfil · Recuerdos` y `Perfil · Estadísticas`)**:
     - Conecta con Firestore mediante `GetCapricesUseCase` (colección `caprices` filtrada por `userId`), `ObserveFriendshipsUseCase` (para amigos aceptados) y `UserProfileRepository`.
-    - Muestra métricas reales calculadas: **dudas** (`caprices.count`), **amigos** (`friends.count`) y **resueltas**.
-    - Cuadrícula de Recuerdos: renderiza las dudas del usuario con sus dos opciones y estado, y estado vacío si no tiene caprichos aún.
-    - Soporta ver perfiles de amigos: al pulsar sobre cualquier amigo en la lista de amigos (`FriendsView`), se navega a `ProfileView(targetUserId:)` con botón de regreso `<`.
-    - Icono de engranaje (`⚙`) visible solo en el perfil propio para abrir la hoja de Ajustes.
+    - Muestra métricas reales calculadas: **dudas** (`caprices.count`), **resueltas** y **hice caso** (`%`).
+    - Cuadrícula de Recuerdos: renderiza las dudas del usuario con sus dos opciones, distintivos de estado (tick verde / aspa roja), badge `+2` y pie de pantalla *"Ver mis recuerdos"*.
+    - Pestaña de Estadísticas: reproduce el diseño de la dona porcentual (*"Hice caso de mis amigos en X de Y dudas"*) y el bloque *"Mis categorías"* con desglose circular en 4 categorías (*Compras*, *Planes*, *Ropa* y *Otros*).
+    - Soporta ver perfiles de amigos: al pulsar sobre cualquier amigo en la lista de amigos (`FriendsView`), se navega a `ProfileView(targetUserId:)` con botón de regreso `<`. En estadísticas propias se habilita botón `<` para regresar a la cuadrícula y botón de menú (`⋮`).
+    - Icono de engranaje (`⚙`) visible en la cuadrícula del perfil propio para abrir la hoja de Ajustes.
   - **Hoja inferior de Ajustes (`Perfil · Ajustes`)**: `.sheet` oscura desplegada desde el icono `⚙` con las opciones: *Editar perfil*, *Amigos* (navega a la vista "Tu gente"), *Notificaciones*, *Privacidad* (lista de usuarios bloqueados leyendo `userBlocks/{blockerId}/blockedUsers` y botón *Desbloquear* que elimina `userBlocks/{blockerId}/blockedUsers/{blockedUserId}` sin modificar `friendships`), *Idioma* y *Cerrar sesión* (en rojo).
 - Las previews deben recibir ViewModels y repositorios ficticios. Abrir una preview no debe iniciar autenticación ni operaciones contra Firebase real.
 
