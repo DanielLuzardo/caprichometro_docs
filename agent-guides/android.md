@@ -41,6 +41,7 @@ app/
 │   │   │       ├── auth/ (FirebaseAuthRepository)
 │   │   │       ├── data/ (FirestoreCapriceRepository, FirestoreFriendshipRepository, FirestoreUserProfileRepository)
 │   │   │       ├── factory/ (ViewModelFactory - Patrón Creacional Factory)
+│   │   │       ├── notification/ (PollNotificationHelper, PollNotificationScheduler, PollExpiredReceiver)
 │   │   │       └── ui/
 │   │   │           ├── auth/ (AuthScreen, AuthViewModel)
 │   │   │           ├── friendship/ (AddFriendScreen, FriendshipViewModel)
@@ -53,6 +54,7 @@ app/
 │       ├── friendship/ (FriendshipUseCasesTest)
 │       ├── profile/ (ProfileViewModelTest)
 │       ├── caprice/ (SaveCapriceUseCaseTest, CapricePatternsTest)
+│       ├── notification/ (PollNotificationTest)
 │       └── domain/ (UsernameRulesTest)
 shared-docs/ (submódulo git a caprichometro_docs)
 ```
@@ -90,7 +92,7 @@ shared-docs/ (submódulo git a caprichometro_docs)
   - Permite visualizar tanto el perfil propio como el perfil de un amigo (al seleccionarlo desde "Tu gente"), mostrando en el perfil de amigo un botón `<` de vuelta y ocultando los ajustes de cuenta privados. En la pestaña de estadísticas propia se habilita botón `<` para regresar a recuerdos y botón de menú (`⋮`).
   - Hoja inferior `ModalBottomSheet` de Ajustes (`⚙`): acceso a *Editar perfil*, *Amigos* (contador reactivo), *Notificaciones*, *Privacidad* (lista de usuarios bloqueados con botón *Desbloquear* y eliminación permanente de cuenta), *Idioma* y *Cerrar sesión*.
 - En `AddFriendScreen` ("Tu gente"), gestiona la búsqueda en tiempo real integrada, el listado de solicitudes pendientes con contador, la lista de amigos aceptados con iniciales en tonos pastel y navegación al perfil del amigo (`onViewProfile`), el menú desplegable para eliminar amigos o bloquear usuarios, el botón "Invitar a un amigo" para compartir la invitación con el `@username` del usuario, y el pie de privacidad ("Sin seguidores públicos. Sin desconocidos.").
-- En `ActivePollScreen`, la cuenta atrás está configurada a **5 minutos** (`5 * 60 * 1000L`) sincronizados con `caprice.timestamp`.
+- En `ActivePollScreen`, la cuenta atrás está configurada a **5 minutos** (`5 * 60 * 1000L`) sincronizados con `caprice.timestamp`. Mediante `PollNotificationScheduler` se programa una alarma en `AlarmManager` para que el sistema emita una notificación push local (`PollNotificationHelper`) al cumplirse los 5 minutos incluso si la aplicación se encuentra cerrada o en segundo plano, solicitando el permiso en tiempo de ejecución en Android 13+ (`POST_NOTIFICATIONS`).
 - Las vistas Compose hijas deben ser *stateless* respecto a la navegación: delegan eventos mediante funciones lambda / callbacks (`onNavigateBack`, `onTimerFinished`, `onGoHome`, `onNavigateToFriends`, `onViewProfile`).
 - Las vistas previas (`@Preview`) de Compose deben instanciar composables con datos ficticios o estados fijos sin depender de conexiones activas a Firebase.
 
@@ -109,6 +111,7 @@ La suite de pruebas unitarias se ubica en `app/src/test/` y utiliza **JUnit 5**,
 - `ProfileViewModelTest`: Valida carga de perfil propio con caprichos y amigos reales, privacidad en perfil de amigo, desbloqueo de usuarios, cierre de sesión y borrado de cuenta.
 - `FriendshipUseCasesTest`: Valida búsqueda normalizada de usuarios, envío de solicitudes (`minUid_maxUid`), filtrado de solicitudes entrantes, omisión de perfiles ausentes, omisión de relaciones bloqueadas, propagación de errores de red, eliminación de amigos (`RemoveFriendUseCase`), bloqueo (`BlockUserUseCase`), desbloqueo (`UnblockUserUseCase`), listado de usuarios bloqueados (`GetBlockedUsersUseCase`) y respuestas (`accepted` / `declined`).
 - `SaveCapriceUseCaseTest`: Valida guardado (`SaveCapriceUseCase`) y lectura (`GetCapricesUseCase`) de caprichos.
+- `PollNotificationTest`: Valida unitariamente la duración exacta de 5 minutos (300.000 ms), el cálculo de expiración de encuestas y las claves del canal de notificaciones.
 - `CapricePatternsTest`: Valida unitariamente el patrón **Builder** y la cadena **Chain of Responsibility**.
 - `UsernameRulesTest`: Valida normalización y expresiones regulares del nombre de usuario (3 a 20 caracteres).
 

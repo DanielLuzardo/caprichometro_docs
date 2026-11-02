@@ -11,6 +11,8 @@ Guías y contrato de datos compartidos de Caprichómetro para Android e iOS. Las
 | [Guía Android](agent-guides/android.md) | Particularidades de la aplicación Android. |
 | [Guía iOS](agent-guides/ios.md) | Particularidades de SwiftUI, composición y pruebas de iOS. |
 | [Contrato de Firebase](architecture/firebase-data-contract.md) | Colecciones, campos, estados de amistad y bloqueos. |
+| [Arquitectura del Sistema e Implementaciones](architecture/system-architecture.md) | Resumen con esquemas de usuarios, caprichos, votaciones y patrones PAMN. |
+| [Arquitectura de Notificaciones](architecture/notifications-architecture.md) | Ciclo de vida del temporizador de 5 min, AlarmManager y notificaciones push locales. |
 | [Flujo de Git](development/git-workflow.md) | Ramas, commits y actualización de `shared-docs`. |
 
 ## Estructura
@@ -18,7 +20,7 @@ Guías y contrato de datos compartidos de Caprichómetro para Android e iOS. Las
 ```text
 agent-guides/             Instrucciones comunes y de cada plataforma.
 product/                  Carpeta reservada para flujos de producto.
-architecture/             Contrato de datos compartido.
+architecture/             Contrato de datos compartido y arquitecturas de subsistemas.
 architecture/decisions/   Carpeta reservada para decisiones técnicas.
 development/              Convenciones de Git.
 ```
