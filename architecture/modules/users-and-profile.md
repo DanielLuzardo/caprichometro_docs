@@ -41,4 +41,4 @@ Este documento describe la autenticación, la reserva atómica del `@username`, 
 4. **Pantalla de Perfil:**
    - **Recuerdos:** Cuadrícula de 3 columnas de las dudas publicadas con distintivos de veredicto (tick verde / aspa roja) y pie *"Ver mis recuerdos"*.
    - **Estadísticas:** Gráfico de dona porcentual (*"Hice caso de mis amigos en X de Y dudas"*) y desglose circular en 4 categorías: *Compras*, *Planes*, *Ropa* y *Otros*.
-   - **Ajustes:** Menú inferior desplegable con edición de perfil, lista de amigos, privacidad (desbloqueo de usuarios), idioma y cierre de sesión.
+   - **Ajustes:** Menú inferior desplegable con edición de perfil, lista de amigos, notificaciones (navegación a los ajustes del sistema de la app), privacidad (desbloqueo de usuarios), idioma y cierre de sesión.
