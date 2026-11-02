@@ -6,7 +6,7 @@ Instrucciones específicas de Kotlin, Jetpack Compose, Gradle y Android Studio. 
 
 La aplicación Android utiliza Kotlin nativo, Jetpack Compose (Material 3), el SDK de Firebase para Android (Firebase Authentication y Cloud Firestore) y Google Credential Manager para el inicio de sesión con Google. Su punto de entrada es `MainActivity` con `ComponentActivity` y ciclo de vida de Jetpack Compose.
 
-La base revisada incluye `AuthViewModel`, `FriendshipViewModel`, `ProfileViewModel` y `CapriceViewModel`, junto con sus respectivos casos de uso y repositorios bajo Arquitectura Hexagonal. Las solicitudes y los amigos se actualizan en tiempo real durante la sesión, y ya están implementados el bloqueo de usuarios (`BlockUserUseCase`), el desbloqueo (`UnblockUserUseCase`), la consulta de perfiles bloqueados (`GetBlockedUsersUseCase`), la eliminación de amigos (`RemoveFriendUseCase`) y la pantalla completa de Perfil con Recuerdos y hoja inferior de Ajustes (`ProfileScreen`). El siguiente trabajo asignado a Android es incorporar fotos reales y sincronización de votos en tiempo real.
+La base revisada incluye `AuthViewModel`, `FriendshipViewModel`, `ProfileViewModel` y `CapriceViewModel`, junto con sus respectivos casos de uso y repositorios bajo Arquitectura Hexagonal. Las solicitudes y los amigos se actualizan en tiempo real durante la sesión, y ya están implementados el bloqueo de usuarios (`BlockUserUseCase`), el desbloqueo (`UnblockUserUseCase`), la consulta de perfiles bloqueados (`GetBlockedUsersUseCase`), la eliminación de amigos (`RemoveFriendUseCase`), la visualización de perfiles de amigos desde la lista de amistad y la pantalla completa de Perfil con Recuerdos vinculada a caprichos y amigos reales de Firestore (`ProfileScreen`). El siguiente trabajo asignado a Android es incorporar fotos reales y sincronización de votos en tiempo real.
 
 ## 2. Reglas generales para modificar el código
 
@@ -51,6 +51,7 @@ app/
 │   └── test/java/com/example/caprichometro/
 │       ├── auth/ (AuthViewModelTest, AuthUseCasesTest)
 │       ├── friendship/ (FriendshipUseCasesTest)
+│       ├── profile/ (ProfileViewModelTest)
 │       ├── caprice/ (SaveCapriceUseCaseTest, CapricePatternsTest)
 │       └── domain/ (UsernameRulesTest)
 shared-docs/ (submódulo git a caprichometro_docs)
@@ -81,10 +82,15 @@ shared-docs/ (submódulo git a caprichometro_docs)
   - `LimeGreen = Color(0xFFB8E636)` / `Color(0xFFD4FF00)` con texto en `Color.Black`.
 - En `MainActivity`, la barra de navegación inferior (`Bottom Bar`) muestra 3 pestañas: Inicio/Home, Cámara (Crear Capricho) y Perfil.
 - En `AuthScreen`, representa de forma reactiva las propiedades de `AuthState`: `isSubmitting`, `errorMessage` e `isAuthSuccessful`.
-- En `ProfileScreen` ("Perfil · Recuerdos" y "Perfil · Ajustes"), muestra el avatar circular con badge `+` en verde lima, el nombre del usuario, su bio editable, estadísticas (`dudas`, `resueltas`, `% hice caso`), selector entre cuadrícula de recuerdos (3 columnas con badges `✔`, `✖` y `+2`) y estadísticas de barras, y un `ModalBottomSheet` de Ajustes al tocar el icono de engranaje (`⚙`) con acceso a *Editar perfil*, *Amigos* (navega a `AddFriendScreen`), *Notificaciones*, *Privacidad* (gestión de usuarios bloqueados con botón *Desbloquear* y eliminación permanente de cuenta), *Idioma* y *Cerrar sesión*.
-- En `AddFriendScreen` ("Tu gente"), gestiona la búsqueda en tiempo real integrada, el listado de solicitudes pendientes con contador, la lista de amigos aceptados con iniciales en tonos pastel y menú desplegable (`DropdownMenu`) para eliminar amigos o bloquear usuarios, el botón "Invitar a un amigo" para compartir la invitación con el `@username` del usuario, y el pie de privacidad ("Sin seguidores públicos. Sin desconocidos.").
+- En `ProfileScreen` ("Perfil · Recuerdos" y "Perfil · Ajustes"):
+  - Carga los datos reales de Firestore mediante `ProfileViewModel` (`GetCapricesUseCase`, `GetAcceptedFriendsUseCase`, `UserProfileRepository`).
+  - Muestra el avatar con la inicial pastel del `@username`, la bio, y métricas reales calculadas: **dudas** (`state.caprices.size`), **amigos** (`state.friends.size`) y **resueltas**.
+  - Cuadrícula de Recuerdos: renderiza las tarjetas de los caprichos reales publicados con sus preguntas, opciones y estado, y estado informativo si aún no tiene caprichos.
+  - Permite visualizar tanto el perfil propio como el perfil de un amigo (al seleccionarlo desde "Tu gente"), mostrando en el perfil de amigo un botón `<` de vuelta y ocultando los ajustes de cuenta privados.
+  - Hoja inferior `ModalBottomSheet` de Ajustes (`⚙`): acceso a *Editar perfil*, *Amigos* (contador reactivo), *Notificaciones*, *Privacidad* (lista de usuarios bloqueados con botón *Desbloquear* y eliminación permanente de cuenta), *Idioma* y *Cerrar sesión*.
+- En `AddFriendScreen` ("Tu gente"), gestiona la búsqueda en tiempo real integrada, el listado de solicitudes pendientes con contador, la lista de amigos aceptados con iniciales en tonos pastel y navegación al perfil del amigo (`onViewProfile`), el menú desplegable para eliminar amigos o bloquear usuarios, el botón "Invitar a un amigo" para compartir la invitación con el `@username` del usuario, y el pie de privacidad ("Sin seguidores públicos. Sin desconocidos.").
 - En `ActivePollScreen`, la cuenta atrás está configurada a **5 minutos** (`5 * 60 * 1000L`) sincronizados con `caprice.timestamp`.
-- Las vistas Compose hijas deben ser *stateless* respecto a la navegación: delegan eventos mediante funciones lambda / callbacks (`onNavigateBack`, `onTimerFinished`, `onGoHome`, `onNavigateToFriends`).
+- Las vistas Compose hijas deben ser *stateless* respecto a la navegación: delegan eventos mediante funciones lambda / callbacks (`onNavigateBack`, `onTimerFinished`, `onGoHome`, `onNavigateToFriends`, `onViewProfile`).
 - Las vistas previas (`@Preview`) de Compose deben instanciar composables con datos ficticios o estados fijos sin depender de conexiones activas a Firebase.
 
 ## 6. Validación, pruebas y ejecución
@@ -99,6 +105,7 @@ La base Android contiene estas validaciones clave:
 La suite de pruebas unitarias se ubica en `app/src/test/` y utiliza **JUnit 5**, **MockK** y **AssertJ**:
 - `AuthUseCasesTest`: Valida registro, colisiones de username, login con Google y borrado completo de cuenta (incluyendo limpieza de amistades).
 - `AuthViewModelTest`: Valida auto-login, validaciones de correo/contraseña/fecha, Google Sign-In, cierre de sesión y borrado de cuenta.
+- `ProfileViewModelTest`: Valida carga de perfil propio con caprichos y amigos reales, privacidad en perfil de amigo, desbloqueo de usuarios, cierre de sesión y borrado de cuenta.
 - `FriendshipUseCasesTest`: Valida búsqueda normalizada de usuarios, envío de solicitudes (`minUid_maxUid`), filtrado de solicitudes entrantes, omisión de perfiles ausentes, omisión de relaciones bloqueadas, propagación de errores de red, eliminación de amigos (`RemoveFriendUseCase`), bloqueo (`BlockUserUseCase`), desbloqueo (`UnblockUserUseCase`), listado de usuarios bloqueados (`GetBlockedUsersUseCase`) y respuestas (`accepted` / `declined`).
 - `SaveCapriceUseCaseTest`: Valida guardado (`SaveCapriceUseCase`) y lectura (`GetCapricesUseCase`) de caprichos.
 - `CapricePatternsTest`: Valida unitariamente el patrón **Builder** y la cadena **Chain of Responsibility**.

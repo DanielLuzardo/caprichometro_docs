@@ -74,9 +74,12 @@ Los campos, tipos, consultas y diferencias entre clientes se describen en el [co
   1. **Inicio / Feed** (icono de casa).
   2. **Crear Capricho** (icono de cámara central).
   3. **Perfil** (icono de persona, resaltado en verde lima cuando está activo).
-- **Pantalla de Perfil (`Perfil · Recuerdos`)**:
-  - Incluye icono de ajustes (`⚙`) en la esquina superior derecha, avatar circular grande con botón `+` en color verde lima en la esquina inferior derecha, nombre visible, bio descriptiva (*"Decisiones, caprichos y planes con mis amigos"*) y fila de tres métricas (**dudas**, **resueltas** y **% hice caso**).
-  - Debajo de las métricas incluye dos pestañas con indicador inferior verde lima: vista en cuadrícula de recuerdos (grid de 3 columnas de tarjetas redondeadas con insignia circular verde `✔`, roja `✖` o contador `+N`) y vista de estadísticas/barras.
+- **Pantalla de Perfil (`Perfil · Recuerdos`) y vinculación de datos**:
+  - Conecta directamente con Firestore: resuelve el perfil del usuario (`UserProfile`), sus caprichos publicados (`Caprice`) y sus amigos aceptados (`Friendship`).
+  - Cabecera: icono de ajustes (`⚙`) en la esquina superior derecha (oculto al ver el perfil de un amigo, donde se muestra un botón `<` de regreso), avatar circular con iniciales/color pastel y botón `+` para editar, nombre de usuario y bio.
+  - Fila de métricas reales: **dudas** (total de caprichos del usuario), **amigos** (total de amistades aceptadas) y **resueltas** (caprichos finalizados).
+  - Pestañas con selector verde lima: cuadrícula de recuerdos y estadísticas detalladas. En la cuadrícula se muestran tarjetas con las preguntas de los caprichos reales, sus opciones y estado, con estado vacío si aún no se han publicado dudas.
+  - **Navegación bidireccional desde amigos**: Desde la lista de "Mis amigos", al pulsar sobre un amigo o seleccionar "Ver perfil" en su menú, la app abre la pantalla de perfil (`ProfileScreen`) mostrando los datos, amigos y caprichos de dicho usuario, permitiendo regresar a la lista de amigos con el botón superior izquierdo `<`.
 - **Hoja inferior de Ajustes (`Perfil · Ajustes`)**:
   - Al pulsar el icono de engranaje (`⚙`) en el perfil, se despliega un `BottomSheet` oscuro con las opciones: **Editar perfil**, **Amigos** (navega a la pantalla "Tu gente"), **Notificaciones**, **Privacidad**, **Idioma** y **Cerrar sesión** (en rojo).
 - En la pantalla de amigos ("Tu gente"), respeta el orden acordado: buscador integrado, solicitudes pendientes con contador y lista completa de amigos aceptados. La búsqueda debe seguir siendo accesible al incorporar nuevas secciones.
