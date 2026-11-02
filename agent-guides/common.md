@@ -68,6 +68,8 @@ Los campos, tipos, consultas y diferencias entre clientes se describen en el [co
 
 ## 5. Interfaz y experiencia de usuario
 
+Este apartado conserva el **diseño compartido para Android e iOS**, aunque su implementación esté en fases distintas. Los nombres de componentes Android sirven como referencia del diseño; en iOS se usan los equivalentes de SwiftUI. El diseño final descrito no acredita que todas sus funciones o métricas ya estén conectadas a datos reales; el estado actual se distingue al final del apartado.
+
 - Mantén las pantallas claras y ajusta los cambios visuales al alcance solicitado. Se ha priorizado una interfaz sencilla antes de añadir efectos o elementos decorativos.
 - Usa el nombre de usuario como identidad social. Muestra `@usuario` en la interfaz; guarda y busca el nombre normalizado sin `@`.
 - **Barra de navegación inferior (Bottom Bar)**: Tras iniciar sesión, la navegación principal cuenta con tres pestañas inferiores sobre fondo oscuro:
@@ -94,6 +96,13 @@ Los campos, tipos, consultas y diferencias entre clientes se describen en el [co
 - El criterio compartido para solicitudes y amigos es omitir solo la relación con datos mal formados o cuyo perfil asociado falte o esté mal formado, y seguir mostrando las válidas. No inventes perfiles de reemplazo ni borres documentos al cargar listas. Los errores de consulta, red, permisos y cancelación se propagan. Comprueba por separado qué casos están implementados en cada plataforma.
 - La pantalla de amigos incluye la acción **Invitar a un amigo**, que abre la hoja nativa para compartir del sistema con un texto de invitación personalizado que contiene el nombre de usuario de la sesión (`@username`) para que la persona invitada pueda buscarla directamente al unirse a la app.
 
+### Estado de implementación comprobado el 2 de noviembre de 2026
+
+- **Android:** ya tiene barra inferior, perfiles propios y de amigos, recuerdos con caprichos consultados en Firestore, ajustes, lista de bloqueados, desbloqueo e invitaciones para compartir el `@username`.
+- **iOS:** ya tiene búsqueda, solicitudes, aceptación/rechazo, reenvío, eliminación de amistades, bloqueo, escucha durante la sesión y contador de solicitudes. La barra inferior, los perfiles, los recuerdos, las estadísticas, las invitaciones para compartir y el desbloqueo siguen pendientes. Su diseño se mantiene en este documento como referencia compartida.
+- **Datos reales y elementos de demostración:** Android carga hasta 50 caprichos para el perfil; «dudas» y las categorías cuentan esa lista. «Resueltas» incluye un valor alternativo de demostración y «hice caso» no registra una decisión real del usuario. Los distintivos verde/rojo de los recuerdos se generan a partir de un hash; los porcentajes de resultados siguen siendo 73/27. La bio se edita solo en memoria y el distintivo de fotos múltiples del diseño no acredita una subida de imágenes implementada.
+- Las fotos reales y los votos persistidos todavía no están implementados. Conserva el diseño descrito y distingue estos pendientes de lo que ya funciona; no los des por completados en ninguna plataforma.
+
 ## 6. Validación, pruebas y ejecución
 
 - Las validaciones trabajadas son el formato y disponibilidad del username, el formato del correo y la longitud mínima de la contraseña de registro. Los detalles de la implementación iOS están en su guía.
@@ -111,7 +120,7 @@ Los campos, tipos, consultas y diferencias entre clientes se describen en el [co
 - No expongas contraseñas, tokens, claves privadas, cuentas de servicio ni datos personales en logs, documentos o fixtures. Usa datos ficticios en ejemplos.
 - No añadas el Admin SDK ni credenciales de administrador a las aplicaciones móviles.
 - Firestore, Auth y Storage pueden tener datos inconsistentes. Distingue documento ausente, documento mal formado y operación denegada; no conviertas todos esos casos en una lista vacía.
-- Cambiar reglas, índices, datos reales o funciones desplegadas requiere que forme parte de la trabajo solicitado. Evita sustituir reglas globales durante un cambio de interfaz o de una sola funcionalidad.
+- Cambiar reglas, índices, datos reales o funciones desplegadas requiere que forme parte del trabajo solicitado. Evita sustituir reglas globales durante un cambio de interfaz o de una sola funcionalidad.
 
 ## 8. Documentación y entrega de cambios
 

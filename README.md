@@ -23,4 +23,6 @@ architecture/decisions/   Carpeta reservada para decisiones técnicas.
 development/              Convenciones de Git.
 ```
 
-El contrato y las guías distinguen lo implementado de lo pendiente. Android e iOS ya implementan bloqueos en sus clientes. iOS también actualiza solicitudes y amigos durante la sesión y muestra el número de solicitudes pendientes en el icono de amigos. Las reglas específicas de protección de bloqueos y el desbloqueo desde perfiles siguen pendientes.
+El contrato y las guías distinguen lo implementado de lo pendiente. Ambos clientes gestionan amistades, bloqueos y actualizaciones durante la sesión. iOS muestra un contador de solicitudes pendientes en el icono de amigos. Android también tiene perfiles con caprichos guardados, navegación inferior, invitaciones para compartir y desbloqueo; esas funciones siguen pendientes en iOS. Las estadísticas y los resultados Android incluyen datos de demostración; las fotos reales y los votos persistidos todavía no están implementados. Las reglas específicas de protección de bloqueos siguen pendientes.
+
+El flujo de Git permite integrar una rama funcional en `develop` directamente cuando trabaja una sola persona. Las pull requests son opcionales, salvo que las reglas del repositorio las exijan.

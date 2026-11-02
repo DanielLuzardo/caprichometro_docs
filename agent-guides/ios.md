@@ -6,11 +6,12 @@ Instrucciones específicas de Swift, SwiftUI y Xcode. Se utilizan junto con [com
 
 La aplicación iOS utiliza Swift, SwiftUI, el SDK Firebase para Apple y Google Sign-In. Su entrada es `CaprichometroApp`, con `AppDelegate` adaptado al ciclo de vida SwiftUI.
 
-La base revisada incluye `AuthViewModel`, `SearchUserViewModel`, `FriendRequestsViewModel` y `CapriceViewModel`, junto con sus casos de uso y composición. Las solicitudes y los amigos se actualizan durante la sesión, y el icono de amigos muestra el número de solicitudes pendientes. Las fotos y la cuenta atrás de los caprichos todavía no están implementadas en esta base.
+La base revisada incluye `AuthViewModel`, `SearchUserViewModel`, `FriendRequestsViewModel` y `CreateCapriceViewModel`, junto con sus casos de uso y composición. Las solicitudes y los amigos se actualizan durante la sesión, y el icono de amigos muestra el número de solicitudes pendientes. Las fotos y la cuenta atrás de los caprichos todavía no están implementadas en esta base.
 
 ## 2. Reglas generales para modificar el código
 
 - Conserva el ciclo de vida SwiftUI y la conexión existente entre `CaprichometroApp` y `AppDelegate`.
+- En tareas de iOS, `android.md` se consulta como referencia y no se modifica. Las actualizaciones propias van en esta guía; los acuerdos compartidos, en `common.md` o en el contrato de Firebase según corresponda.
 - Mantén las versiones del proyecto Xcode y `Package.resolved`. Al añadir un producto de un paquete, comprueba que está enlazado al target que lo utiliza; descargar el paquete no añade por sí solo todos sus productos.
 - Respeta la firma, el equipo de desarrollo, el deployment target y los ajustes personales de Xcode existentes.
 - Al crear archivos Swift, verifica que pertenecen al target de aplicación o de pruebas correspondiente.
@@ -72,17 +73,8 @@ CaprichometroTests/
 - Conserva la relación entre `invalidField` y el foco del formulario SwiftUI para señalar el campo que necesita corrección.
 - `ContentView` mantiene una instancia de `FriendRequestsViewModel` durante la sesión y la comparte mediante `.environment`. `SearchUserView` y el botón `FriendsToolbarButton` la obtienen con `@Environment`; la pantalla de solicitudes recibe esa misma instancia como parámetro.
 - `FriendsToolbarButton`, definido en `LoggedInView.swift`, observa `requests.count` y dibuja el contador rojo sobre el icono. Con cero solicitudes se oculta; el texto de accesibilidad comunica la cantidad. El indicador no abre otra escucha.
-- La pantalla de amigos compartirá la opción **Invitar a un amigo** mediante `ShareLink` o `UIActivityViewController`, difundiendo el mensaje de invitación con el `@username` de la sesión activa para que sus amigos puedan localizarlo en la app.
-- **Diseño acordado de Perfil, Ajustes y Barra Inferior** (ya implementado en Android, pendiente de alinear en iOS):
-  - **Barra de navegación inferior (Bottom Bar)**: 3 pestañas sobre fondo oscuro (`#0D0D0D`): *Inicio/Home* (icono casa), *Crear Capricho* (icono cámara central) y *Perfil* (icono persona en verde lima cuando está seleccionado).
-  - **Pantalla de Perfil (`Perfil · Recuerdos` y `Perfil · Estadísticas`)**:
-    - Conecta con Firestore mediante `GetCapricesUseCase` (colección `caprices` filtrada por `userId`), `ObserveFriendshipsUseCase` (para amigos aceptados) y `UserProfileRepository`.
-    - Muestra métricas reales calculadas: **dudas** (`caprices.count`), **resueltas** y **hice caso** (`%`).
-    - Cuadrícula de Recuerdos: renderiza las dudas del usuario con sus dos opciones, distintivos de estado (tick verde / aspa roja), badge `+2` y pie de pantalla *"Ver mis recuerdos"*.
-    - Pestaña de Estadísticas: reproduce el diseño de la dona porcentual (*"Hice caso de mis amigos en X de Y dudas"*) y el bloque *"Mis categorías"* con desglose circular en 4 categorías (*Compras*, *Planes*, *Ropa* y *Otros*).
-    - Soporta ver perfiles de amigos: al pulsar sobre cualquier amigo en la lista de amigos (`FriendsView`), se navega a `ProfileView(targetUserId:)` con botón de regreso `<`. En estadísticas propias se habilita botón `<` para regresar a la cuadrícula y botón de menú (`⋮`).
-    - Icono de engranaje (`⚙`) visible en la cuadrícula del perfil propio para abrir la hoja de Ajustes.
-  - **Hoja inferior de Ajustes (`Perfil · Ajustes`)**: `.sheet` oscura desplegada desde el icono `⚙` con las opciones: *Editar perfil*, *Amigos* (navega a la vista "Tu gente"), *Notificaciones*, *Privacidad* (lista de usuarios bloqueados leyendo `userBlocks/{blockerId}/blockedUsers` y botón *Desbloquear* que elimina `userBlocks/{blockerId}/blockedUsers/{blockedUserId}` sin modificar `friendships`), *Idioma* y *Cerrar sesión* (en rojo).
+- El bloque actual de amistades incluye búsqueda, envío, aceptación/rechazo, reenvío, eliminación, bloqueo, escucha durante la sesión y contador. El usuario lo da por cerrado por ahora; no añadas las mejoras propuestas en el chat sin una nueva petición.
+- iOS todavía no tiene invitaciones para compartir, navegación inferior, pantalla de perfil, consulta de caprichos guardados ni desbloqueo. Los avances de Android pueden consultarse como referencia; no presupongas clases como `ProfileView`, `FriendsView` o `GetCapricesUseCase` en iOS antes de crearlas.
 - Las previews deben recibir ViewModels y repositorios ficticios. Abrir una preview no debe iniciar autenticación ni operaciones contra Firebase real.
 
 ## 6. Validación, pruebas y ejecución
@@ -92,7 +84,7 @@ La base iOS revisada contiene estas validaciones:
 - `UsernameRules.normalize` elimina espacios exteriores, retira un `@` inicial y convierte a minúsculas.
 - `UsernameRules.isValid` admite de 3 a 20 caracteres: letras ASCII minúsculas, números y `_`.
 - `AuthViewModel` comprueba el formato del correo y exige al menos seis caracteres de contraseña durante el registro.
-- `CapriceViewModel` valida los campos del formulario y la existencia de una sesión antes de guardar la pregunta y las dos opciones.
+- `CreateCapriceViewModel` valida los campos del formulario y la existencia de una sesión antes de guardar la pregunta y las dos opciones.
 
 Las pruebas de comportamiento actuales utilizan principalmente XCTest: `UsernameRulesTests`, `RegisterUserUseCaseTests`, `AuthUseCasesTests`, `AuthViewModelTests`, `SaveCapriceUseCaseTests`, `LoadIncomingFriendRequestsUseCaseTests`, `FirestoreFriendshipDecodingTests`, `FriendshipActionsTests` y `BlockUserTests`. También hay un archivo inicial con Swift Testing. Conserva las suites existentes y evita migrarlas como parte de un cambio no relacionado.
 
@@ -115,7 +107,7 @@ Un fallo al arrancar el simulador o un problema de codesigning puede impedir la 
 - El ViewModel prepara ambas listas a partir de cada actualización mediante `incomingRequests(from:for:)` y `friends(from:for:)`. Esos métodos reutilizan las relaciones recibidas y consultan los perfiles y bloqueos necesarios. Los métodos de carga puntual siguen disponibles.
 - `ContentView` inicia la observación con `.task(id: isLoggedIn)`. `startObserving` evita duplicarla para el mismo usuario; `stopObserving` cancela la tarea y limpia las listas. Se detiene antes de cerrar sesión y se reinicia si ese cierre falla. El ViewModel usa captura débil y cancela la tarea en `deinit`. La actualización manual llama a `restartObserving`.
 - `RemoveFriendUseCase` recibe los UID de los dos participantes. El adaptador de Firestore comprueba la relación y la elimina en una transacción; si ya no existe, la operación se considera completada. `FriendRequestsViewModel` actualiza la lista tras el éxito y conserva al amigo si hay un error.
-- `BlockUserUseCase` se compone en `UserProfileComposition`. `FriendRequestsViewModel` coordina el bloqueo y el estado `blockingUserID`; `SearchUserViewModel` desactiva el envío con `isFriendRequestBlocked`. La vista ofrece un menú con eliminar y bloquear. Para el desbloqueo en el perfil futuro, el caso de uso elimina únicamente `userBlocks/{blockerId}/blockedUsers/{blockedUserId}`.
+- `BlockUserUseCase` se compone en `UserProfileComposition`. `FriendRequestsViewModel` coordina el bloqueo y el estado `blockingUserID`; `SearchUserViewModel` desactiva el envío con `isFriendRequestBlocked`. La vista ofrece un menú con eliminar y bloquear. Cuando se implemente el desbloqueo desde perfiles, deberá eliminar únicamente el documento creado por quien desbloquea. Ese caso de uso todavía no existe en iOS.
 - Para diagnosticar solicitudes, revisa el error registrado por `FriendRequestsViewModel`. Los mensajes informativos de Analytics o StoreKit no identifican por sí solos el fallo de ese flujo.
 
 ## 8. Documentación y entrega de cambios

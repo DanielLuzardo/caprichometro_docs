@@ -55,13 +55,13 @@ caprices/{documentID}
 
 - El primer UID identifica a quien bloquea y el segundo a la persona bloqueada. No se añade un estado nuevo a `friendships`.
 - Android e iOS crean el bloqueo y eliminan el documento de amistad en la misma transacción. Repetir un bloqueo existente conserva su fecha original.
-- Ambos clientes comprueban los dos sentidos para ocultar relaciones bloqueadas e impedir enviar o responder solicitudes, y propagan los errores al consultar bloqueos o perfiles.
+- Ambos clientes comprueban los dos sentidos para ocultar relaciones bloqueadas e impedir enviar o responder solicitudes. Al preparar las listas de amistades, propagan los errores reales al consultar bloqueos o perfiles.
 - Estas comprobaciones se realizan en los clientes Android e iOS. Todavía no se han publicado reglas específicas para proteger los bloqueos o hacer cumplir esta política a todos los clientes.
-- El desbloqueo se implementará con los perfiles. Deberá retirar solo el bloqueo del usuario que lo creó; no restablecerá automáticamente la amistad.
+- Android ya lista los perfiles bloqueados y permite desbloquear desde Perfil > Ajustes > Privacidad. Borra solo el bloqueo creado por el usuario actual y no restablece automáticamente la amistad. iOS todavía no tiene consulta de bloqueados ni desbloqueo; se mantienen para los perfiles.
 
 ## Diferencias actuales
 
 - El estado de rechazo es `declined` en ambos clientes. Los documentos provisionales `rejected` se admiten para reenviar; no se han migrado esos documentos.
 - Ambos clientes normalizan y validan usernames de 3 a 20 caracteres (`^[a-z0-9_]{3,20}$`).
-- Ambos clientes omiten relaciones mal formadas y perfiles ausentes o mal formados en `users/{uid}` sin inventar perfiles de reemplazo, y propagan los errores de consulta, red y permisos.
+- Ambos clientes omiten relaciones mal formadas y perfiles ausentes, y propagan errores de consulta, red y permisos al cargar amistades. La validación no es idéntica: iOS exige `Timestamp` para las fechas de perfiles y amistades; Android acepta algunas fechas numéricas, usa la fecha actual si falta o falla la del perfil y puede reutilizar `createdAt` si falta `updatedAt` en una amistad. Android omite usernames de perfil vacíos; iOS comprueba el tipo `String`. Estas diferencias no son una migración del contrato.
 - Las escrituras actuales no incluyen los antiguos campos de nombre y precio de caprichos. Los campos para fotos, votos y expiración todavía no tienen un formato compartido definido.
