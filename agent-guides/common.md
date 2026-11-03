@@ -117,6 +117,14 @@ Este apartado conserva el **diseño compartido para Android e iOS**, aunque su i
 
 - Las tarjetas del feed ya se pueden abrir y muestran «Activa» o «Cerrada». El detalle identifica al autor y reutiliza la pregunta, las opciones y la fecha original para mostrar el tiempo restante o «Votación cerrada» con `00:00`. Las opciones siguen siendo informativas; los votos continúan pendientes.
 
+### Actualización iOS: fotos, cámara y feed — 3 de noviembre de 2026
+
+> Estado posterior de fotos: esta nota actualiza las menciones anteriores que las marcaban como pendientes. Los registros anteriores se conservan como historial.
+
+- iOS admite una foto opcional desde cámara o galería, permite cambiarla o quitarla y la muestra en el feed y el poll. La cámara solicita permiso y, si está denegado, ofrece abrir los ajustes del sistema.
+- La foto usa el campo opcional `imageUrl` del [contrato compartido](../architecture/firebase-data-contract.md). iOS ya lo guarda y lee; los caprichos sin imagen siguen siendo válidos.
+- Las compilaciones y comprobaciones locales están descritas en la [guía iOS](ios.md). La captura física y los recorridos con fotos reales siguen pendientes de comprobación; votos y resultados continúan pendientes de implementación.
+
 ## 6. Validación, pruebas y ejecución
 
 - Las validaciones trabajadas son el formato y disponibilidad del username, el formato del correo y la longitud mínima de la contraseña de registro. Los detalles de la implementación iOS están en su guía.

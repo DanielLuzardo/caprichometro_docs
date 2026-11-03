@@ -6,7 +6,7 @@ Instrucciones específicas de Swift, SwiftUI y Xcode. Se utilizan junto con [com
 
 La aplicación iOS utiliza Swift, SwiftUI, el SDK Firebase para Apple y Google Sign-In. Su entrada es `CaprichometroApp`, con `AppDelegate` adaptado al ciclo de vida SwiftUI.
 
-La base revisada incluye autenticación, usuarios y amistades, creación de caprichos, feed de amigos y cuenta atrás de cinco minutos. `LoggedInView` ofrece las pestañas Inicio y Crear. `CapriceFeedViewModel` carga el feed y `CreateCapriceViewModel` abre `ActivePollView` tras el guardado y coordina las notificaciones locales. Las solicitudes y los amigos mantienen su escucha durante la sesión y el contador de solicitudes. Las fotos, los votos reales y los resultados siguen pendientes.
+La base revisada incluye autenticación, usuarios y amistades, creación de caprichos, feed de amigos y cuenta atrás de cinco minutos. `LoggedInView` ofrece las pestañas Inicio y Crear. `CapriceFeedViewModel` carga el feed y `CreateCapriceViewModel` abre `ActivePollView` tras el guardado y coordina las notificaciones locales. Las solicitudes y los amigos mantienen su escucha durante la sesión y el contador de solicitudes. Ya permite fotos desde cámara o galería y las muestra en el feed y el poll. Los votos reales y los resultados siguen pendientes.
 
 ## 2. Reglas generales para modificar el código
 
@@ -60,6 +60,8 @@ CaprichometroTests/
 - `CaprichometroTests/TestDoubles.swift` contiene los dobles usados por las pruebas.
 - `Domain/Caprice` incluye `Caprice`, `CapriceRepository` y `CapriceFeedItem`; `Application/Caprice` contiene los casos de guardado y lectura.
 - Las notificaciones se separan entre `Domain/Notification/CapriceNotificationRepository.swift`, `Application/Notification/ScheduleCapriceNotificationsUseCase.swift` e `Infrastructure/Notification/UserNotificationsCapriceRepository.swift`.
+- Las fotos usan `Domain/Caprice/ImageStorageRepository.swift`, `Application/Caprice/UploadCapriceImageUseCase.swift` y el adaptador `Infrastructure/Caprice/Base64ImageStorageRepository.swift`.
+- `CapriceImageProcessor` está en `Infrastructure/Caprice`; `CapriceCameraPicker` y `CapriceImageView`, en `Infrastructure/Presentation/Caprice`. El producto SPM `SDWebImageWebPCoder` está enlazado al target de app.
 
 ## 4. Convenciones de código
 
@@ -84,7 +86,11 @@ CaprichometroTests/
 - Cada tarjeta de `CapriceFeedView` es un `NavigationLink` que abre `ActivePollView` con el capricho y `authorUsername`. El detalle muestra el `@username`; el parámetro opcional conserva el título «Tu capricho» y el mensaje propio del flujo de creación cuando no se pasa un autor.
 - El tiempo publicado y la etiqueta «Activa» o «Cerrada» usan `TimelineView` cada 60 segundos. La antigüedad se expresa como «Ahora», minutos, horas y días. El estado compara la fecha de actualización con `expirationTimestamp`; estas etiquetas no consultan de nuevo Firestore.
 - `CreateCapriceView` navega con `navigationDestination(item:)` cuando `createdCaprice` recibe el capricho guardado. `ActivePollView` muestra pregunta, opciones y cuenta atrás actualizada cada segundo desde `timestamp + 300_000`. Al llegar a cero muestra «Votación cerrada»; las opciones todavía son texto, sin votos ni porcentajes.
-- Siguen pendientes perfiles y recuerdos, estadísticas, invitaciones para compartir, desbloqueo, fotos y compresión WebP/Base64 (flujo documentado para Android en [caprichos](../architecture/modules/caprices.md)), votos y resultados. La recuperación de esa pantalla al iniciar de nuevo la app y la navegación desde un aviso a un capricho concreto también siguen pendientes. El ciclo actual de avisos locales está documentado en [notificaciones](../architecture/modules/notifications.md).
+- En «Foto opcional», `CreateCapriceView` ofrece «Hacer foto» y «Elegir de la galería». `PhotosPicker` carga una sola imagen; `CapriceCameraPicker` adapta `UIImagePickerController` a pantalla completa y consulta el permiso mediante `AVCaptureDevice`. `Info.plist` contiene `NSCameraUsageDescription`; un permiso denegado ofrece abrir Ajustes. Cancelar la cámara conserva la foto anterior.
+- Ambas fuentes llaman a `prepareImage(using:)`. El ViewModel mantiene datos preparados, progreso y error, y bloquea guardar mientras prepara. Sus versiones y cancelaciones impiden restaurar una foto quitada; una captura tiene un UUID de tarea y se libera al terminar la preparación.
+- `CapriceImageView` muestra la foto en la miniatura, el poll y las tarjetas del feed. En el feed va bajo la pregunta, antes de las opciones, dentro del `NavigationLink`. Si `imageURL` está vacío no se añade una sección o vista de foto.
+- Conserva el `ZStack` estable de `CapriceImageView` y su `.task(id: source)` con `loadedSource` e imagen en `@State`. Se corrigió un bucle al alternar indicador/foto con `Group`; no vuelvas a asociar la tarea a las ramas cambiantes. Una imagen ilegible muestra un error local sin impedir ver el resto del capricho.
+- Siguen pendientes perfiles y recuerdos, estadísticas, invitaciones para compartir, desbloqueo, votos y resultados. El flujo de fotos implementado está en [caprichos](../architecture/modules/caprices.md). La recuperación de esa pantalla al iniciar de nuevo la app y la navegación desde un aviso a un capricho concreto también siguen pendientes. El ciclo actual de avisos locales está documentado en [notificaciones](../architecture/modules/notifications.md).
 - Las previews deben recibir ViewModels y repositorios ficticios. Abrir una preview no debe iniciar autenticación ni operaciones contra Firebase real.
 
 ## 6. Validación, pruebas y ejecución
@@ -108,6 +114,10 @@ Comprobaciones del 2 de noviembre de 2026: el usuario confirmó la apertura de l
 
 El 3 de noviembre de 2026 se compiló la navegación desde el feed para iOS Simulator arm64 con el SDK 27.2. Se añadió una preview con datos ficticios de un capricho cerrado de un amigo. La apertura de tarjetas activas y cerradas y el regreso al feed siguen pendientes de comprobación manual; no se han ejecutado pruebas nuevas.
 
+Comprobaciones posteriores del 3 de noviembre: compilaron las fotos, la cámara y las fotos en el feed con el mismo SDK y arquitectura. Fuera del repo se verificaron Base64 con un WebP Android y guardado con/sin imagen mediante un repositorio en memoria. Una reproducción temporal del bucle de carga pasó de cientos de reinicios a dos cargas y dos imágenes mostradas. Otra comprobación con una imagen ficticia validó orientación vertical (533 × 800), callbacks de captura/cancelación y la descripción de permiso en el bundle. Estas comprobaciones no escribieron en Firebase ni añadieron suites al repo.
+
+Siguen pendientes la captura física y los permisos reales en iPhone, la publicación y lectura de fotos reales entre plataformas y la comprobación manual del feed con/sin foto y navegación al poll. Las suites históricas no se han vuelto a ejecutar por estos cambios.
+
 Para compilar y ejecutar pruebas, localiza el proyecto y sus esquemas actuales. En Xcode, usa **Product > Build** (`⌘B`) y **Product > Test** (`⌘U`) con el target y destino adecuados. Si utilizas `xcodebuild`, descubre antes el esquema y un destino disponible; no presupongas un UUID de simulador ni el nombre de un dispositivo concreto.
 
 Un fallo al arrancar el simulador o un problema de codesigning puede impedir la ejecución aunque la lógica compile. Identifica el destino y el error de Xcode antes de modificar el código de la aplicación.
@@ -117,7 +127,9 @@ Un fallo al arrancar el simulador o un problema de codesigning puede impedir la 
 - `AppDelegate` ejecuta `FirebaseApp.configure()` y `CaprichometroApp` lo conecta mediante `@UIApplicationDelegateAdaptor`. Conserva una única inicialización.
 - `CapriceRepository.save` devuelve el ID; `SaveCapriceUseCase.execute` devuelve el `Caprice` completo con ese ID y el mismo `timestamp` generado antes de guardar. `Caprice` es `Identifiable` y `Hashable` para la navegación; `expirationTimestamp` es calculado y no se persiste. El esquema está en el [contrato](../architecture/firebase-data-contract.md).
 - `GetCapricesUseCase` delega en la consulta por propietario. `GetFriendsCapricesUseCase` obtiene amigos mediante el cargador existente, reúne sus caprichos, ordena por fecha y aplica el límite global. `CapriceFeedViewModel` comprueba cancelación, versión de carga y UID antes de publicar resultados; los errores reales ofrecen reintento.
-- `CapriceComposition` crea los repositorios y casos de uso de lectura, guardado y notificaciones. `CreateCapriceViewModel` publica `createdCaprice` tras guardar y trata por separado los errores de notificaciones, registrados con `[CapriceNotifications]`, sin anunciar que el guardado falló.
+- `CapriceComposition` crea los repositorios y casos de uso de lectura, guardado, imágenes y notificaciones. `CreateCapriceViewModel` publica `createdCaprice` tras guardar y trata por separado los errores de notificaciones, registrados con `[CapriceNotifications]`, sin anunciar que el guardado falló.
+- `Caprice.imageURL` es un `String` con valor por defecto vacío. El guardado y retorno de `SaveCapriceUseCase` conservan ese valor; `FirestoreCapriceRepository` escribe `imageUrl` solo si no está vacío y, al leer, usa una cadena vacía si falta.
+- `CapriceImageProcessor` reduce a un máximo de 800 px, conserva proporciones/orientación y codifica WebP al 75 % fuera del hilo principal. La captura pasa primero por `cameraImageData(from:)`. `Base64ImageStorageRepository` devuelve un data URI; el campo no debe interpretarse siempre como una URL HTTP. `CapriceImageView` admite Base64 y HTTPS.
 - `ScheduleCapriceNotificationsUseCase` pide autorización; si se deniega termina normalmente. Con permiso registra primero el cierre y después el aviso inicial si el capricho sigue activo. `UserNotificationsCapriceRepository` utiliza `UserNotifications`, identificadores por capricho y la fecha de cierre original, sin añadir cinco minutos nuevos al solicitar permiso.
 - `AppDelegate` registra `UNUserNotificationCenter.current().delegate = self` al arrancar e implementa el callback asíncrono `nonisolated` de `willPresent`, devolviendo `.banner`, `.list` y `.sound`. Las solicitudes locales ya registradas las entrega iOS aunque la app no esté ejecutándose; la pantalla activa todavía no se restaura al reiniciar. Estos avisos son locales en el dispositivo del autor.
 - Mantén `GoogleService-Info.plist` asociado al target de app y el tratamiento de `.onOpenURL` mediante `GIDSignIn.sharedInstance.handle(url)`.
@@ -151,3 +163,5 @@ Además de las comprobaciones comunes, en iOS debe revisarse:
 - El esquema y destino de Xcode utilizados para compilar o ejecutar las suites XCTest afectadas.
 - La distinción entre la escucha de amistades y la carga puntual del feed, y entre la antigüedad del post (actualización por minuto) y la cuenta atrás (por segundo).
 - La reutilización del mismo `timestamp` para el cierre visual y el aviso, la conservación del guardado si falla una notificación y las dependencias ficticias de la preview de creación.
+- Las dos fuentes de foto, cancelación y retirada de selección, descripción de cámara en el bundle, formato persistido `imageUrl` y compatibilidad con documentos sin imagen.
+- El contenedor estable del cargador y la visualización de imágenes en tarjetas enlazadas al poll, manteniendo las consultas y los límites actuales del feed.

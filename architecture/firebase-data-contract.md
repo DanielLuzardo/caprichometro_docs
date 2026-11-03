@@ -54,7 +54,7 @@ caprices/{documentID}
 - El feed iOS obtiene caprichos de amigos aceptados y no bloqueados: consulta hasta 20 por amigo, combina las listas, ordena por `timestamp` descendente y muestra hasta 20 en total. Son lecturas puntuales, no una escucha de caprichos. El feed no añade los propios.
 - El `id` del modelo iOS procede de `document.documentID`; no se añade un campo `id` al documento de capricho. `SaveCapriceUseCase` devuelve ese modelo completo tras guardar.
 - El cierre se calcula como `timestamp + 300_000`. `expirationTimestamp` es una propiedad calculada de iOS, sin escritura adicional en Firestore. El contador y el aviso local usan esa fecha; todavía no hay votos persistidos ni un campo de estado de votación cerrado.
-- El adaptador Base64 documentado para Android guarda la propia imagen en `imageUrl`; el adaptador alternativo de Storage devuelve una URL. No se debe interpretar siempre como una dirección HTTP. iOS todavía no lee, muestra ni escribe `imageUrl`: conserva su escritura de seis campos y omite los campos adicionales al leer. La ausencia de imagen no impide leer los campos actuales del capricho.
+- El adaptador Base64 documentado para Android guarda la propia imagen en `imageUrl`; el adaptador alternativo de Storage devuelve una URL. No se debe interpretar siempre como una dirección HTTP. iOS ya guarda la foto como `data:image/webp;base64,...` en `imageUrl` y lo lee en `Caprice.imageURL`; muestra Base64 o HTTPS en el feed y el poll. Si no hay foto, omite el campo al guardar; si falta al leer, usa una cadena vacía. Los documentos antiguos sin imagen siguen siendo válidos.
 
 ## Bloqueos
 

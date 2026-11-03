@@ -41,7 +41,7 @@ Los apartados 1 y 2 recogen la implementación Android. iOS mantiene las mismas 
 
 ### Modelo y validaciones
 
-- `Caprice` es un `struct` inmutable, `Identifiable` y `Hashable`, con ID del documento, propietario, tipo, pregunta, dos respuestas y fecha en milisegundos.
+- `Caprice` es un `struct` inmutable, `Identifiable` y `Hashable`, con ID del documento, propietario, tipo, pregunta, dos respuestas, fecha en milisegundos e `imageURL` con valor por defecto vacío.
 - `expirationTimestamp` calcula `timestamp + 300_000`; no es un campo guardado. Los campos persistidos están en el [contrato de Firebase](../firebase-data-contract.md).
 - `CreateCapriceViewModel` recorta espacios exteriores, exige una pregunta de seis caracteres como mínimo y dos opciones no vacías. Impide opciones iguales ignorando mayúsculas y espacios exteriores, muestra el aviso y desactiva el botón.
 - Estas validaciones están en el ViewModel. iOS todavía no incorpora la cadena de validadores ni el Builder del apartado Android.
@@ -50,11 +50,20 @@ Los apartados 1 y 2 recogen la implementación Android. iOS mantiene las mismas 
 
 1. `CreateCapriceView` recoge los datos y el ViewModel obtiene el UID de la sesión.
 2. `SaveCapriceUseCase` genera el `timestamp` y pide guardar a `CapriceRepository`.
-3. `FirestoreCapriceRepository` guarda los seis campos actuales y devuelve el ID automático del documento.
-4. El caso de uso devuelve un `Caprice` completo con ese ID y el mismo `timestamp`.
+3. `FirestoreCapriceRepository` guarda los seis campos de texto/fecha y añade `imageUrl` si hay foto; devuelve el ID automático del documento.
+4. El caso de uso devuelve un `Caprice` completo con ese ID, el mismo `timestamp` y su imagen.
 5. El ViewModel asigna `createdCaprice`, limpia el formulario y la vista abre `ActivePollView` mediante `navigationDestination(item:)`.
-6. La pantalla muestra pregunta, dos opciones y una cuenta atrás actualizada cada segundo desde la fecha de cierre. No reinicia el plazo al crear la vista. En cero muestra «Votación cerrada» y `00:00`.
+6. La pantalla muestra pregunta, foto opcional, dos opciones y una cuenta atrás actualizada cada segundo desde la fecha de cierre. No reinicia el plazo al crear la vista. En cero muestra «Votación cerrada» y `00:00`.
 7. Después del guardado, el ViewModel coordina los [avisos locales](notifications.md) con un manejo de errores separado.
+
+### Fotos desde cámara o galería
+
+- `ImageStorageRepository` es el puerto del dominio (`Data` → `String` asíncrono); `UploadCapriceImageUseCase` lo invoca. El adaptador activo `Base64ImageStorageRepository` convierte WebP en `data:image/webp;base64,...`. `CapriceComposition` inyecta estas dependencias.
+- «Elegir foto»/«Cambiar foto» abre un menú con cámara y galería. La galería usa `PhotosPicker`; `CapriceCameraPicker` adapta la cámara nativa, muestra la captura a pantalla completa y gestiona disponibilidad y permiso. `NSCameraUsageDescription` está en el plist de la app. Cancelar conserva la foto previa; si el permiso está denegado, ofrece abrir Ajustes.
+- La cámara entrega un `UIImage` que `cameraImageData(from:)` convierte a datos en segundo plano. Ambas fuentes pasan por `prepareImage(using:)` y `CapriceImageProcessor`: máximo 800 px, proporciones/orientación conservadas y WebP al 75 % con `SDWebImageWebPCoder`. El tamaño final depende de la imagen.
+- Durante la preparación se desactiva guardar. Las versiones de selección y la cancelación evitan colocar una carga antigua sobre una foto retirada; el guardado correcto limpia la selección.
+- Al publicar, el ViewModel obtiene el data URI mediante el caso de uso de imágenes y lo pasa a `SaveCapriceUseCase`. El repositorio conserva el formato del [contrato](../firebase-data-contract.md). Sin foto omite `imageUrl`; al leer un documento sin el campo, devuelve `imageURL = ""`.
+- `CapriceImageView` muestra Base64 o HTTPS en miniatura y poll. Mantiene la imagen y `loadedSource` en estado y ejecuta la carga desde un `ZStack` estable; cambiar entre indicador e imagen ya no reinicia la tarea. Un fallo de foto se muestra dentro del componente.
 
 ### Lectura y feed de amigos
 
@@ -63,22 +72,25 @@ Los apartados 1 y 2 recogen la implementación Android. iOS mantiene las mismas 
 - `CapriceFeedItem` une cada capricho con el perfil del autor. `CapriceFeedViewModel` gestiona carga, error, cancelación y resultados correspondientes a la sesión actual.
 - `LoggedInView` contiene Inicio y Crear. Inicio muestra el `@username`, tipo, pregunta y opciones, con estado vacío, reintento y actualización manual. Los caprichos se cargan al entrar mediante `.task`; no hay escucha en tiempo real del feed.
 - Las tarjetas del feed son enlaces al detalle y muestran «Activa» o «Cerrada» comparando la fecha con `expirationTimestamp`. `ActivePollView` recibe el capricho y el nombre del autor; muestra el `@username` y conserva la fecha original para la cuenta atrás o el estado cerrado.
+- Si hay `imageURL`, cada tarjeta añade `CapriceImageView` debajo de la pregunta y antes de las opciones, dentro de su enlace al poll. Usa el campo de los documentos ya consultados, sin añadir otra consulta a Firestore. Sin foto mantiene la tarjeta de texto.
 - La antigüedad y el estado de la tarjeta se recalculan cada 60 segundos. La antigüedad se expresa como «Ahora», minutos, horas o días. Esta actualización visual no consulta Firestore; la cuenta atrás del detalle sigue actualizándose cada segundo.
 
 ### Límites actuales
 
 - Las opciones son texto: todavía no se guardan votos ni se calculan resultados.
 - El cierre mostrado se deriva del tiempo; no escribe un estado nuevo en Firestore.
-- No hay fotos, pantalla de perfil ni historial propio. Tampoco se restaura automáticamente el capricho activo al iniciar de nuevo la app.
+- No hay pantalla de perfil ni historial propio. Tampoco se restaura automáticamente el capricho activo al iniciar de nuevo la app.
 - El usuario confirmó el flujo de publicación a pantalla activa. La app compiló para iOS Simulator arm64 con SDK 27.2; las pruebas de estos avances no se han ejecutado.
 
 La navegación del feed compiló el 3 de noviembre de 2026 para iOS Simulator arm64 con SDK 27.2. Se añadió una preview de un capricho cerrado de un amigo; la interacción al pulsar tarjetas y volver al feed todavía requiere comprobación manual.
+
+También compilaron las fotos, la cámara y las fotos del feed. Las comprobaciones temporales verificaron Base64 con un WebP Android, guardado con/sin foto en memoria, corrección del bucle de carga y orientación vertical/callbacks de cámara con una imagen ficticia. No se añadieron suites al repo ni se escribieron datos reales en Firebase. Siguen pendientes los permisos y la captura física, el recorrido real de publicación/lectura entre plataformas y las tarjetas con/sin foto y su navegación en la app.
 
 ---
 
 ## 4. Subida y Optimización de Imágenes
 
-Este apartado recoge el flujo documentado para Android y sirve de referencia de compatibilidad. La selección, compresión, almacenamiento y visualización de fotos siguen pendientes en iOS.
+Este apartado conserva los componentes y el flujo documentado para Android. La implementación iOS de cámara, galería y fotos se describe en el apartado 3 y utiliza el mismo formato compartido.
 
 Para no saturar el almacenamiento ni incurrir en costes obligatorios con tarjeta de crédito en Firebase Storage (plan Blaze), las imágenes capturadas con el selector nativo (`Photo Picker`) se optimizan y comprimen localmente en memoria a formato WebP (~40-60 KB). El almacenamiento soporta tanto Data URIs Base64 directos (0€ / Spark) como URLs públicas de Cloud Storage / Cloudinary.
 
