@@ -50,7 +50,10 @@ caprices/{documentID}
 - Android añade un campo `id` a las amistades. Es adicional: iOS utiliza el ID del documento y Android puede leerlo si falta ese campo.
 - Ambos clientes observan las amistades cuyo `memberIDs` contiene el UID de la sesión y separan solicitudes pendientes de amigos aceptados. Los perfiles y bloqueos se consultan al procesar cada actualización; cambiar solo esos documentos no dispara por sí mismo una actualización de `friendships`.
 - Los caprichos usan ID automático. La clave guardada del propietario es exactamente `userId`, aunque la propiedad Swift se llame `userID`.
-- Android consulta caprichos por `userId`, ordenados por `timestamp` descendente y con un límite. Esa consulta aún no está implementada en la base iOS revisada.
+- Android consulta caprichos por `userId`, ordenados por `timestamp` descendente y con un límite. iOS ya implementa esa misma consulta mediante `getCaprices(userID:limit:)` y `GetCapricesUseCase`.
+- El feed iOS obtiene caprichos de amigos aceptados y no bloqueados: consulta hasta 20 por amigo, combina las listas, ordena por `timestamp` descendente y muestra hasta 20 en total. Son lecturas puntuales, no una escucha de caprichos. El feed no añade los propios.
+- El `id` del modelo iOS procede de `document.documentID`; no se añade un campo `id` al documento de capricho. `SaveCapriceUseCase` devuelve ese modelo completo tras guardar.
+- El cierre se calcula como `timestamp + 300_000`. `expirationTimestamp` es una propiedad calculada de iOS, sin escritura adicional en Firestore. El contador y el aviso local usan esa fecha; todavía no hay votos persistidos ni un campo de estado de votación cerrado.
 
 ## Bloqueos
 

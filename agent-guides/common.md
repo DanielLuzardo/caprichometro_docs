@@ -1,4 +1,4 @@
-# common.md — Caprichómetro
+﻿# common.md — Caprichómetro
 
 Guía compartida para trabajar en las aplicaciones Android e iOS de Caprichómetro. Léela junto con la guía de la plataforma correspondiente. Las instrucciones concretas del usuario determinan el alcance de cada tarea.
 
@@ -98,15 +98,26 @@ Este apartado conserva el **diseño compartido para Android e iOS**, aunque su i
 
 ### Estado de implementación comprobado el 3 de noviembre de 2026
 
-- **Android:** ya tiene barra inferior, perfiles propios y de amigos, recuerdos con caprichos consultados en Firestore, estadísticas y categorías, ajustes con desbloqueo e invitaciones para compartir el @username, ciclo completo de notificaciones locales (inicio al publicar y cierre a los 5 minutos con AlarmManager), y selección de fotos desde la galería con Photo Picker, compresión local en memoria a WebP (~150 KB), subida a Firebase Storage (caprices/{id}.webp), guardado del campo imageUrl en Firestore y renderizado con Coil en ActivePollScreen y ResultScreen.
-- **iOS:** ya tiene búsqueda, solicitudes, aceptación/rechazo, reenvío, eliminación de amistades, bloqueo, escucha durante la sesión y contador de solicitudes. La barra inferior, los perfiles, los recuerdos, las estadísticas, las invitaciones para compartir, el desbloqueo, las notificaciones locales de 5 min y la subida de imágenes con PhotosPicker siguen pendientes. Su diseño se mantiene en este documento como referencia compartida.
+- **Android:** ya tiene barra inferior, perfiles propios y de amigos, recuerdos con caprichos consultados en Firestore, estadísticas y categorías, ajustes con desbloqueo e invitaciones para compartir el @username, ciclo completo de notificaciones locales (inicio al publicar y cierre a los 5 minutos con AlarmManager), y selección de fotos desde la galería con Photo Picker, compresión local en memoria a WebP (~40-60 KB), almacenamiento Base64 / Storage (data:image/webp;base64,...), guardado del campo imageUrl en Firestore y renderizado con Coil en ActivePollScreen, ResultScreen y ProfileScreen (sin parpadeos mediante caché y emember).
+- **iOS:** ya cuenta con Inicio y Crear, feed de amigos, temporizador activo y ciclo de notificaciones locales (detallado en la actualización inferior). La barra inferior completa de tres pestañas, los perfiles, recuerdos, estadísticas, invitaciones, desbloqueo y la subida de imágenes con PhotosPicker siguen pendientes.
 - **Datos reales y elementos de demostración:** Android carga hasta 50 caprichos para el perfil; «dudas» y las categorías cuentan esa lista. «Resueltas» incluye un valor alternativo de demostración y «hice caso» no registra una decisión real del usuario. Los distintivos verde/rojo de los recuerdos se generan a partir de un hash; los porcentajes de resultados siguen siendo 73/27. La bio se edita solo en memoria y el distintivo de fotos múltiples del diseño no acredita una subida de imágenes implementada.
 - Los votos persistidos por usuario todavía no están implementados. Conserva el diseño descrito y distingue estos pendientes de lo que ya funciona.
+
+### Actualización iOS: feed, temporizador y notificaciones — 2 de noviembre de 2026
+
+- iOS ya tiene dos pestañas inferiores, **Inicio** y **Crear**, conservando el acceso a amigos y su contador. La pestaña de perfil del diseño compartido sigue pendiente.
+- Inicio muestra hasta 20 caprichos recientes de amigos aceptados y no bloqueados, con su `@username`, pregunta y dos opciones. Se consultan al cargar o actualizar la pantalla, con reintento y actualización manual; este feed todavía no tiene escucha en tiempo real.
+- La antigüedad se muestra como «Ahora», minutos, horas o días y se recalcula cada minuto sin volver a consultar Firestore.
+- Al guardar correctamente se abre `ActivePollView`. Su cuenta atrás usa la fecha de publicación más cinco minutos y muestra «Votación cerrada» con `00:00` al terminar. Es estado calculado de interfaz; todavía no se registran votos ni resultados.
+- Las notificaciones locales avisan de la publicación y del cierre en el iPhone del autor. Piden permiso, contemplan la app abierta y quedan a cargo de iOS una vez programadas. Un fallo del aviso no convierte un capricho guardado en un fallo de publicación.
+- `SaveCapriceUseCase` devuelve el capricho completo con su ID de Firestore y su `timestamp`. El esquema persistido conserva los seis campos del contrato; la fecha de cierre es calculada.
+- Siguen pendientes perfiles, recuerdos, estadísticas, invitaciones para compartir, desbloqueo, fotos reales, votos y resultados, notificaciones remotas a amigos y recuperación automática del capricho activo al reiniciar la app. Los avisos locales de cierre tampoco abren todavía un resultado concreto.
 
 ## 6. Validación, pruebas y ejecución
 
 - Las validaciones trabajadas son el formato y disponibilidad del username, el formato del correo y la longitud mínima de la contraseña de registro. Los detalles de la implementación iOS están en su guía.
 - Mantén la normalización del username al registrar y buscar y la reserva del nombre único ya implementada.
+- En los caprichos se han trabajado una pregunta de al menos seis caracteres tras recortar espacios exteriores y dos respuestas no vacías y diferentes, ignorando mayúsculas y espacios exteriores al compararlas.
 - Conserva las pruebas unitarias existentes y los dobles de repositorio que permiten ejecutarlas sin Firebase real.
 - Ejecuta las comprobaciones relacionadas con el cambio solicitado usando los comandos y targets del proyecto.
 - Para cambios solo de Markdown, revisa estructura, referencias y formato; no es necesario arrancar simuladores.

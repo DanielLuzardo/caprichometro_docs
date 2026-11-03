@@ -1,4 +1,4 @@
-# ios.md — Caprichómetro para iOS
+﻿# ios.md — Caprichómetro para iOS
 
 Instrucciones específicas de Swift, SwiftUI y Xcode. Se utilizan junto con [common.md](common.md), donde se recogen los acuerdos compartidos.
 
@@ -6,7 +6,7 @@ Instrucciones específicas de Swift, SwiftUI y Xcode. Se utilizan junto con [com
 
 La aplicación iOS utiliza Swift, SwiftUI, el SDK Firebase para Apple y Google Sign-In. Su entrada es `CaprichometroApp`, con `AppDelegate` adaptado al ciclo de vida SwiftUI.
 
-La base revisada incluye `AuthViewModel`, `SearchUserViewModel`, `FriendRequestsViewModel` y `CreateCapriceViewModel`, junto con sus casos de uso y composición. Las solicitudes y los amigos se actualizan durante la sesión, y el icono de amigos muestra el número de solicitudes pendientes. Las fotos y la cuenta atrás de los caprichos todavía no están implementadas en esta base.
+La base revisada incluye autenticación, usuarios y amistades, creación de caprichos, feed de amigos y cuenta atrás de cinco minutos. `LoggedInView` ofrece las pestañas Inicio y Crear. `CapriceFeedViewModel` carga el feed y `CreateCapriceViewModel` abre `ActivePollView` tras el guardado y coordina las notificaciones locales. Las solicitudes y los amigos mantienen su escucha durante la sesión y el contador de solicitudes. Las fotos, los votos reales y los resultados siguen pendientes.
 
 ## 2. Reglas generales para modificar el código
 
@@ -27,12 +27,14 @@ Caprichometro/
 │   ├── Authentication/
 │   ├── UserProfile/
 │   ├── Friendship/
-│   └── Caprice/
+│   ├── Caprice/
+│   └── Notification/
 ├── Application/
 │   ├── Authentication/
 │   ├── UserProfile/
 │   ├── Friendship/
-│   └── Caprice/
+│   ├── Caprice/
+│   └── Notification/
 └── Infrastructure/
     ├── App/
     │   ├── Bootstrap/
@@ -40,6 +42,7 @@ Caprichometro/
     ├── Authentication/
     ├── UserProfile/
     ├── Caprice/
+    ├── Notification/
     └── Presentation/
         ├── Authentication/
         ├── Session/
@@ -55,6 +58,8 @@ CaprichometroTests/
 - `FirestoreFriendshipRepository` está en `Infrastructure/Presentation/Friendship`.
 - `LoadIncomingFriendRequestsUseCase` está en `Domain/Friendship`, aunque corresponde por responsabilidad a `Application`.
 - `CaprichometroTests/TestDoubles.swift` contiene los dobles usados por las pruebas.
+- `Domain/Caprice` incluye `Caprice`, `CapriceRepository` y `CapriceFeedItem`; `Application/Caprice` contiene los casos de guardado y lectura.
+- Las notificaciones se separan entre `Domain/Notification/CapriceNotificationRepository.swift`, `Application/Notification/ScheduleCapriceNotificationsUseCase.swift` e `Infrastructure/Notification/UserNotificationsCapriceRepository.swift`.
 
 ## 4. Convenciones de código
 
@@ -74,7 +79,12 @@ CaprichometroTests/
 - `ContentView` mantiene una instancia de `FriendRequestsViewModel` durante la sesión y la comparte mediante `.environment`. `SearchUserView` y el botón `FriendsToolbarButton` la obtienen con `@Environment`; la pantalla de solicitudes recibe esa misma instancia como parámetro.
 - `FriendsToolbarButton`, definido en `LoggedInView.swift`, observa `requests.count` y dibuja el contador rojo sobre el icono. Con cero solicitudes se oculta; el texto de accesibilidad comunica la cantidad. El indicador no abre otra escucha.
 - El bloque actual de amistades incluye búsqueda, envío, aceptación/rechazo, reenvío, eliminación, bloqueo, escucha durante la sesión y contador. El usuario lo da por cerrado por ahora; no añadas las mejoras propuestas en el chat sin una nueva petición.
-- iOS todavía no tiene invitaciones para compartir, navegación inferior, pantalla de perfil, consulta de caprichos guardados, desbloqueo, notificaciones locales del temporizador de 5 minutos, ni la subida/compresión de imágenes con PhotosPicker (especificada en [architecture/modules/caprices.md](../architecture/modules/caprices.md)). Los avances de Android pueden consultarse como referencia; no presupongas clases como ProfileView, FriendsView o GetCapricesUseCase en iOS antes de crearlas.
+- LoggedInView contiene dos pestañas, Inicio y Crear, cada una con su NavigationStack. Conserva FriendsToolbarButton y la instancia compartida del ViewModel de amistades.
+- CapriceFeedView muestra hasta 20 caprichos de amigos aceptados y no bloqueados, con su autor. Carga con .task, ofrece reintento y actualización manual. Las consultas son puntuales; la escucha de amistades no convierte este feed en una escucha de caprichos.
+- El tiempo publicado usa TimelineView cada 60 segundos: «Ahora», minutos, horas y días. Actualizar esa etiqueta no consulta de nuevo Firestore.
+- CreateCapriceView navega con 
+avigationDestination(item:) cuando createdCaprice recibe el capricho guardado. ActivePollView muestra pregunta, opciones y cuenta atrás actualizada cada segundo desde 	imestamp + 300_000. Al llegar a cero muestra «Votación cerrada»; las opciones todavía son texto, sin votos ni porcentajes.
+- Siguen pendientes perfiles y recuerdos, estadísticas, invitaciones para compartir, desbloqueo, fotos y compresión WebP/Base64 (especificada en [architecture/modules/caprices.md](../architecture/modules/caprices.md)), votos y resultados. La recuperación de esa pantalla al iniciar de nuevo la app y la navegación desde un aviso a un capricho concreto también siguen pendientes. El ciclo actual de avisos locales está documentado en [notificaciones](../architecture/modules/notifications.md).
 - Las previews deben recibir ViewModels y repositorios ficticios. Abrir una preview no debe iniciar autenticación ni operaciones contra Firebase real.
 
 ## 6. Validación, pruebas y ejecución
@@ -84,13 +94,17 @@ La base iOS revisada contiene estas validaciones:
 - `UsernameRules.normalize` elimina espacios exteriores, retira un `@` inicial y convierte a minúsculas.
 - `UsernameRules.isValid` admite de 3 a 20 caracteres: letras ASCII minúsculas, números y `_`.
 - `AuthViewModel` comprueba el formato del correo y exige al menos seis caracteres de contraseña durante el registro.
-- `CreateCapriceViewModel` valida los campos del formulario y la existencia de una sesión antes de guardar la pregunta y las dos opciones.
+- `CreateCapriceViewModel` exige una pregunta de al menos seis caracteres tras recortar espacios exteriores, dos respuestas no vacías y una sesión activa. Impide respuestas iguales ignorando mayúsculas y espacios exteriores; muestra el aviso y desactiva el guardado. También evita guardar mientras hay una operación de guardado en curso.
 
 Las pruebas de comportamiento actuales utilizan principalmente XCTest: `UsernameRulesTests`, `RegisterUserUseCaseTests`, `AuthUseCasesTests`, `AuthViewModelTests`, `SaveCapriceUseCaseTests`, `LoadIncomingFriendRequestsUseCaseTests`, `FirestoreFriendshipDecodingTests`, `FriendshipActionsTests` y `BlockUserTests`. También hay un archivo inicial con Swift Testing. Conserva las suites existentes y evita migrarlas como parte de un cambio no relacionado.
 
 Última ejecución de tests verificada, el 30 de octubre de 2026: **56 pruebas superadas y 0 fallos** en el simulador iPhone 17 con iOS 27.2. Este resultado es anterior a la incorporación de la escucha en tiempo real y del contador. Los tests de estos cambios están pendientes. Los dobles de repositorio y los constructores de ViewModels de las pruebas todavía deben adaptarse a `observeFriendships` y `observeUseCase`.
 
 Comprobación manual del 31 de octubre de 2026: se recompiló y ejecutó la app en un iPhone con iOS 27.2 y se confirmó que el icono mostraba una solicitud pendiente. Esta comprobación no verifica todos los flujos entre Android e iOS.
+
+Comprobaciones del 2 de noviembre de 2026: el usuario confirmó la apertura de la pantalla activa tras publicar y su cuenta atrás. La app compiló con Xcode para iOS Simulator arm64 usando el SDK 27.2, sin firma de código ni arranque de simulador. La recepción de avisos en primer plano, segundo plano y con la app cerrada sigue pendiente de comprobación en dispositivo.
+
+`SaveCapriceUseCaseTests` se adaptó al retorno de un `Caprice`, comparando su `.id`; los repositorios ficticios de caprichos incluyen la lectura `getCaprices`. No se han vuelto a ejecutar las suites ni añadido pruebas del feed, las nuevas validaciones, el temporizador o las notificaciones. El resultado de 56 pruebas citado arriba es histórico.
 
 Para compilar y ejecutar pruebas, localiza el proyecto y sus esquemas actuales. En Xcode, usa **Product > Build** (`⌘B`) y **Product > Test** (`⌘U`) con el target y destino adecuados. Si utilizas `xcodebuild`, descubre antes el esquema y un destino disponible; no presupongas un UUID de simulador ni el nombre de un dispositivo concreto.
 
@@ -99,6 +113,11 @@ Un fallo al arrancar el simulador o un problema de codesigning puede impedir la 
 ## 7. Seguridad y tratamiento de datos
 
 - `AppDelegate` ejecuta `FirebaseApp.configure()` y `CaprichometroApp` lo conecta mediante `@UIApplicationDelegateAdaptor`. Conserva una única inicialización.
+- `CapriceRepository.save` devuelve el ID; `SaveCapriceUseCase.execute` devuelve el `Caprice` completo con ese ID y el mismo `timestamp` generado antes de guardar. `Caprice` es `Identifiable` y `Hashable` para la navegación; `expirationTimestamp` es calculado y no se persiste. El esquema está en el [contrato](../architecture/firebase-data-contract.md).
+- `GetCapricesUseCase` delega en la consulta por propietario. `GetFriendsCapricesUseCase` obtiene amigos mediante el cargador existente, reúne sus caprichos, ordena por fecha y aplica el límite global. `CapriceFeedViewModel` comprueba cancelación, versión de carga y UID antes de publicar resultados; los errores reales ofrecen reintento.
+- `CapriceComposition` crea los repositorios y casos de uso de lectura, guardado y notificaciones. `CreateCapriceViewModel` publica `createdCaprice` tras guardar y trata por separado los errores de notificaciones, registrados con `[CapriceNotifications]`, sin anunciar que el guardado falló.
+- `ScheduleCapriceNotificationsUseCase` pide autorización; si se deniega termina normalmente. Con permiso registra primero el cierre y después el aviso inicial si el capricho sigue activo. `UserNotificationsCapriceRepository` utiliza `UserNotifications`, identificadores por capricho y la fecha de cierre original, sin añadir cinco minutos nuevos al solicitar permiso.
+- `AppDelegate` registra `UNUserNotificationCenter.current().delegate = self` al arrancar e implementa el callback asíncrono `nonisolated` de `willPresent`, devolviendo `.banner`, `.list` y `.sound`. Las solicitudes locales ya registradas las entrega iOS aunque la app no esté ejecutándose; la pantalla activa todavía no se restaura al reiniciar. Estos avisos son locales en el dispositivo del autor.
 - Mantén `GoogleService-Info.plist` asociado al target de app y el tratamiento de `.onOpenURL` mediante `GIDSignIn.sharedInstance.handle(url)`.
 - En `AuthViewModel`, limpia `password` al completar la autenticación y al cerrar sesión. Maneja `AuthenticationError.cancelled` sin mostrarlo como un fallo de acceso.
 - La reserva del username se implementa en `FirestoreUserProfileRepository.save` mediante una transacción. El acceso social actual no completa automáticamente el perfil Firestore.
@@ -128,3 +147,5 @@ Además de las comprobaciones comunes, en iOS debe revisarse:
 - La construcción de los ViewModels usados por las previews con dependencias ficticias.
 - La conservación de una única inicialización de Firebase y del callback URL de Google Sign-In.
 - El esquema y destino de Xcode utilizados para compilar o ejecutar las suites XCTest afectadas.
+- La distinción entre la escucha de amistades y la carga puntual del feed, y entre la antigüedad del post (actualización por minuto) y la cuenta atrás (por segundo).
+- La reutilización del mismo `timestamp` para el cierre visual y el aviso, la conservación del guardado si falla una notificación y las dependencias ficticias de la preview de creación.

@@ -100,24 +100,44 @@ Bajo la **Arquitectura Hexagonal**, los componentes del sistema operativo reside
 
 ---
 
-## 4. Guía de Equivalencia para iOS (UserNotifications)
+## 4. Implementación actual en iOS (`UserNotifications`)
 
-Para mantener la experiencia idéntica entre plataformas, la implementación en `Caprichometro-iOS` debe utilizar el framework nativo `UserNotifications`:
+Estado revisado el 2 de noviembre de 2026. Los apartados anteriores se conservan como referencia de producto y de Android. Este apartado distingue el funcionamiento actual de iOS de la navegación a resultados todavía pendiente.
 
-1. **Solicitud de Permiso:**
-   ```swift
-   UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in }
-   ```
-2. **Programación del temporizador:**
-   ```swift
-   let content = UNMutableNotificationContent()
-   content.title = "¡Votación cerrada!"
-   content.body = "Tus amigos ya han opinado sobre: \"\(caprice.question)\". Entra a ver el veredicto final."
-   content.sound = .default
+### Capas
 
-   let remainingSeconds = max(1, (caprice.timestamp + 300_000 - Int64(Date().timeIntervalSince1970 * 1000)) / 1000)
-   let trigger = UNTimeIntervalNotificationTrigger(timeInterval: TimeInterval(remainingSeconds), repeats: false)
-   let request = UNNotificationRequest(identifier: "caprice_poll_notification", content: content, trigger: trigger)
+- **Domain:** `Notification/CapriceNotificationRepository.swift` declara `requestAuthorization()`, `showCapriceCreated(for:)` y `schedulePollExpiration(for:)`.
+- **Application:** `Notification/ScheduleCapriceNotificationsUseCase.swift` coordina esas operaciones mediante el protocolo, sin importar `UserNotifications`.
+- **Infrastructure:** `Notification/UserNotificationsCapriceRepository.swift` crea y registra las solicitudes nativas. `CapriceComposition` construye las dependencias y las entrega a `CreateCapriceViewModel`.
+- **Arranque:** `AppDelegate` se registra como `UNUserNotificationCenterDelegate` antes de terminar el lanzamiento.
 
-   UNUserNotificationCenter.current().add(request)
-   ```
+### Flujo después de publicar
+
+1. Firestore confirma el guardado y `SaveCapriceUseCase` devuelve el capricho completo con ID y fecha originales.
+2. `createdCaprice` abre la pantalla de cuenta atrás; el formulario se limpia.
+3. El caso de uso solicita permiso para `.alert` y `.sound`. Si se deniega, termina normalmente y conserva el éxito del guardado.
+4. Con autorización, registra primero el aviso de cierre. Esperar al registro no significa esperar cinco minutos.
+5. Comprueba si todavía queda tiempo: si sigue activo, registra el aviso inmediato de publicación; si el permiso tardó hasta después del cierre, omite ese mensaje inicial.
+6. Los errores del aviso se registran con `[CapriceNotifications]` y no se presentan como un fallo de guardado del capricho.
+
+### Fecha y avisos
+
+- `Caprice.expirationTimestamp` calcula `timestamp + 300_000`. El adaptador convierte milisegundos a segundos y calcula cuánto falta desde la fecha actual.
+- Para una fecha futura usa `UNTimeIntervalNotificationTrigger(repeats: false)`. Si el plazo ya terminó, registra el aviso con `trigger: nil` para entrega inmediata.
+- La publicación usa «¡Duda en marcha! ⏳» y «Ya queda menos para saber si es un capricho o no. ¡Tus amigos tienen 5 min!».
+- El cierre usa «¡Votación cerrada!» y «Ha terminado el plazo de 5 minutos para: "[pregunta]".». Informa del fin del plazo sin anunciar votos o un veredicto todavía inexistentes.
+- Los identificadores son `caprice-created-[id]` y `caprice-expired-[id]`. El contenido incluye `userInfo["capriceID"]`.
+- Son notificaciones locales en el iPhone del autor. No hay envío remoto de avisos a los amigos ni cambios en las colecciones de Firestore.
+
+### Primer plano y cierre de la app
+
+- `AppDelegate` asigna `UNUserNotificationCenter.current().delegate = self` e implementa `userNotificationCenter(_:willPresent:)` de forma asíncrona y `nonisolated`, devolviendo `.banner`, `.list` y `.sound`.
+- Una solicitud ya programada queda a cargo de iOS cuando la app pasa a segundo plano o deja de ejecutarse, con los permisos y ajustes del dispositivo. La fecha objetivo es el cierre del plazo; la presentación la gestiona el sistema.
+- `ActivePollView` recalcula el tiempo restante mediante `TimelineView` cada segundo. El plazo no depende de que la interfaz siga ejecutándose.
+- Al iniciar la app desde cero todavía no se recupera automáticamente la pantalla del capricho activo.
+
+### Pendientes y verificación
+
+La navegación desde el aviso a un capricho o resultado concreto sigue pendiente; incluir `capriceID` en el contenido no implementa esa navegación. Tampoco están implementados los votos persistidos ni la pantalla de resultados de iOS.
+
+La app compiló para iOS Simulator arm64 con el SDK 27.2 el 2 de noviembre de 2026. La recepción real de los avisos en primer plano, segundo plano y con la app cerrada sigue pendiente de comprobar en dispositivo; no se han ejecutado pruebas nuevas de notificaciones.
