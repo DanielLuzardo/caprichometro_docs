@@ -37,7 +37,7 @@ Este documento describe la validación desacoplada, la construcción inmutable y
 
 ## 3. Subida y Optimización de Imágenes
 
-Para no saturar el almacenamiento ni incurrir en costes elevados en Firebase Storage o Cloudinary, las imágenes capturadas con el selector nativo (`Photo Picker`) se optimizan y comprimen localmente en memoria antes de ser subidas. El dominio almacena únicamente la URL pública de descarga.
+Para no saturar el almacenamiento ni incurrir en costes obligatorios con tarjeta de crédito en Firebase Storage (plan Blaze), las imágenes capturadas con el selector nativo (`Photo Picker`) se optimizan y comprimen localmente en memoria a formato WebP (~40-60 KB). El almacenamiento soporta tanto Data URIs Base64 directos (0€ / Spark) como URLs públicas de Cloud Storage / Cloudinary.
 
 ```text
 [ 📱 Móvil (Android/iOS) ]
@@ -46,16 +46,19 @@ Para no saturar el almacenamiento ni incurrir en costes elevados en Firebase Sto
 [ Archivo original (4.5 MB) ]
        │
        ▼ (2. Compresión local en memoria)
-[ Imagen optimizada WebP (~150 KB) ]
+[ Imagen optimizada WebP (~40-60 KB) ]
        │
-       ▼ (3. Subida directa a Storage / API)
-[ Servidor de Archivos (Firebase Storage / Cloudinary) ] ──> Devuelve URL pública ("https://...")
+       ▼ (3. Adaptador de Almacenamiento: Base64 o Storage)
+┌────────────────────────────────────────────────────────────────────────┐
+│ - Opción Gratuita Base64: data:image/webp;base64,... (0€, sin tarjeta) │
+│ - Opción Cloud Storage: https://firebasestorage... (Plan Blaze)        │
+└────────────────────────────────────────────────────────────────────────┘
        │
        ▼ (4. Guardado en Firestore con usecase existente)
 [ Firestore: caprices/{id} ]
        ├── question: "¿Me compro esto?"
        ├── type: "Compra"
-       └── imageUrl: "https://..."   <-- Solo guardamos este enlace
+       └── imageUrl: "data:image/webp;base64,..." | "https://..."
 ```
 
 ### Componentes y Responsabilidades (Arquitectura Hexagonal):
@@ -66,7 +69,9 @@ Para no saturar el almacenamiento ni incurrir en costes elevados en Firebase Sto
 - **Capa de Aplicación (`application`)**:
   - `UploadCapriceImageUseCase.kt`: Coordina la subida invocando al puerto `ImageStorageRepository`.
 - **Capa de Infraestructura (`infrastructure`)**:
-  - `ImageCompressor.kt`: Utilidad de compresión en memoria. Escala la imagen proporcionalmente a una resolución máxima de 1080 px y la comprime en formato `WebP` con calidad al 80%, reduciendo drásticamente el peso de 4-10 MB a ~100-200 KB en `Dispatchers.IO`.
-  - `FirebaseStorageImageRepository.kt`: Adaptador secundario que sube el `ByteArray` a Firebase Storage bajo la ruta `caprices/{capriceId}.webp` con metadatos `image/webp` y obtiene la URL pública de descarga `downloadUrl.toString()`.
-  - `CapriceViewModel.kt` y `CapriceScreen.kt`: El usuario selecciona la imagen opcionalmente mediante `PickVisualMedia`, se visualiza en miniatura con opción de deselección (`✖`), y al pulsar "Publicar" se comprime en segundo plano y se sube antes de persistir el documento `Caprice` en Firestore.
-  - `ActivePollScreen.kt` y `ResultScreen.kt`: Renderizan la imagen del capricho utilizando `AsyncImage` de Coil cuando `imageUrl` está presente.
+  - `ImageCompressor.kt`: Utilidad de compresión en memoria. Escala la imagen proporcionalmente a una resolución máxima de 800 px y la comprime en formato `WebP` con calidad al 75%, reduciendo drásticamente el peso de 4-10 MB a ~40-60 KB en `Dispatchers.IO`.
+  - `Base64ImageStorageRepository.kt`: Adaptador de coste cero que codifica los bytes WebP a un Data URI (`data:image/webp;base64,...`), apto para persistir directamente en Firestore (límite de 1 MB por documento) sin necesidad de tarjeta ni servicios de pago.
+  - `FirebaseStorageImageRepository.kt`: Adaptador alternativo para subir el `ByteArray` a Firebase Storage (`caprices/{capriceId}.webp`) cuando se disponga de bucket activo en Google Cloud.
+  - `ImageModelHelper.kt`: Parsea tanto URLs `https://...` como cadenas `data:image/...;base64,...` a `ByteArray` para que Coil lo renderice al instante sin latencia de red.
+  - `CapriceViewModel.kt` y `CapriceScreen.kt`: El usuario selecciona la imagen opcionalmente mediante `PickVisualMedia`, se visualiza en miniatura con opción de deselección (`✖`), y al pulsar "Publicar" se comprime en segundo plano y se guarda de forma síncrona antes de navegar.
+  - `ActivePollScreen.kt`, `ResultScreen.kt` y `ProfileScreen.kt`: Renderizan la imagen del capricho utilizando `AsyncImage` de Coil mediante `ImageModelHelper.parseImageModel(imageUrl)`.
