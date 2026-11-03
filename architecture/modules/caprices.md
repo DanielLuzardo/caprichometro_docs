@@ -35,7 +35,7 @@ Este documento describe la validación desacoplada, la construcción inmutable y
 
 ---
 
-## 3. Implementación actual en iOS — 2 de noviembre de 2026
+## 3. Implementación actual en iOS — 3 de noviembre de 2026
 
 Los apartados 1 y 2 recogen la implementación Android. iOS mantiene las mismas capas y el formato compartido de datos, con los siguientes componentes propios.
 
@@ -62,7 +62,8 @@ Los apartados 1 y 2 recogen la implementación Android. iOS mantiene las mismas 
 - `GetFriendsCapricesUseCase` reutiliza el cargador de amistades para obtener amigos aceptados y no bloqueados. Consulta hasta 20 caprichos por amigo, combina las listas y conserva los 20 más recientes en total.
 - `CapriceFeedItem` une cada capricho con el perfil del autor. `CapriceFeedViewModel` gestiona carga, error, cancelación y resultados correspondientes a la sesión actual.
 - `LoggedInView` contiene Inicio y Crear. Inicio muestra el `@username`, tipo, pregunta y opciones, con estado vacío, reintento y actualización manual. Los caprichos se cargan al entrar mediante `.task`; no hay escucha en tiempo real del feed.
-- La antigüedad se recalcula cada 60 segundos: «Ahora», minutos, horas o días. Esta actualización visual no consulta Firestore y es independiente de la cuenta atrás de la pantalla activa.
+- Las tarjetas del feed son enlaces al detalle y muestran «Activa» o «Cerrada» comparando la fecha con `expirationTimestamp`. `ActivePollView` recibe el capricho y el nombre del autor; muestra el `@username` y conserva la fecha original para la cuenta atrás o el estado cerrado.
+- La antigüedad y el estado de la tarjeta se recalculan cada 60 segundos. La antigüedad se expresa como «Ahora», minutos, horas o días. Esta actualización visual no consulta Firestore; la cuenta atrás del detalle sigue actualizándose cada segundo.
 
 ### Límites actuales
 
@@ -71,9 +72,13 @@ Los apartados 1 y 2 recogen la implementación Android. iOS mantiene las mismas 
 - No hay fotos, pantalla de perfil ni historial propio. Tampoco se restaura automáticamente el capricho activo al iniciar de nuevo la app.
 - El usuario confirmó el flujo de publicación a pantalla activa. La app compiló para iOS Simulator arm64 con SDK 27.2; las pruebas de estos avances no se han ejecutado.
 
+La navegación del feed compiló el 3 de noviembre de 2026 para iOS Simulator arm64 con SDK 27.2. Se añadió una preview de un capricho cerrado de un amigo; la interacción al pulsar tarjetas y volver al feed todavía requiere comprobación manual.
+
 ---
 
 ## 4. Subida y Optimización de Imágenes
+
+Este apartado recoge el flujo documentado para Android y sirve de referencia de compatibilidad. La selección, compresión, almacenamiento y visualización de fotos siguen pendientes en iOS.
 
 Para no saturar el almacenamiento ni incurrir en costes obligatorios con tarjeta de crédito en Firebase Storage (plan Blaze), las imágenes capturadas con el selector nativo (`Photo Picker`) se optimizan y comprimen localmente en memoria a formato WebP (~40-60 KB). El almacenamiento soporta tanto Data URIs Base64 directos (0€ / Spark) como URLs públicas de Cloud Storage / Cloudinary.
 

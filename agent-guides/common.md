@@ -113,6 +113,10 @@ Este apartado conserva el **diseño compartido para Android e iOS**, aunque su i
 - `SaveCapriceUseCase` devuelve el capricho completo con su ID de Firestore y su `timestamp`. El esquema persistido conserva los seis campos del contrato; la fecha de cierre es calculada.
 - Siguen pendientes perfiles, recuerdos, estadísticas, invitaciones para compartir, desbloqueo, fotos reales, votos y resultados, notificaciones remotas a amigos y recuperación automática del capricho activo al reiniciar la app. Los avisos locales de cierre tampoco abren todavía un resultado concreto.
 
+### Actualización iOS: detalle desde el feed — 3 de noviembre de 2026
+
+- Las tarjetas del feed ya se pueden abrir y muestran «Activa» o «Cerrada». El detalle identifica al autor y reutiliza la pregunta, las opciones y la fecha original para mostrar el tiempo restante o «Votación cerrada» con `00:00`. Las opciones siguen siendo informativas; los votos continúan pendientes.
+
 ## 6. Validación, pruebas y ejecución
 
 - Las validaciones trabajadas son el formato y disponibilidad del username, el formato del correo y la longitud mínima de la contraseña de registro. Los detalles de la implementación iOS están en su guía.

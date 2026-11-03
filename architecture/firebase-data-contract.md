@@ -29,7 +29,7 @@ caprices/{documentID}
   answer1: string
   answer2: string
   timestamp: entero en milisegundos desde Unix epoch
-  imageUrl: string (opcional, URL pública de Firebase Storage)
+  imageUrl: string (opcional, URL HTTPS o data URI "data:image/webp;base64,...")
 ```
 
 `Timestamp` es el tipo nativo de Firestore. El campo `caprices.timestamp` es numérico: Android usa `Long` e iOS usa `Int64`.
@@ -54,6 +54,7 @@ caprices/{documentID}
 - El feed iOS obtiene caprichos de amigos aceptados y no bloqueados: consulta hasta 20 por amigo, combina las listas, ordena por `timestamp` descendente y muestra hasta 20 en total. Son lecturas puntuales, no una escucha de caprichos. El feed no añade los propios.
 - El `id` del modelo iOS procede de `document.documentID`; no se añade un campo `id` al documento de capricho. `SaveCapriceUseCase` devuelve ese modelo completo tras guardar.
 - El cierre se calcula como `timestamp + 300_000`. `expirationTimestamp` es una propiedad calculada de iOS, sin escritura adicional en Firestore. El contador y el aviso local usan esa fecha; todavía no hay votos persistidos ni un campo de estado de votación cerrado.
+- El adaptador Base64 documentado para Android guarda la propia imagen en `imageUrl`; el adaptador alternativo de Storage devuelve una URL. No se debe interpretar siempre como una dirección HTTP. iOS todavía no lee, muestra ni escribe `imageUrl`: conserva su escritura de seis campos y omite los campos adicionales al leer. La ausencia de imagen no impide leer los campos actuales del capricho.
 
 ## Bloqueos
 
@@ -68,4 +69,4 @@ caprices/{documentID}
 - El estado de rechazo es `declined` en ambos clientes. Los documentos provisionales `rejected` se admiten para reenviar; no se han migrado esos documentos.
 - Ambos clientes normalizan y validan usernames de 3 a 20 caracteres (`^[a-z0-9_]{3,20}$`).
 - Ambos clientes omiten relaciones mal formadas y perfiles ausentes, y propagan errores de consulta, red y permisos al cargar amistades. La validación no es idéntica: iOS exige `Timestamp` para las fechas de perfiles y amistades; Android acepta algunas fechas numéricas, usa la fecha actual si falta o falla la del perfil y puede reutilizar `createdAt` si falta `updatedAt` en una amistad. Android omite usernames de perfil vacíos; iOS comprueba el tipo `String`. Estas diferencias no son una migración del contrato.
-- Las escrituras actuales no incluyen los antiguos campos de nombre y precio de caprichos. El campo imageUrl guarda la URL pública de la imagen en Firebase Storage tras optimización WebP; los campos para votos individuales detallados y expiración dinámica todavía no tienen un formato compartido definido.
+- Las escrituras actuales no incluyen los antiguos campos de nombre y precio de caprichos. El campo `imageUrl` admite una URL HTTPS o la imagen WebP codificada como `data:image/webp;base64,...`, según el adaptador de almacenamiento; los campos para votos individuales detallados y expiración dinámica todavía no tienen un formato compartido definido.
