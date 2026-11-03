@@ -150,3 +150,24 @@ Antes de dar por finalizada cualquier tarea en Android, debe verificarse:
 2. Que no se rompa la compatibilidad con iOS en Firestore.
 3. Que la suite de pruebas unitarias compile y pase limpiamente (`./gradlew testDebugUnitTest`).
 4. Que no se incluyan archivos generados en Git y que los commits sean atómicos y usen `docs:` para documentación.
+
+## 10. Hoja de ruta y tareas pendientes (Paridad con iOS — 3 de noviembre de 2026)
+
+Tras la sincronización del contrato de imágenes y la última entrega de iOS, los siguientes dos elementos son las prioridades inmediatas para Android:
+
+1. **Captura directa con la cámara nativa (TakePicture):**
+   - Actualmente Android dispone del Photo Picker (PickVisualMedia) para seleccionar fotos de la galería.
+   - Pendiente: Añadir un diálogo/menú de elección (*"Hacer foto con la cámara"* vs *"Elegir de la galería"*).
+   - Configurar un FileProvider en AndroidManifest.xml (con es/xml/file_paths.xml) para generar una Uri segura de archivo temporal en context.cacheDir.
+   - Utilizar el contrato ActivityResultContracts.TakePicture() para lanzar la cámara nativa, recuperar la imagen capturada y pasarla por el pipeline existente de ImageCompressor (WebP máx 800 px, 75% calidad, Base64).
+
+2. **Feed de Inicio con dudas de amigos (HomeScreen / FeedScreen):**
+   - Actualmente en MainActivity.kt, la pestaña inferior "Inicio" funciona como un atajo condicional (muestra la duda activa propia o redirige a crear una nueva).
+   - Pendiente: Implementar GetFriendsCapricesUseCase en pplication/usecase/ para consultar amigos aceptados y no bloqueados, y descargar hasta 20 caprichos recientes de la colección caprices.
+   - Crear la pantalla HomeScreen (o FeedScreen) con un LazyColumn que renderice cada tarjeta de capricho con:
+     - Avatar pastel y @username del amigo autor.
+     - Categoría/tipo (*Compra* / *Plan*).
+     - Antigüedad calculada en tiempo relativo (*"Ahora"*, *"15m"*, *"2h"*).
+     - Pregunta y opciones A/B.
+     - Foto del capricho (AsyncImage con ImageModelHelper.parseImageModel).
+     - Badge interactivo de estado: «Activa» (con enlace a votación/detalle) o «Cerrada».
