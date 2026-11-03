@@ -29,6 +29,7 @@ caprices/{documentID}
   answer1: string
   answer2: string
   timestamp: entero en milisegundos desde Unix epoch
+  imageUrl: string (opcional, URL pública de Firebase Storage)
 ```
 
 `Timestamp` es el tipo nativo de Firestore. El campo `caprices.timestamp` es numérico: Android usa `Long` e iOS usa `Int64`.
@@ -64,4 +65,4 @@ caprices/{documentID}
 - El estado de rechazo es `declined` en ambos clientes. Los documentos provisionales `rejected` se admiten para reenviar; no se han migrado esos documentos.
 - Ambos clientes normalizan y validan usernames de 3 a 20 caracteres (`^[a-z0-9_]{3,20}$`).
 - Ambos clientes omiten relaciones mal formadas y perfiles ausentes, y propagan errores de consulta, red y permisos al cargar amistades. La validación no es idéntica: iOS exige `Timestamp` para las fechas de perfiles y amistades; Android acepta algunas fechas numéricas, usa la fecha actual si falta o falla la del perfil y puede reutilizar `createdAt` si falta `updatedAt` en una amistad. Android omite usernames de perfil vacíos; iOS comprueba el tipo `String`. Estas diferencias no son una migración del contrato.
-- Las escrituras actuales no incluyen los antiguos campos de nombre y precio de caprichos. Los campos para fotos, votos y expiración todavía no tienen un formato compartido definido.
+- Las escrituras actuales no incluyen los antiguos campos de nombre y precio de caprichos. El campo imageUrl guarda la URL pública de la imagen en Firebase Storage tras optimización WebP; los campos para votos individuales detallados y expiración dinámica todavía no tienen un formato compartido definido.

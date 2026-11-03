@@ -6,7 +6,7 @@ Instrucciones específicas de Kotlin, Jetpack Compose, Gradle y Android Studio. 
 
 La aplicación Android utiliza Kotlin nativo, Jetpack Compose (Material 3), el SDK de Firebase para Android (Firebase Authentication y Cloud Firestore) y Google Credential Manager para el inicio de sesión con Google. Su punto de entrada es `MainActivity` con `ComponentActivity` y ciclo de vida de Jetpack Compose.
 
-La base revisada incluye `AuthViewModel`, `FriendshipViewModel`, `ProfileViewModel` y `CapriceViewModel`, junto con sus respectivos casos de uso y repositorios bajo Arquitectura Hexagonal. Las solicitudes y los amigos se actualizan en tiempo real durante la sesión, y ya están implementados el bloqueo de usuarios (`BlockUserUseCase`), el desbloqueo (`UnblockUserUseCase`), la consulta de perfiles bloqueados (`GetBlockedUsersUseCase`), la eliminación de amigos (`RemoveFriendUseCase`), la visualización de perfiles de amigos desde la lista de amistad y la pantalla completa de Perfil con Recuerdos vinculada a caprichos y amigos reales de Firestore (`ProfileScreen`). El siguiente trabajo asignado a Android es incorporar fotos reales y sincronización de votos en tiempo real.
+La base ya cuenta con selección de fotos con Photo Picker, compresión WebP en memoria (ImageCompressor), subida a Firebase Storage (FirebaseStorageImageRepository) y renderizado con Coil (AsyncImage) en las pantallas de votación activa y resultados. El siguiente trabajo asignado a Android es la sincronización de votos en tiempo real.
 
 ## 2. Reglas generales para modificar el código
 
@@ -31,16 +31,17 @@ app/
 │   │   │   ├── domain/
 │   │   │   │   ├── model/ (Caprice con Builder, User, UserProfile, UsernameRules, IncomingFriendRequest)
 │   │   │   │   ├── validation/ (Validator, BaseValidator, ValidationResult, CapriceValidators - Chain of Responsibility)
-│   │   │   │   ├── repository/ (AuthRepository, CapriceRepository, UserProfileRepository)
+│   │   │   │   ├── repository/ (AuthRepository, CapriceRepository, UserProfileRepository, ImageStorageRepository)
 │   │   │   │   └── friendship/ (Friendship, FriendshipStatus, FriendshipRepository)
 │   │   │   ├── application/usecase/
 │   │   │   │   ├── auth/ (SignInUseCase, RegisterUseCase, SignInWithGoogleUseCase, SignOutUseCase, DeleteAccountUseCase, GetCurrentUserUseCase)
 │   │   │   │   ├── friendship/ (SearchUserByUsernameUseCase, SendFriendRequestUseCase, GetIncomingFriendRequestsUseCase, RespondToFriendRequestUseCase, GetAcceptedFriendsUseCase, RemoveFriendUseCase, BlockUserUseCase, UnblockUserUseCase, GetBlockedUsersUseCase)
-│   │   │   │   └── (SaveCapriceUseCase, GetCapricesUseCase)
+│   │   │   │   └── (SaveCapriceUseCase, GetCapricesUseCase, UploadCapriceImageUseCase)
 │   │   │   └── infrastructure/
 │   │   │       ├── auth/ (FirebaseAuthRepository)
-│   │   │       ├── data/ (FirestoreCapriceRepository, FirestoreFriendshipRepository, FirestoreUserProfileRepository)
+│   │   │       ├── data/ (FirestoreCapriceRepository, FirestoreFriendshipRepository, FirestoreUserProfileRepository, FirebaseStorageImageRepository)
 │   │   │       ├── factory/ (ViewModelFactory - Patrón Creacional Factory)
+│   │   │       ├── util/ (ImageCompressor)
 │   │   │       ├── notification/ (PollNotificationHelper, PollNotificationScheduler, PollExpiredReceiver)
 │   │   │       └── ui/
 │   │   │           ├── auth/ (AuthScreen, AuthViewModel)
