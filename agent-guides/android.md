@@ -1,6 +1,6 @@
 # android.md — Caprichómetro para Android
 
-Instrucciones específicas de Kotlin, Jetpack Compose, Gradle y Android Studio. Se utilizan junto con [common.md](common.md), donde se recogen los acuerdos compartidos.
+Instrucciones específicas de Kotlin, Jetpack Compose, Gradle y Android Studio. Se utilizan junto con [common.md](common.md), donde se recogen los acuerdos compartidos, y con la [Hoja de Ruta Compartida](../roadmaps/ROADMAP.md).
 
 ## 1. Descripción y objetivo del proyecto
 
@@ -124,6 +124,7 @@ Para compilar y ejecutar las pruebas unitarias localmente con Gradle (sin necesi
 - En `FirestoreUserProfileRepository.saveProfile`, la reserva del username y la escritura del perfil se ejecutan atómicamente mediante una **transacción de Firestore (`db.runTransaction`)**, verificando que `usernames/{username}` no esté ocupado por otro UID.
 - `FirestoreFriendshipRepository` omite documentos mal formados al escuchar amistades, ejecuta `sendFriendRequest`, `updateFriendshipStatus`, `removeFriendship` y `blockUser` dentro de transacciones de Firestore comprobando bloqueos en ambos sentidos (`userBlocks/{blockerId}/blockedUsers/{blockedUserId}`), y permite consultar y desbloquear usuarios mediante `getBlockedUserIds` y `unblockUser`.
 - `GetIncomingFriendRequestsUseCase` y `GetAcceptedFriendsUseCase` omiten las relaciones bloqueadas o cuyo perfil asociado no exista en `users/{uid}`, y propagan errores reales de consulta, red o permisos mediante `.getOrThrow()`.
+- `FirestoreCapriceRepository.getCaprices` prioriza la lectura desde el servidor (`Source.SERVER`) y dispone de fallback automático sin índice compuesto (consulta simple por `userId` y ordenación en memoria por `timestamp` descendente) para evitar errores `FAILED_PRECONDITION`.
 
 ## 8. Documentación y entrega de cambios
 
@@ -131,9 +132,20 @@ Para compilar y ejecutar las pruebas unitarias localmente con Gradle (sin necesi
   - `main`: Versiones estables.
   - `develop`: Rama de integración principal.
   - Cinco ramas funcionales acordadas: `feature/authentication`, `feature/friendships`, `feature/caprices`, `feature/voting`, `feature/profile`.
+- **Actualización obligatoria del Roadmap y Documentación Compartida:**
+  - La única hoja de ruta oficial del proyecto es [shared-docs/roadmaps/ROADMAP.md](../roadmaps/ROADMAP.md) (no crear un `ROADMAP.md` duplicado en la raíz del repositorio Android).
+  - Al finalizar cualquier tarea de desarrollo o al sincronizar avances con `caprichometro_ios`, el agente **DEBE OBLIGATORIAMENTE**:
+    1. Verificar el estado real de ambos repositorios (`Caprichometro-Android` y `caprichometro_ios`) y actualizar `shared-docs/roadmaps/ROADMAP.md` tachando lo completado y manteniendo al día las tareas pendientes de cada plataforma.
+    2. Actualizar esta guía (`android.md`) y los esquemas de flujo en `shared-docs/architecture/modules/` (añadiendo siempre junto al nombre de cada clase una breve descripción de su función).
+- **Tareas pendientes actuales en Android para cerrar la Fase 3 (`feature/caprices`):**
+  1. **Cámara nativa (`TakePicture` + `FileProvider`):** Selector dual Cámara / Galería en `CapriceScreen.kt`.
+  2. **Aviso local en directo de caprichos de amigos (`ObserveFriendCapricesUseCase`):** Detectar nuevas dudas de amigos aceptados mientras la app está abierta y lanzar la notificación *"¡@usuario ha subido un capricho!"*.
+  3. **Recuperación al abrir la app del último capricho pendiente por amigo + Historial local (`CapriceNotificationHistoryRepository`):** Consultar el último capricho (`limit = 1`) de cada amigo al volver a la app y avisar una vez si no estaba en el historial local de `SharedPreferences`.
+  4. **Apertura exacta por `capriceId` al pulsar cualquier notificación (`GetNotificationCapriceUseCase` + `CapriceDetailsRepository`):** Pasar `EXTRA_CAPRICE_ID` y `EXTRA_RECIPIENT_USER_ID` en los `PendingIntent` y cargar el documento exacto desde Firestore en `onCreate` / `onNewIntent`.
+  5. **Etiquetas de tiempo restante y cierre en Feed y Detalle:** Mostrar `Quedan X min` / `Cerró hace X min` en `HomeScreen.kt` y la hora de cierre en `ActivePollScreen.kt`.
 - **Commits atómicos y regla estricta de prefijos (Conventional Commits en inglés):**
   - Haz commits pequeños y atómicos: un único cambio lógico por commit, sin mezclar distintas funcionalidades ni incluir la actualización del submódulo dentro de un commit de código.
-  - En el repositorio de documentación (`caprichometro_docs` / submódulo `shared-docs/`), **TODOS los commits deben llevar siempre el prefijo `docs:`** (por ejemplo, `docs: update Android agent guide`), **nunca `feat:`, `fix:` ni `refactor:`**.
+  - En el repositorio de documentación (`caprichometro_docs` / submódulo `shared-docs/`), **TODOS los commits deben llevar siempre el prefijo `docs:`** (por ejemplo, `docs: update shared roadmap and Android guide`), **nunca `feat:`, `fix:` ni `refactor:`**.
   - En el repositorio de la aplicación (`Caprichometro-Android`), si un commit solo actualiza la referencia del submódulo o archivos Markdown, debe usar `docs:` (o `chore:` para ajustes de configuración). Reserva `feat:`, `fix:`, `refactor:` y `test:` exclusivamente para cambios de código y pruebas de la aplicación.
 
 ## 9. Verificación de cambios (obligatorio)
@@ -143,13 +155,5 @@ Antes de dar por finalizada cualquier tarea en Android, debe verificarse:
 1. Que las capas respeten la regla de dependencia de la Arquitectura Hexagonal.
 2. Que no se rompa la compatibilidad con iOS en Firestore.
 3. Que la suite de pruebas unitarias compile y pase limpiamente (`./gradlew testDebugUnitTest`).
-4. Que no se incluyan archivos generados en Git y que los commits sean atómicos y usen `docs:` para documentación.
-
-## 10. Hoja de ruta y tareas pendientes (Paridad con iOS — 4 de noviembre de 2026)
-
-1. **Feed de Inicio con dudas de amigos (`HomeScreen`) — ✅ COMPLETADO:**
-   - Implementados `CapriceFeedItem`, `GetFriendsCapricesUseCase`, `HomeScreen` y la adaptación de `ActivePollScreen` con `authorUsername`.
-2. **Captura directa con la cámara nativa (`TakePicture`) — ⏳ PENDIENTE:**
-   - Añadir un diálogo/menú de elección en `CapriceScreen.kt` (*"Hacer foto con la cámara"* vs *"Elegir de la galería"*).
-   - Configurar `FileProvider` en `AndroidManifest.xml` (con `res/xml/file_paths.xml`) para generar una `Uri` segura de archivo temporal en `context.cacheDir`.
-   - Utilizar `ActivityResultContracts.TakePicture()` para lanzar la cámara nativa y pasar la captura por `ImageCompressor` (WebP máx 800 px, 75% calidad, Base64).
+4. Que se hayan actualizado `shared-docs/roadmaps/ROADMAP.md`, `shared-docs/agent-guides/android.md` y los esquemas de `shared-docs/architecture/modules/` afectados.
+5. Que no se incluyan archivos generados en Git y que los commits sean atómicos y usen `docs:` para documentación.

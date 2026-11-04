@@ -1,77 +1,122 @@
-# 🗺️ Hoja de Ruta — Caprichómetro (Android e iOS)
+# 🗺️ Hoja de Ruta Compartida — Caprichómetro (Android e iOS)
 
-Estado global del proyecto, sincronización entre plataformas y planificación de próximas tareas tras la entrega del **4 de noviembre de 2026**.
+Estado real verificado directamente contra el código de ambos repositorios (`Caprichometro-Android` en `develop`/`feature/caprices` y `caprichometro_ios` en `feature/caprices` `8cf06bd`) a fecha **4 de noviembre de 2026**.
 
 ---
 
-## 📊 1. Comparativa de Estado y Paridad
+## 📊 1. Matriz Real de Paridad (Verificada en Código)
 
-| Funcionalidad | Android (Adrián) | iOS (Daniel) | Estado |
+| Funcionalidad / Módulo | Android (Adrián) | iOS (Daniel) | Estado Real |
 | :--- | :---: | :---: | :---: |
 | **Autenticación, Registro y `@username` único** | ✅ Completado | ✅ Completado | 🟢 Paridad total |
-| **Gestión de Amistades en Tiempo Real** | ✅ Completado | ✅ Completado | 🟢 Paridad total |
-| **Optimización y Compresión WebP (800 px / 75%)** | ✅ `ImageCompressor` | ✅ `SDWebImageWebPCoder` | 🟢 Paridad total |
-| **Almacenamiento Base64 a 0€ (Sin tarjeta / Spark)** | ✅ Guardado en `imageUrl` | ✅ Guardado en `imageUrl` | 🟢 Paridad total |
-| **Visualización fluida (Anti-parpadeo de imagen)** | ✅ `LruCache` + `remember` | ✅ `CapriceImageView` | 🟢 Paridad total |
-| **Feed Social de Inicio (`Home`)** | ✅ 20 dudas recientes | ✅ 20 dudas recientes | 🟢 Paridad total |
-| **Cámara Nativa (Disparo directo)** | ⏳ Solo PhotoPicker | ✅ Cámara + Galería | 🟡 Pendiente en Android |
-| **Avisos de "Tu amigo @usuario ha creado una duda"** | ⏳ Pendiente | ⚠️ Observador en primer plano | 🟡 Pendiente en Android |
-| **Pantalla de Perfil e Historial de Recuerdos** | ✅ Cuadrícula 3 columnas | ⏳ Pendiente | 🟡 Pendiente en iOS |
-| **Estadísticas de Decisiones en Canvas** | ✅ Gráficos donut y tipos | ⏳ Pendiente | 🟡 Pendiente en iOS |
-| **Pantalla de Veredicto / Resultados (`ResultScreen`)** | ✅ Interactiva | ⏳ Pendiente | 🟡 Pendiente en iOS |
-| **Alarma exacta en reposo / App cerrada** | ✅ `AlarmManager` + Receiver | ⚠️ Solo `UserNotifications` | 🟡 Pendiente en iOS |
-| **Desbloqueo de Usuarios y Borrado de Cuenta** | ✅ Ajustes > Privacidad | ⏳ Pendiente | 🟡 Pendiente en iOS |
-| **Compartir Invitación con Share Sheet** | ✅ Nativo con `@username` | ⏳ Pendiente | 🟡 Pendiente en iOS |
-| **Persistencia de Votos en Tiempo Real** | ⏳ Fase 5 | ⏳ Fase 5 | ⚪ Próxima fase conjunta |
+| **Amistades en Tiempo Real, Solicitudes y Bloqueos** | ✅ Completado | ✅ Completado | 🟢 Paridad total |
+| **Creación de Caprichos (Pregunta + 2 opciones)** | ✅ Completado | ✅ Completado | 🟢 Paridad total |
+| **Compresión local WebP (800 px / 75%)** | ✅ `ImageCompressor` | ✅ `CapriceImageProcessor` | 🟢 Paridad total |
+| **Almacenamiento Base64 a 0€ (`imageUrl` en Firestore)** | ✅ `Base64ImageStorageRepository` | ✅ `Base64ImageStorageRepository` | 🟢 Paridad total |
+| **Renderizado sin parpadeo (Anti-flicker)** | ✅ `ImageModelHelper` (`LruCache`) | ✅ `CapriceImageView` estable | 🟢 Paridad total |
+| **Feed Social de Inicio (20 dudas recientes de amigos)** | ✅ `HomeScreen` | ✅ `CapriceFeedView` | 🟢 Paridad total |
+| **Avisos locales de duda propia (Inicio + Cierre a 5 min con app cerrada)** | ✅ `AlarmManager` + `BroadcastReceiver` | ✅ `UNTimeIntervalNotificationTrigger` | 🟢 Paridad total |
+| **Cámara Nativa (Disparo directo al crear duda)** | 🔴 Solo galería (`PickVisualMedia`) | ✅ `CapriceCameraPicker` + Galería | 🟡 **Falta en Android** |
+| **Aviso cuando un amigo sube un capricho (En vivo con app abierta)** | 🔴 No implementado | ✅ `ObserveFriendCapricesUseCase` | 🟡 **Falta en Android** |
+| **Recuperación al abrir la app del último capricho pendiente por amigo + Historial local** | 🔴 No implementado | ✅ `NotifyFriendCapriceUseCase` + `UserDefaults` | 🟡 **Falta en Android** |
+| **Abrir el capricho exacto por `capriceId` al pulsar cualquier notificación** | 🔴 Usa `latestCaprices.firstOrNull()` | ✅ `CapriceNotificationRouter` + `GetNotificationCapriceUseCase` | 🟡 **Falta en Android** |
+| **Etiquetas de minutos restantes / hora de cierre en Feed y Detalle** | 🔴 Solo antigüedad y `Activa/Cerrada` | ✅ `Quedan X min` / `Cerró hace X min` + hora cierre | 🟡 **Falta en Android** |
+| **Pestaña y Pantalla de Perfil + Cuadrícula de Recuerdos (3 columnas)** | ✅ `ProfileScreen` + `ProfileViewModel` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
+| **Pestaña de Estadísticas (`DecisionDonutChart` + 4 Categorías)** | ✅ Dibujado en Canvas | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
+| **Ver Perfil de un Amigo desde la lista (Modo visitante)** | ✅ Soportado en `ProfileScreen` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
+| **Pantalla de Veredicto / Resultados (`ResultScreen`)** | ✅ Interactiva | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
+| **Ajustes de Cuenta: Desbloqueo de usuarios y Borrado permanente de cuenta** | ✅ `UnblockUserUseCase` + `DeleteAccountUseCase` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
+| **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
+| **Patrones de Dominio (`Chain of Responsibility` + `Builder`)** | ✅ `CapriceValidators` + `Caprice.Builder` | ⚠️ Validación en ViewModel | 🔵 **Falta en iOS** |
+| **Votaciones Reales Persistidas en Firestore** | ⏳ Pendiente (datos demo) | ⏳ Pendiente | ⚪ **Próxima fase conjunta** |
 
 ---
 
-## 🚀 2. Fases del Proyecto
+## 🗺️ 2. Estado de las Fases del Proyecto
 
 ```text
-Fase 1: Autenticación y Cuentas ───────────► [ ✅ COMPLETADA (Android e iOS) ]
-Fase 2: Amistades y "Tu gente" ────────────► [ ✅ COMPLETADA (Android e iOS) ]
-Fase 3: Caprichos, Feed Social y Fotos ────► [ 🟡 FASE ACTUAL — Paridad al 90% ]
-Fase 4: Perfil, Recuerdos y Ajustes ───────► [ 🚀 Android listo / ⏳ Pendiente iOS ]
-Fase 5: Votaciones en Tiempo Real ─────────► [ ⏳ Siguiente hito conjunto ]
-Fase 6: Notificaciones Push Remotas (FCM) ──► [ ⏳ Futura fase ]
+[ Fase 1: Autenticación y Cuentas (feature/authentication) ] ────► ✅ 100% Completada en Android e iOS
+[ Fase 2: Amistades y Bloqueos (feature/friendships) ] ──────────► ✅ Completada (en iOS falta Share Sheet y desbloqueo)
+[ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► 🟡 iOS al 100% / En Android faltan Cámara y Avisos de amigos
+[ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► 🚀 Android al 100% / Pendiente completa en iOS
+[ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► ⏳ Siguiente fase conjunta (ambos equipos)
 ```
 
 ---
 
-## 🎯 3. Tareas Pendientes para Paridad Total
+## 🤖 3. Tareas Pendientes en Android (Adrián) — Para igualar el bloque de Caprichos y Avisos de iOS
 
-### 🤖 Pendientes en Android (Adrián)
+Tu compañero ya avanzó en `feature/caprices` (`8cf06bd`) todo el sistema de cámara y notificaciones de caprichos de amigos sin necesidad de servidor push de pago (FCM). Para que Android quede al 100% en este bloque te faltan estas **5 tareas concretas**:
 
-1. **📷 Captura con la Cámara Nativa (`TakePicture`):**
-   - Configurar `FileProvider` en `AndroidManifest.xml` con `res/xml/file_paths.xml`.
-   - Selector dual al pulsar *"Añadir foto"* en `CapriceScreen.kt` (*Hacer foto con la cámara* vs *Elegir de la galería*).
-   - Pasar la foto resultante por `ImageCompressor` (WebP 800 px, 75%).
-2. **🔔 Aviso de nueva duda de amigos:**
-   - Detectar cuando un amigo aceptado publica una duda nueva y emitir un aviso local: *"¡Tu amigo @username tiene una duda!"* para que el usuario pueda entrar a opinar antes de los 5 minutos.
-3. **⏱️ Ajuste fino de tiempo restante en Feed:**
-   - Añadir en la tarjeta del feed el tiempo restante explícito (*"Quedan 3 min"*, *"Cerró hace 5 min"*).
+### Tarea 1: 📷 Captura directa con Cámara Nativa (`TakePicture`)
+- Declarar `FileProvider` en `app/src/main/AndroidManifest.xml` y crear `app/src/main/res/xml/file_paths.xml`.
+- En `CapriceScreen.kt`, al pulsar *"Añadir foto"* / *"Cambiar foto"*, abrir un selector con dos opciones:
+  1. **«Hacer foto con la cámara»** (`ActivityResultContracts.TakePicture()`).
+  2. **«Elegir de la galería»** (`ActivityResultContracts.PickVisualMedia()`).
+- Pasar la foto capturada por `ImageCompressor` (máx. 800 px, WebP 75%, Base64) y conservar la foto previa si el usuario cancela la cámara.
 
-### 🍎 Pendientes en iOS (Daniel)
+### Tarea 2: 🔔 Aviso local en directo: *"¡Tu amigo @usuario ha subido un capricho!"*
+- Crear el puerto `CapriceObservationRepository` (`observeNewCaprices(friendId, sinceTimestamp): Flow<List<Caprice>>`) y su adaptador en Firestore (`callbackFlow` filtrando `userId == friendId` y `timestamp > foregroundStartMillis`).
+- Crear el caso de uso `ObserveFriendCapricesUseCase` que reutiliza la lista de amigos aceptados y no bloqueados.
+- Mientras la app está abierta (en cualquier pantalla de la sesión), detectar cuando un amigo publica un capricho activo (`DocumentChange.Type.ADDED`) y lanzar una notificación local:
+  - **Título:** `@username ha subido un capricho`
+  - **Texto:** `"${caprice.question}" · Vota antes de las HH:mm`
 
-1. **👤 Pantalla de Perfil e Historial propio (`ProfileView`):**
-   - Cuadrícula de 3 columnas de recuerdos con fotos WebP y apertura de detalle.
-   - Vista de perfil de amigos en modo visitante (ocultando opciones privadas).
-2. **📊 Pantalla de Estadísticas:**
-   - Gráfico donut (*"Hice caso a mis amigos en X de Y dudas"*) y desglose de categorías.
-3. **🏁 Pantalla de Veredicto / Resultados (`ResultView`):**
-   - Vista que se muestra tras expirar los 5 minutos con los resultados del veredicto.
-4. **⚙️ Ajustes completos de Privacidad y Cuenta:**
-   - Desbloqueo de usuarios bloqueados en tiempo real.
-   - Borrado permanente de cuenta (liberación atómica del username en Firestore y Auth).
-5. **🤝 Compartir Invitación nativa:**
-   - Hoja del sistema (`ShareLink` / `UIActivityViewController`) para invitar con `@username`.
+### Tarea 3: 📥 Recuperación al abrir la app del último capricho pendiente por amigo + Historial local
+- Como no usamos FCM de pago, cuando el usuario vuelve a abrir la app después de tenerla cerrada:
+  - Consultar en el servidor (`Source.SERVER`, `limit = 1`) **únicamente el último capricho** de cada amigo aceptado (aunque ya haya cerrado, y aunque haya subido 20 mientras estabas fuera, solo se comprueba el más reciente).
+- Crear `CapriceNotificationHistoryRepository` (implementado con `SharedPreferences`) que guarda por `recipientUserId + friendId` el último `(lastNotifiedTimestamp, lastNotifiedCapriceId)` entregado con éxito.
+- Si ese último capricho del amigo no estaba registrado en el historial local, emitir **1 aviso por amigo** (indicando si sigue activo o a qué hora cerró) y actualizar el checkpoint local para no repetirlo al reiniciar la app.
+
+### Tarea 4: 🎯 Abrir el capricho exacto por `capriceId` al pulsar cualquier notificación
+- Actualmente `MainActivity` abre `latestCaprices.firstOrNull()` cuando se toca una notificación.
+- Incluir siempre `EXTRA_CAPRICE_ID` y `EXTRA_RECIPIENT_USER_ID` en los `PendingIntent` de todas las notificaciones (creación propia, cierre propio y nuevo capricho de amigo), usando un `requestCode` / `Intent.data` único por capricho para que no se pisen entre sí.
+- Crear `CapriceDetailsRepository.getCaprice(id)` y `GetNotificationCapriceUseCase` para leer el documento exacto `caprices/{capriceId}` desde Firestore al pulsar el aviso (tanto en arranque en frío `onCreate` como con la app abierta `onNewIntent`).
+- Si es propio, abrir su detalle; si es de un amigo aceptado y no bloqueado, resolver su `@username` y abrir `ActivePollScreen(caprice, authorUsername)`.
+
+### Tarea 5: ⏱️ Etiquetas de tiempo restante y hora de cierre en Feed y Detalle
+- En `HomeScreen.kt`: mostrar junto a la antigüedad (`Ahora`, `5m`, `2h`) el estado temporal explícito:
+  - Si está activa: `Quedan X min` (redondeando hacia arriba los minutos restantes).
+  - Si ya cerró: `Cerró ahora` o `Cerró hace X min` / `Xh` / `Xd`.
+- En `ActivePollScreen.kt`: mostrar la hora local de cierre (`Cierra a las HH:mm` / `Cerró a las HH:mm`).
 
 ---
 
-## 🗳️ 4. Siguiente Gran Hito Conjunto: Votaciones en Tiempo Real (Fase 5)
+## 🍎 4. Tareas Pendientes en iOS (Daniel) — Para igualar los módulos de Android
 
-Una vez completadas las tareas de paridad de la Fase 3 y 4, ambas plataformas abordarán la sincronización de votos:
-- **Modelo de datos compartido:** Subcolección Firestore `caprices/{capriceId}/votes/{userId}` con la opción elegida (`answer1` / `answer2`).
-- **Escucha en tiempo real:** Barras porcentuales que se mueven en directo en la pantalla de votación.
-- **Cierre automático y veredicto:** Determinación de la opción ganadora y transición al resultado final.
+Revisando el árbol de código de `caprichometro_ios` (`Caprichometro/Domain`, `Application`, `Infrastructure`), estos son los módulos e interfaces que Android ya tiene implementados y que **faltan por desarrollar en iOS**:
+
+### Tarea 1: 👤 Pantalla de Perfil e Historial de Recuerdos (`ProfileView` + `ProfileViewModel`)
+- Añadir la tercera pestaña **Perfil** en la barra de navegación inferior (`LoggedInView`).
+- Conectar con Firestore para cargar los datos del usuario (`UserProfile`), sus caprichos publicados (`GetCapricesUseCase`, hasta 50) y su lista de amigos aceptados.
+- Implementar la **Cuadrícula de Recuerdos (3 columnas)** mostrando la foto WebP (o fondo temático), pregunta, distintivo de estado y apertura del detalle al pulsar.
+- Permitir abrir el **Perfil de un amigo** en modo visitante al seleccionarlo desde la lista de amigos (con botón de vuelta y ocultando ajustes privados).
+
+### Tarea 2: 📊 Pestaña de Estadísticas (`DecisionDonutChart` y Categorías)
+- Dentro de `ProfileView`, añadir la pestaña **Estadísticas**:
+  - Gráfico circular tipo dona con el porcentaje central (*"Hice caso de mis amigos en X de Y dudas"*).
+  - Tarjeta *"Mis categorías"* con el desglose en 4 tipos (*Compras*, *Planes*, *Ropa* y *Otros*).
+
+### Tarea 3: 🏁 Pantalla de Veredicto / Resultados (`ResultView`)
+- Implementar la vista de veredicto final que muestra la pregunta, la foto del capricho, las barras porcentuales de cada opción y el botón para volver al inicio.
+
+### Tarea 4: ⚙️ Hoja de Ajustes, Desbloqueo de Usuarios y Borrado de Cuenta
+- Implementar la hoja modal de **Ajustes (`⚙`)** en el perfil propio con:
+  - **Editar perfil** (bio) y acceso directo a los **Ajustes de notificaciones del sistema** (`UIApplication.openSettingsURLString`).
+  - **Privacidad — Usuarios bloqueados (`GetBlockedUsersUseCase` + `UnblockUserUseCase`):** Listar los usuarios bloqueados por la sesión actual y permitir desbloquearlos eliminando `userBlocks/{blockerId}/blockedUsers/{blockedUserId}`.
+  - **Privacidad — Eliminar cuenta (`DeleteAccountUseCase`):** Borrado permanente limpiando `friendships`, liberando `usernames/{username}`, borrando `users/{uid}` y eliminando el usuario de Firebase Auth.
+
+### Tarea 5: 🤝 Compartir Invitación con `@username` (`Share Sheet`)
+- En la pantalla de amigos, añadir el botón **«Invitar a un amigo»** que abra la hoja nativa de compartir de iOS (`ShareLink` / `UIActivityViewController`) con el `@username` del usuario actual.
+
+### Tarea 6: 🏛️ Patrones de Diseño en Dominio (`Chain of Responsibility` + `Builder`)
+- Desacoplar las validaciones de creación de capricho en una cadena `Validator` en la capa `Domain` y añadir el patrón `Caprice.Builder` (si se requiere simetría de patrones de diseño para la evaluación de la asignatura).
+
+---
+
+## 🗳️ 5. Siguiente Fase Conjunta (Ambos Equipos): Votaciones en Tiempo Real (`feature/voting`)
+
+Una vez completadas las tareas de paridad anteriores:
+1. Acordar en `firebase-data-contract.md` el esquema de votos en Firestore (`caprices/{capriceId}/votes/{voterId}`).
+2. Permitir que los amigos aceptados voten por la opción A o B en `ActivePollScreen` / `ActivePollView` mientras la encuesta esté dentro de los 5 minutos.
+3. Escuchar en tiempo real el recuento de votos y mostrar el resultado real en `ResultScreen` / `ResultView`.
