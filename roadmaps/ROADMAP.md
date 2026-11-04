@@ -1,6 +1,6 @@
-# 🗺️ Hoja de Ruta y Guía de Pruebas — Caprichómetro Android
+# 🗺️ Hoja de Ruta y Guía de Pruebas — Caprichómetro (Android e iOS)
 
-Estado del proyecto, comparativa con iOS, esquema de arquitectura y guía de pruebas tras la actualización del **4 de noviembre de 2026**.
+Estado del proyecto, comparativa entre ambas plataformas, esquemas de arquitectura y guía de pruebas tras la actualización del **4 de noviembre de 2026**.
 
 ---
 
@@ -13,8 +13,17 @@ Estado del proyecto, comparativa con iOS, esquema de arquitectura y guía de pru
 | **Visualización fluida (Anti-parpadeo)** | ✅ `CapriceImageView` estable | ✅ `ImageModelHelper` (`LruCache`) + `remember` | Paridad total |
 | **Feed Social de Inicio (`Home`)** | ✅ `CapriceFeedView` | ✅ `HomeScreen` + `GetFriendsCapricesUseCase` | Paridad total |
 | **Refresco y Resiliencia en Red** | ⚠️ Consulta estándar | ✅ Forzado `Source.SERVER` + Fallback sin índices compuestos | 🚀 Android más robusto |
-| **Recuerdos en Perfil con Fotos** | ⏳ Pendiente en iOS | ✅ Cuadrícula de fotos en `ProfileScreen` | 🚀 Android por delante |
-| **Cámara Nativa (Disparo directo)** | ✅ Selector Cámara / Galería | ⚠️ Solo PhotoPicker de galería | 🔴 **ÚNICA PENDIENTE DE PARIDAD** |
+| **Cámara Nativa (Disparo directo)** | ✅ Selector Cámara / Galería | ⚠️ Solo PhotoPicker de galería | 🔴 Pendiente en Android |
+| **Avisos de amigos con app abierta** | ✅ `ObserveFriendCapricesUseCase` | ⚠️ Solo avisos de duda propia | 🔴 Pendiente en Android |
+| **Pantalla de Perfil (`ProfileScreen`)** | ⏳ Pendiente en iOS | ✅ Recuerdos (grid 3 columnas) + Estadísticas Canvas | 🚀 **Android por delante** |
+| **Estadísticas de Votación en Canvas** | ⏳ Pendiente en iOS | ✅ `DecisionDonutChart` (% "hice caso") + 4 Categorías | 🚀 **Android por delante** |
+| **Visualización de Perfil de Amigos** | ⏳ Pendiente en iOS | ✅ Navegación a perfil ajeno con protección de privacidad | 🚀 **Android por delante** |
+| **Ajustes de Cuenta y Privacidad** | ⏳ Pendiente en iOS | ✅ `ModalBottomSheet` (Edición, Notif, Idioma, Borrado) | 🚀 **Android por delante** |
+| **Desbloqueo de Usuarios Bloqueados** | ⏳ Pendiente en iOS | ✅ Gestión completa en Perfil > Ajustes > Privacidad | 🚀 **Android por delante** |
+| **Pantalla de Veredicto (`ResultScreen`)** | ⏳ Pendiente en iOS | ✅ Pantalla interactiva tras expirar los 5 minutos | 🚀 **Android por delante** |
+| **Alarma con pantalla bloqueada / App cerrada** | ⏳ Solo `UserNotifications` | ✅ `AlarmManager` RTC_WAKEUP + `BroadcastReceiver` | 🚀 **Android por delante** |
+| **Compartir Invitación con Share Sheet** | ⏳ Pendiente en iOS | ✅ Intent nativo con `@username` en "Tu gente" | 🚀 **Android por delante** |
+| **Validación por Chain of Responsibility** | ⚠️ En ViewModel | ✅ Cadena desacoplada en dominio + Patrón `Builder` | 🚀 **Android por delante** |
 
 ---
 
@@ -61,19 +70,22 @@ Estado del proyecto, comparativa con iOS, esquema de arquitectura y guía de pru
 
 ---
 
-## 🎯 4. Próximos Pasos en el Desarrollo
+## 🎯 4. Próximos Pasos en el Desarrollo (Paridad Android)
 
 ### Prioridad 1: 📷 Disparo directo con la Cámara Nativa (`TakePicture`)
-Actualmente solo se puede elegir de la galería. Para alcanzar **100% de paridad con iOS** en este módulo:
+Actualmente solo se puede elegir de la galería. Para alcanzar paridad en captura:
 1. Declarar `FileProvider` en `AndroidManifest.xml` con `res/xml/file_paths.xml`.
 2. Crear diálogo selector al pulsar *"Añadir foto"* en `CapriceScreen.kt`:
    - *"Hacer foto con la cámara"* (`ActivityResultContracts.TakePicture()`).
    - *"Elegir de la galería"* (`ActivityResultContracts.PickVisualMedia()`).
 3. Enrutar el resultado de la cámara por el mismo compresor `ImageCompressor` a WebP.
 
-### Prioridad 2: 🗳️ Módulo de Votaciones en Tiempo Real (Siguiente fase del proyecto)
+### Prioridad 2: 🔔 Avisos de dudas de amigos con la app abierta (Sección 5)
+Implementar la observación de amigos y recuperación de pendientes según la especificación de la Sección 5.
+
+### Prioridad 3: 🗳️ Módulo de Votaciones en Tiempo Real (Siguiente fase del proyecto)
 - Persistencia de votos individuales (`caprices/{id}/votes/{userId}`).
-- Cierre definitivo de votaciones y cálculo de resultados en vivo.
+- Cierre definitivo de votaciones y cálculo de resultados en vivo (común para Android e iOS).
 
 ---
 
@@ -86,8 +98,6 @@ Actualmente solo se puede elegir de la galería. Para alcanzar **100% de paridad
 - Android consultado: rama `develop`, commit `b4cfb1dfc13e52f180b359c1787a1dc91579c77d`. [Roadmap original en esa revisión](https://github.com/adrianrobaina102/Caprichometro-Android/blob/b4cfb1dfc13e52f180b359c1787a1dc91579c77d/ROADMAP.md).
 - Objetivo iOS: commit `8cf06bd0a1845e23e677cc51c81982dcc80e81bd`, `feat: add caprice alerts and open them from notifications`. [Código iOS de referencia](https://github.com/DanielLuzardo/caprichometro_ios/tree/8cf06bd0a1845e23e677cc51c81982dcc80e81bd).
 - Se excluyen los cambios locales de iOS posteriores a ese commit. No deben convertirse en tareas de este roadmap.
-- La afirmación de «ÚNICA PENDIENTE DE PARIDAD» del bloque original corresponde a su comparación anterior. Esta ampliación incorpora los avisos de amigos, recuperación, historial, navegación por ID y tiempos visibles que ya contiene el commit iOS indicado.
-- Son tareas **pendientes para Android**, según la revisión consultada. Los nombres de puertos/casos nuevos que se proponen abajo no acreditan que esas clases Kotlin existan.
 - Referencias compartidas: [contrato de Firebase](../architecture/firebase-data-contract.md), [guía iOS](../agent-guides/ios.md), [notificaciones](../architecture/modules/notifications.md) y [flujo Git](../development/git-workflow.md). No introducir colecciones, campos ni validaciones fuera de ese contrato.
 
 ### 5.2 Diferencias verificadas y puntos de integración en Android
@@ -100,11 +110,7 @@ Actualmente solo se puede elegir de la galería. Para alcanzar **100% de paridad
 | Pulsación | `MainActivity.onCreate` solo interpreta el destino `result`; `onNewIntent` solo hace `setIntent`. Las pantallas `active/result` pueden usar `latestCaprices.firstOrNull()`. | Conservar una ruta pendiente y cargar el documento exacto del aviso por ID, tanto en arranque en frío como con la Activity existente. |
 | Tiempo visible | `HomeScreen.kt` muestra antigüedad y `Activa/Cerrada`; el detalle ya tiene cuenta atrás. | Añadir minutos restantes o tiempo desde cierre en el feed y la fecha/hora original de cierre en el detalle. |
 
-Fuentes Android: [MainActivity.kt](https://github.com/adrianrobaina102/Caprichometro-Android/blob/b4cfb1dfc13e52f180b359c1787a1dc91579c77d/app/src/main/java/com/example/caprichometro/MainActivity.kt), [PollNotificationHelper.kt](https://github.com/adrianrobaina102/Caprichometro-Android/blob/b4cfb1dfc13e52f180b359c1787a1dc91579c77d/app/src/main/java/com/example/caprichometro/infrastructure/notification/PollNotificationHelper.kt), [HomeScreen.kt](https://github.com/adrianrobaina102/Caprichometro-Android/blob/b4cfb1dfc13e52f180b359c1787a1dc91579c77d/app/src/main/java/com/example/caprichometro/infrastructure/ui/HomeScreen.kt).
-
-### 5.3 Puertos, casos de uso y dependencias propuestos
-
-Mantener las tres capas `domain`, `application` e `infrastructure`: los casos de uso dependen de puertos puros; los adaptadores implementan esos puertos. No importar `Context`, `Intent`, `NotificationManager` ni tipos del SDK Firestore en dominio/aplicación.
+### 5.3 Puertos, casos de uso y dependencias propuestos para Android
 
 | Responsabilidad | Puerto o caso propuesto | Adaptación Android |
 | --- | --- | --- |
@@ -114,116 +120,56 @@ Mantener las tres capas `domain`, `application` e `infrastructure`: los casos de
 | Historial | `CapriceNotificationHistoryRepository` con lectura y guardado del último `(timestamp, capriceId)` por cuenta/amigo. | Persistencia local con DataStore o SharedPreferences detrás del puerto. No necesita Firestore. |
 | Coordinación de sesión | Un ViewModel/coordinador de avisos con `StateFlow` para estado/error y trabajos cancelables. | Inyectar desde `ViewModelFactory` y conectar al ciclo de vida de la sesión en la raíz de la app, no solo a `HomeScreen`. |
 
-Los casos Kotlin existentes devuelven `Result`; conservar esa convención en las operaciones puntuales. Propagar cancelación y errores reales de red/permisos; no convertirlos en listas vacías. Un error de un amigo no debe cancelar las escuchas de los demás: aislar los trabajos por amigo, por ejemplo mediante `supervisorScope` y manejo local de errores.
+---
 
-Equivalentes iOS para consultar en el commit objetivo:
+## 6. Funcionalidades e Interfaces completadas en Android — Pendientes de paridad en iOS
 
-- `Application/Caprice/ObserveFriendCapricesUseCase.swift`.
-- `Application/Notification/NotifyFriendCapriceUseCase.swift`.
-- `Application/Caprice/GetNotificationCapriceUseCase.swift`.
-- `Infrastructure/Presentation/Notification/FriendCapriceNotificationsViewModel.swift`.
-- `Infrastructure/Notification/UserDefaultsCapriceNotificationHistoryRepository.swift`.
-- `Infrastructure/Notification/CapriceNotificationRouter.swift`.
-- `Infrastructure/Presentation/Notification/NotificationCapriceViewModel.swift`.
+**Autoría de esta sección:** Adrián (Android), 4 de noviembre de 2026. Recoge las interfaces, pantallas completas y módulos técnicos ya operativos en la aplicación Android que actualmente **no existen o están pendientes en iOS**, para que el equipo de iOS pueda planificar su equiparación.
 
-### 5.4 Avisos nuevos de amigos con la app abierta
+### 6.1 👤 Pantalla de Perfil e Historial propio (`ProfileScreen.kt` + `ProfileViewModel.kt`)
 
-1. Partir del UID autenticado y de los amigos `accepted` y no bloqueados, reutilizando `GetAcceptedFriendsUseCase` y la escucha de amistades existente. No crear una segunda escucha de relaciones por cada pantalla.
-2. Al iniciar la observación de cada amigo, guardar un `foregroundStartMillis`. Consulta conceptual:
+Android cuenta con una pantalla de perfil completa accesible desde la pestaña 3 de la barra de navegación inferior, con tres subsistemas:
 
-   ```kotlin
-   firestore.collection("caprices")
-       .whereEqualTo("userId", friendId)
-       .whereGreaterThan("timestamp", foregroundStartMillis)
-       .orderBy("timestamp", Query.Direction.DESCENDING)
-   ```
+1. **Pestaña de Recuerdos (Memories Grid):**
+   - Cuadrícula de 3 columnas que muestra el historial de todos los caprichos publicados por el usuario.
+   - Renderizado con foto WebP optimizada (usando la caché `ImageModelHelper`) o tarjeta degradada temática si no tiene foto.
+   - Insignias de veredicto sobre cada tarjeta: icono de tick verde o aspa roja según si hizo caso a los amigos o no, y badge interactivo con el recuento de opciones.
+   - Al pulsar cualquier recuerdo, se abre el detalle de la votación con su foto y opciones.
+2. **Pestaña de Estadísticas en Canvas (`DecisionDonutChart`):**
+   - Gráfico de dona (donut) dibujado nativamente en Canvas con porcentaje central y desglose métrico: *"Hice caso de mis amigos en X de Y dudas"*.
+   - Tarjeta *"Mis categorías"* con desglose porcentual distribuido en 4 tipos: *Compras*, *Planes*, *Ropa* y *Otros*.
+   - Métricas en tiempo real en la cabecera: número total de **dudas**, dudas **resueltas** y porcentaje global de **"hice caso"**.
+3. **Visualización de Perfil de Amigos:**
+   - Al tocar a un amigo en la pantalla "Tu gente" (`AddFriendScreen.kt`), la app abre `ProfileScreen` en modo visitante mostrando su bio, sus métricas y sus recuerdos públicos.
+   - Muestra un botón de retroceso (`<`) para volver a la lista y oculta automáticamente las opciones privadas de ajustes.
+4. **Hoja inferior de Ajustes (`ModalBottomSheet`):**
+   - Acceso desde el icono de engranaje (`⚙`) en la cabecera del perfil propio.
+   - **Editar perfil:** Diálogo para actualizar bio y datos de presentación.
+   - **Amigos:** Contador reactivo que navega a la gestión de amistades.
+   - **Notificaciones:** Intent explícito hacia los ajustes nativos del sistema de la app (`Settings.ACTION_APP_NOTIFICATION_SETTINGS`).
+   - **Privacidad:** Lista de usuarios bloqueados con botón para desbloquear en tiempo real y botón de **Eliminación permanente de cuenta** (ejecuta `DeleteAccountUseCase` borrando atómicamente el perfil en `users/{uid}`, liberando el `usernames/{username}`, limpiando amistades en `friendships` y borrando la cuenta en Firebase Auth).
+   - **Idioma** y **Cerrar sesión** (`signOutUseCase`).
 
-3. Procesar solo `DocumentChange.Type.ADDED` con campos válidos y autor coincidente. La primera instantánea también puede contener altas: el filtro temporal evita avisar por todo el historial.
-4. Conservar el inicio de quienes siguen siendo amigos al recomponer la lista; detener los eliminados/bloqueados e incorporar los nuevos. El checkpoint persistente evita reavisos tras reiniciar las consultas.
-5. En directo, no emitir avisos para caprichos ya vencidos. Volver a comprobar la fecha después de solicitar permiso, porque la autorización puede tardar.
-6. Incluir `@username`, pregunta y hora límite en el aviso. Su texto es estático; no pretende ejecutar una cuenta atrás dentro del banner.
-7. Vincular la colección al ciclo de vida de la sesión y a la app visible. Una integración con `repeatOnLifecycle(STARTED)` puede mantenerla entre pantallas y durante diálogos, y cancelarla al pasar a segundo plano. Cancelar también al cerrar sesión, cambiar de UID o destruir el coordinador. No mantener un servicio para simular recepción con la app cerrada.
-8. No convertir por ello el feed en tiempo real. La carga/refresco del feed y el flujo de avisos son responsabilidades distintas.
+### 6.2 🏁 Pantalla de Veredicto / Resultados (`ResultScreen.kt`)
 
-Esta paridad no necesita FCM, Cloud Functions, servidor propio ni cambiar a Blaze. Cada cliente abierto detecta los documentos compartidos y crea su aviso local. No se puede presentar este flujo como entrega remota mientras la app está cerrada.
+En iOS todavía no existe interfaz de resultados al vencer la votación. En Android:
+- Se navega automáticamente a `ResultScreen` al expirar la cuenta atrás de 5 minutos o al pulsar la notificación emergente de cierre.
+- Muestra el veredicto final destacado (*"¡Tus amigos han hablado!"*), la pregunta, la foto del capricho, las barras de resultados con porcentajes por opción y el botón para volver al Inicio.
 
-### 5.5 Recuperar solo el último pendiente de cada amigo
+### 6.3 ⏰ Alarma en segundo plano con pantalla apagada (`AlarmManager` + `BroadcastReceiver`)
 
-1. Al entrar/reanudar, preparar primero la escucha de novedades y después consultar la publicación más reciente de cada amigo. Así se cubren publicaciones que lleguen durante la recuperación y el historial elimina duplicados.
-2. La consulta puntual debe filtrar **solo por propietario**, ordenar por fecha y pedir un documento:
+A diferencia de los avisos que dependen de que la app permanezca abierta:
+- **`PollNotificationScheduler.kt`**: Programa la alarma con `alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent)`. Esta API garantiza que el procesador del móvil se despierte a los **5 minutos exactos** (`300.000 ms`), incluso en modo de reposo profundo (*Doze mode*) o con la app completamente cerrada.
+- **`PollExpiredReceiver.kt`**: `BroadcastReceiver` no exportado (`android:exported="false"`) que se activa en el instante exacto del cierre sin consumir recursos en segundo plano, construye la notificación de alta prioridad y la despacha al usuario.
+- **Canal de alta importancia:** `PollNotificationHelper.createNotificationChannel` registra el canal `caprice_poll_channel` con sonido y vibración.
+- **Permisos en tiempo de ejecución:** Gestión automática de `Manifest.permission.POST_NOTIFICATIONS` para Android 13+ (API 33+).
 
-   ```kotlin
-   firestore.collection("caprices")
-       .whereEqualTo("userId", friendId)
-       .orderBy("timestamp", Query.Direction.DESCENDING)
-       .limit(1)
-       .get(Source.SERVER)
-       .await()
-   ```
+### 6.4 🤝 Gestión avanzada de Amigos e Invitaciones (`AddFriendScreen.kt`)
 
-   **No aplicar `timestamp > foregroundStartMillis` a esta recuperación:** excluiría precisamente lo publicado mientras la app estaba cerrada.
+1. **Compartir invitación nativa (`Share Sheet`):** Botón *"Invitar a un amigo"* que abre el selector del sistema operativo compartiendo un mensaje personalizado con el `@username` del usuario para agregarse directamente.
+2. **Desbloqueo de usuarios bloqueados:** Lista en tiempo real de usuarios bloqueados en Ajustes > Privacidad, con botón de desbloqueo que elimina el registro en `userBlocks/{userId}/blockedUsers/{blockedId}` sin reactivar la amistad de forma automática (cumpliendo el contrato de Firebase). iOS actualmente carece de pantalla o método de desbloqueo.
 
-3. Si un amigo publicó 400 veces, comparar únicamente el último documento con su checkpoint. Si varios amigos publicaron, admitir como máximo un aviso pendiente por amigo, no uno global ni 400 por persona.
-4. Recuperar también el último cerrado. En ese caso, mostrar la pregunta y cuándo cerró, sin afirmar que todavía se puede votar. En primera instalación/sin historial, el comportamiento iOS es avisar una vez por el último de cada amigo.
-5. Guardar localmente por `recipientUserId + friendId`: `lastNotifiedTimestamp` y `lastNotifiedCapriceId`. Comparar cronológicamente y usar el ID como desempate estable con la misma dirección que la consulta. No retroceder el checkpoint si termina tarde un envío de una publicación anterior.
-6. Recordar solo un aviso aceptado por la API de publicación local tras comprobar permiso y configuración. No equivale a que el usuario lo leyera. No avanzar por permisos denegados, cancelación o error. Proteger también entregas simultáneas del mismo `recipientUserId + capriceId`.
-7. La implementación actual de `PollNotificationHelper` oculta `SecurityException`: no asumir que retornar de ese helper acredita entrega. El puerto nuevo debe devolver un resultado comprobable y contemplar permiso `POST_NOTIFICATIONS`, notificaciones de la app y canal habilitados.
-8. El adaptador actual de lectura Android prueba `Source.SERVER` y después puede usar caché/fallback. Conservar ese comportamiento del feed, pero ofrecer recuperación y lectura por ID autoritativas: si no puede comprobar el servidor, mostrar error/reintento, sin dar por notificado un supuesto último dato obtenido de una caché antigua.
+### 6.5 🏛️ Patrones de Diseño del Dominio y Validación
 
-### 5.6 Abrir el capricho exacto al pulsar cualquier aviso
-
-1. Incluir siempre el ID definitivo devuelto por Firestore en publicación propia, cierre propio y avisos de amigos. El aviso de creación actual solo envía la pregunta: ampliar su llamada para recibir el `Caprice` guardado o, como mínimo, su ID y el UID receptor.
-2. Aprovechar `EXTRA_CAPRICE_ID` e incorporar el UID receptor al `Intent`. La pregunta es texto de presentación, no una clave para buscar documentos.
-3. Identificar notificación y `PendingIntent` por cuenta, capricho y clase de aviso. Los IDs fijos actuales `1001/1002` no bastan para conservar varias referencias independientes. Usar identidad estable, por ejemplo `Intent.data` distinto por ruta, además de `FLAG_IMMUTABLE` y la política de actualización correspondiente: cambiar solo extras no distingue un `PendingIntent`.
-4. Centralizar el parseo de la ruta en `onCreate` **y** `onNewIntent`. En caliente, `setIntent(intent)` por sí solo no actualiza el `remember` de Compose: publicar la petición en estado observable consumido por la UI.
-5. Conservar la ruta hasta que se resuelva Firebase Auth y esté preparada la navegación. Si contiene otro UID receptor, mostrar un mensaje de cuenta distinta sin consultar datos. No perder el destino al pasar por login.
-6. Añadir la lectura directa `caprices/{capriceId}` a través del puerto/caso de uso. No resolver el aviso con `latestCaprices.firstOrNull()`, con la última publicación del perfil, con la primera del feed ni por coincidencia de pregunta.
-7. Un capricho propio puede abrirse directamente. Para uno ajeno, comprobar amistad aceptada y ausencia de bloqueo, resolver el perfil y pasar `authorUsername`. No tratar un perfil amigo ausente como capricho propio.
-8. Abrir el detalle con foto, pregunta, opciones y `timestamp` originales aunque esté cerrado o fuera de los 20 elementos del feed. Mostrar carga, error y reintento para borrado, datos mal formados, falta de disponibilidad o errores reales de consulta.
-9. Cancelar cargas al salir/cambiar de aviso; comprobar versión de petición y UID antes de publicar el resultado. Una respuesta antigua no puede sustituir un detalle más reciente.
-10. El `ActivePollScreen` actual programa/emite avisos de cierre al entrar en dudas propias y navega a `result` al vencer. Evitar que abrir una notificación cerrada vuelva a emitirla o active ese ciclo. Separar los efectos del guardado de la representación del detalle; en esta ruta permitir ver el estado cerrado sin reprogramar la votación.
-11. Para avisos antiguos sin UID receptor, mantener la comprobación de acceso propio/de amigos. Si un aviso antiguo no contiene ID, informar de que no puede resolverse; no abrir arbitrariamente el último capricho.
-
-### 5.7 Tiempo restante y cierre visible
-
-- Conservar el cierre derivado `expiresAtMillis = caprice.timestamp + 300_000L`. No añadir un campo `closed`, un timestamp de expiración persistido ni nuevos cinco minutos al volver al detalle.
-- En las tarjetas de `HomeScreen` conservar antigüedad y añadir `Quedan 3 min` / `Queda 1 min` mientras esté abierto; al terminar, `Cerró ahora` o `Cerró hace 2 min`, y después horas/días.
-- El restante en minutos se redondea hacia arriba: `ceil((expiresAtMillis - nowMillis).coerceAtLeast(0L) / 60_000.0).toLong()`. La antigüedad y el estado del feed se recalculan cada 60 segundos, sin nuevas lecturas de Firestore.
-- En `ActivePollScreen` mantener el contador por segundo hasta `00:00` y añadir la fecha/hora local de cierre derivada del mismo instante. El contador no reinicia el tiempo al navegar.
-- No invalidar la caché de imagen ni volver a decodificar Base64 por cada tick. Conservar `ImageModelHelper` y sus claves estables.
-- Las dos opciones siguen siendo informativas en la referencia iOS. Esta tarea no implementa ni acredita votos o resultados reales.
-
-### 5.8 Complemento de la tarea de cámara ya incluida arriba
-
-Completar la prioridad 1 del documento original, sin duplicar WebP, Base64 ni el feed ya existentes:
-
-- Conservar `PickVisualMedia` y ofrecer cámara mediante `TakePicture` con un URI de salida propio de `FileProvider` y permisos temporales apropiados para ese URI.
-- Pasar la captura por el mismo `ImageCompressor` y adaptador Base64. Mantener 800 px, calidad 75 %, orientación y proporciones; no introducir un límite fijo de 40–60 KB, pues el tamaño real depende de la imagen.
-- Solo sustituir la selección al completar correctamente la captura/preparación. Cancelar, denegar o no disponer de cámara conserva la foto anterior y permite seguir con galería.
-- Mostrar progreso/error de preparación y desactivar publicar mientras se procesa. Retirar/cambiar una foto debe invalidar cualquier carga anterior pendiente.
-
-### 5.9 Orden sugerido y criterios de aceptación pendientes
-
-Mantener las ramas acordadas en el [flujo Git](../development/git-workflow.md), sin crear ramas funcionales adicionales. Las tareas de paridad de este anexo pueden incorporarse al bloque de caprichos; la votación real permanece como fase posterior del original.
-
-Orden técnico sugerido: lectura por ID y ruta de notificación → resultado explícito de publicación/historial → recuperación del último pendiente → escucha de amigos → tiempos visibles. La cámara original puede completarse como cambio separado con su mismo flujo de imagen.
-
-**Lista propuesta para la IA de Android. Ninguna casilla siguiente se da por ejecutada en esta tarea documental:**
-
-- [ ] Cuenta receptora abierta: recibe aviso de un amigo aceptado y no bloqueado, también estando en otra pantalla.
-- [ ] App en segundo plano/cerrada: no se promete aviso remoto nuevo; al volver se recupera solo el último pendiente de cada amigo.
-- [ ] Un amigo publica 400 mientras está fuera: un aviso con su último documento; varios amigos producen como máximo uno pendiente por persona.
-- [ ] Recuperación de un capricho cerrado: mensaje con fecha/hora de cierre, sin invitación a una votación aún abierta.
-- [ ] Reiniciar la app no repite el último aviso; cambiar de cuenta conserva historiales separados.
-- [ ] Permiso/canal denegado o envío fallido no avanza el checkpoint; un fallo de un amigo no detiene los otros.
-- [ ] Publicación simultánea a la recuperación y reconexión de la escucha no duplican el aviso.
-- [ ] Notificación propia de creación/cierre y de amigo abren el ID correcto con la Activity existente y desde arranque en frío.
-- [ ] Un aviso fuera del feed o posterior a otra publicación no abre `latestCaprices.firstOrNull()`.
-- [ ] Dos avisos distintos conservan sus destinos; abrir uno no lo vuelve a emitir.
-- [ ] Documento borrado, perfil ausente, amistad eliminada, bloqueo o cuenta distinta dan un estado comprensible; red y cancelación se distinguen.
-- [ ] Expiración y etiquetas usan el `timestamp` original; ni los ticks del feed ni los del detalle provocan nuevas consultas.
-- [ ] Cámara/galería, cancelación, retirada y preparación de fotos funcionan con el mismo formato entre Android e iOS.
-
-**Evidencia iOS disponible:** el commit objetivo compiló con SDK iOS 27.2 para simulador arm64; se realizaron comprobaciones temporales de recuperación/historial y navegación con repositorios ficticios. Los banners, las pulsaciones nativas y los recorridos reales entre cuentas siguen pendientes de verificación en dispositivo. No trasladar sus comprobaciones de lógica como pruebas Android aprobadas.
-
-Referencias oficiales para implementar los puntos Android: [callbackFlow y limpieza con awaitClose](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/callback-flow.html), [corutinas ligadas al ciclo de vida](https://developer.android.com/topic/libraries/architecture/coroutines), [PendingIntent e identidad](https://developer.android.com/reference/android/app/PendingIntent), [navegación desde notificaciones](https://developer.android.com/develop/ui/views/notifications/navigation) y [TakePicture](https://developer.android.com/reference/androidx/activity/result/contract/ActivityResultContracts.TakePicture).
+- **Chain of Responsibility (`Validator<T>`):** Validación desacoplada de formularios en `domain/validation/` (`NotBlankValidator` ➔ `MinLengthValidator` ➔ `DifferentOptionsValidator`). En iOS las validaciones están acopladas dentro del `ViewModel`.
+- **Builder (`Caprice.Builder`):** Construcción fluida e inmutable de la entidad `Caprice` garantizando invariantes antes de crear la instancia en el dominio puro.
