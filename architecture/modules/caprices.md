@@ -1,162 +1,101 @@
-# Creación y Ciclo de Caprichos — Caprichómetro
+# Creación, Fotos WebP y Feed de Caprichos — Caprichómetro
 
-Este documento describe la validación desacoplada, la construcción inmutable, la persistencia de las dudas de votación y el feed social de amigos en Caprichómetro.
+Este documento describe la validación desacoplada, la construcción inmutable, la compresión de fotos a WebP/Base64 y el feed social de amigos en Caprichómetro, junto con una guía rápida de qué hace cada clase del módulo.
 
 ---
 
-## 1. Esquemas del Flujo (con función de cada clase)
+## 1. Esquemas del Flujo (con explicación de cada clase)
 
-### 1.1 Flujo de Creación y Publicación
+### 1.1 Flujo de Creación y Publicación de un Capricho
 
 ```text
-[ 📝 CapriceScreen.kt — Formulario donde el usuario escribe pregunta, opciones A/B y elige foto ]
+[ 📝 CapriceScreen.kt / CreateCapriceView.swift — Formulario: pregunta, opciones A/B y foto opcional ]
        │
-       ▼ (Chain of Responsibility: cadena de reglas)
-[ 🛡️ CapriceValidators.kt — NotBlank ──> MinLength (≥6) ──> DifferentOptions (A ≠ B) ]
+       ▼ (1. Valida los campos antes de publicar — Chain of Responsibility en Android)
+[ 🛡️ CapriceValidators.kt — NotBlank (no vacío) ──> MinLength (≥6 car.) ──> DifferentOptions (A ≠ B) ]
        │
-       ▼ (Validación superada)
-[ 🧱 Caprice.Builder (Caprice.kt) — Construye el modelo inmutable validando campos obligatorios ]
+       ▼ (2. Construye la entidad garantizando invariantes)
+[ 🧱 Caprice.Builder (Caprice.kt / Caprice.swift) — Crea el objeto Caprice inmutable con timestamp ]
+       │
+       ▼ (3. Coordina compresión de imagen y guardado)
+[ ⚙️ CapriceViewModel.kt / CreateCapriceViewModel.swift — Activa isLoading y lanza el guardado ]
+       │
+       ├── Si hay foto ──> [ 🗜️ ImageCompressor.kt / CapriceImageProcessor.swift — WebP 800px al 75% ]
+       │                         │
+       │                         ▼
+       │                   [ 🧠 UploadCapriceImageUseCase ──> 💾 Base64ImageStorageRepository ]
+       │                   (Convierte los bytes WebP en cadena "data:image/webp;base64,...")
+       │
+       ▼ (4. Persiste el capricho con o sin imageUrl)
+[ 🧠 SaveCapriceUseCase — Caso de uso que envía el Caprice al repositorio del dominio ]
        │
        ▼
-[ ⚙️ CapriceViewModel.kt — Comprime foto (si hay) y coordina el guardado ]
+[ ☁️ FirestoreCapriceRepository — Guarda el documento en la colección raíz caprices/{id} ]
        │
-       ▼
-[ 🧠 SaveCapriceUseCase.kt — Caso de uso que invoca al repositorio del dominio ]
-       │
-       ▼
-[ ☁️ FirestoreCapriceRepository.kt — Guarda en Firestore: users/{userId}/caprices ]
-       │
-       ▼
-[ ⏱️ ActivePollScreen.kt — Pantalla de cuenta atrás (5 min) y alarma local del autor ]
+       ▼ (5. Navega automáticamente a la pantalla de votación activa)
+[ ⏱️ ActivePollScreen.kt / ActivePollView.swift — Muestra cuenta atrás de 5 min y programa aviso ]
 ```
 
 ### 1.2 Flujo del Feed de Inicio (Dudas de Amigos)
 
 ```text
-[ 🏠 HomeScreen.kt — Pantalla de Inicio; recalcula cada 60s "Ahora/Xm/Xh" y "Activa/Cerrada" ]
+[ 🏠 HomeScreen.kt / CapriceFeedView.swift — Pestaña Inicio; recalcula cada 60s "Ahora/Xm/Xh" ]
        │
-       ▼ (1. Al entrar en Inicio o pulsar 'Actualizar')
-[ ⚙️ CapriceViewModel.kt — Pone isFeedLoading = true (ruedita de carga) y pide el feed ]
+       ▼ (1. Al entrar en Inicio o pulsar el botón 'Actualizar')
+[ ⚙️ CapriceViewModel.kt / CapriceFeedViewModel.swift — Pone isFeedLoading = true (ruedita de carga) ]
        │
-       ▼ (2. Ejecuta la lógica de negocio)
-[ 🧠 GetFriendsCapricesUseCase.kt — Descarga las dudas de tus amigos ]
-       ├── Consulta GetAcceptedFriendsUseCase.kt (amigos aceptados y sin bloqueo)
-       ├── Pide en paralelo a FirestoreCapriceRepository.kt hasta 20 dudas por amigo
-       ├── Une cada duda con su autor en CapriceFeedItem.kt (Caprice + UserProfile)
-       └── Ordena por fecha y devuelve las 20 dudas más recientes
+       ▼ (2. Ejecuta el caso de uso del feed social)
+[ 🧠 GetFriendsCapricesUseCase — Descarga y combina las dudas de tus amigos ]
+       ├── 1º Pide a GetAcceptedFriendsUseCase los amigos aceptados y sin bloqueo
+       ├── 2º Consulta en paralelo a FirestoreCapriceRepository (Source.SERVER) hasta 20 dudas por amigo
+       ├── 3º Une cada duda con el perfil de su autor en CapriceFeedItem (Caprice + UserProfile)
+       └── 4º Ordena por fecha descendente y devuelve las 20 dudas más recientes globales
        │
        ▼ (3. Devuelve la lista al ViewModel)
-[ 📦 CapriceState (en CapriceViewModel.kt) — Apaga la ruedita (isFeedLoading = false) y guarda feedItems ]
+[ 📦 CapriceState (en CapriceViewModel) — Apaga la ruedita (isFeedLoading = false) y guarda feedItems ]
        │
-       ▼ (4. La pantalla detecta el cambio y dibuja las tarjetas)
-[ 🃏 CapriceFeedCard (en HomeScreen.kt) — Muestra @username, foto WebP sin parpadeo y opciones A/B ]
+       ▼ (4. La pantalla detecta el cambio y dibuja cada tarjeta)
+[ 🃏 CapriceFeedCard — Muestra @username, estado Activa/Cerrada, foto WebP sin parpadeo y opciones A/B ]
+       │
+       ├── En Android: usa [ 🖼️ ImageModelHelper.kt — Caché LruCache en memoria para no parpadear ]
+       └── En iOS:     usa [ 🖼️ CapriceImageView.swift — Conserva loadedSource estable en memoria ]
        │
        ▼ (5. Si el usuario toca la tarjeta de un amigo)
-[ ⏱️ ActivePollScreen.kt (con authorUsername) — Muestra "Duda de @amigo" y su cuenta atrás (sin alarmas propias) ]
+[ ⏱️ ActivePollScreen.kt / ActivePollView.swift — Muestra "Duda de @amigo" y su cuenta atrás real ]
 ```
 
 ---
 
-## 2. Patrones de Diseño Aplicados
+## 2. Guía Rápida de Clases del Módulo Caprichos (¿Qué hace cada archivo?)
 
-1. **Chain of Responsibility (`Validator<T>`):** Cada validador comprueba una regla concreta (`NotBlankValidator` verifica presencia $\to$ `MinLengthValidator` longitud mínima $\to$ `DifferentOptionsValidator` que ambas opciones difieran) y delega al siguiente elemento de la cadena.
-2. **Builder (`Caprice.Builder`):** Construye la entidad inmutable `Caprice` garantizando que todos los invariantes (pregunta no vacía, dos opciones obligatorias) se satisfacen antes de instanciarla.
-3. **UDF / Estado Reactivo (`StateFlow<CapriceState>`):** El ViewModel expone una única "caja de datos" (`CapriceState`) con interruptores como `isFeedLoading` o `isLoading` para que la vista muestre el indicador de carga o la lista de tarjetas automáticamente.
-
----
-
-## 3. Implementación actual en iOS — 4 de noviembre de 2026
-
-Los apartados 1 y 2 recogen la arquitectura compartida y los patrones de Android. iOS mantiene las mismas capas y el formato compartido de datos, con los siguientes componentes propios.
-
-### Modelo y validaciones
-
-- `Caprice` es un `struct` inmutable, `Identifiable` y `Hashable`, con ID del documento, propietario, tipo, pregunta, dos respuestas, fecha en milisegundos e `imageURL` con valor por defecto vacío.
-- `expirationTimestamp` calcula `timestamp + 300_000`; no es un campo guardado. Los campos persistidos están en el [contrato de Firebase](../firebase-data-contract.md).
-- `CreateCapriceViewModel` recorta espacios exteriores, exige una pregunta de seis caracteres como mínimo y dos opciones no vacías. Impide opciones iguales ignorando mayúsculas y espacios exteriores, muestra el aviso y desactiva el botón.
-- Estas validaciones están en el ViewModel. iOS todavía no incorpora la cadena de validadores ni el Builder del apartado Android.
-
-### Guardado y pantalla activa
-
-1. `CreateCapriceView` recoge los datos y el ViewModel obtiene el UID de la sesión.
-2. `SaveCapriceUseCase` genera el `timestamp` y pide guardar a `CapriceRepository`.
-3. `FirestoreCapriceRepository` guarda los seis campos de texto/fecha y añade `imageUrl` si hay foto; devuelve el ID automático del documento.
-4. El caso de uso devuelve un `Caprice` completo con ese ID, el mismo `timestamp` y su imagen.
-5. El ViewModel asigna `createdCaprice`, limpia el formulario y la vista abre `ActivePollView` mediante `navigationDestination(item:)`.
-6. La pantalla muestra pregunta, foto opcional, dos opciones y una cuenta atrás actualizada cada segundo desde la fecha de cierre. No reinicia el plazo al crear la vista. En cero muestra «Votación cerrada», `00:00` y la fecha/hora de cierre.
-7. Después del guardado, el ViewModel coordina los [avisos locales](notifications.md) con un manejo de errores separado.
-
-### Fotos desde cámara o galería
-
-- `ImageStorageRepository` es el puerto del dominio (`Data` → `String` asíncrono); `UploadCapriceImageUseCase` lo invoca. El adaptador activo `Base64ImageStorageRepository` convierte WebP en `data:image/webp;base64,...`. `CapriceComposition` inyecta estas dependencias.
-- «Elegir foto»/«Cambiar foto» abre un menú con cámara y galería. La galería usa `PhotosPicker`; `CapriceCameraPicker` adapta la cámara nativa, muestra la captura a pantalla completa y gestiona disponibilidad y permiso. `NSCameraUsageDescription` está en el plist de la app. Cancelar conserva la foto previa; si el permiso está denegado, ofrece abrir Ajustes.
-- La cámara entrega un `UIImage` que `cameraImageData(from:)` convierte a datos en segundo plano. Ambas fuentes pasan por `prepareImage(using:)` y `CapriceImageProcessor`: máximo 800 px, proporciones/orientación conservadas y WebP al 75 % con `SDWebImageWebPCoder`. El tamaño final depende de la imagen.
-- Durante la preparación se desactiva guardar. Las versiones de selección y la cancelación evitan colocar una carga antigua sobre una foto retirada; el guardado correcto limpia la selección.
-- Al publicar, el ViewModel obtiene el data URI mediante el caso de uso de imágenes y lo pasa a `SaveCapriceUseCase`. El repositorio conserva el formato del [contrato](../firebase-data-contract.md). Sin foto omite `imageUrl`; al leer un documento sin el campo, devuelve `imageURL = ""`.
-- `CapriceImageView` muestra Base64 o HTTPS en miniatura y poll. Mantiene la imagen y `loadedSource` en estado y ejecuta la carga desde un `ZStack` estable; cambiar entre indicador e imagen ya no reinicia la tarea. Un fallo de foto se muestra dentro del componente.
-
-### Lectura y feed de amigos
-
-- `CapriceRepository.getCaprices(userID:limit:)` y `GetCapricesUseCase` consultan por `userId`, con `timestamp` descendente y un límite.
-- `GetFriendsCapricesUseCase` reutiliza el cargador de amistades para obtener amigos aceptados y no bloqueados. Consulta hasta 20 caprichos por amigo, combina las listas y conserva los 20 más recientes en total.
-- `CapriceFeedItem` une cada capricho con el perfil del autor. `CapriceFeedViewModel` gestiona carga, error, cancelación y resultados correspondientes a la sesión actual.
-- `LoggedInView` contiene Inicio y Crear. Inicio muestra el `@username`, tipo, pregunta y opciones, con estado vacío, reintento y actualización manual. Los caprichos se cargan al entrar mediante `.task`; no hay escucha en tiempo real del feed.
-- Las tarjetas del feed son enlaces al detalle y muestran los minutos restantes («Quedan 3 min», «Queda 1 min») o cuánto hace que cerró («Cerró ahora», «Cerró hace 2 min»). `ActivePollView` recibe el capricho y el nombre del autor; muestra el `@username` y conserva la fecha original para la cuenta atrás o el cierre.
-- Si hay `imageURL`, cada tarjeta añade `CapriceImageView` debajo de la pregunta y antes de las opciones, dentro de su enlace al poll. Usa el campo de los documentos ya consultados, sin añadir otra consulta a Firestore. Sin foto mantiene la tarjeta de texto.
-- La antigüedad y el estado de la tarjeta se recalculan cada 60 segundos. La antigüedad se expresa como «Ahora», minutos, horas o días. Esta actualización visual no consulta Firestore; la cuenta atrás del detalle sigue actualizándose cada segundo.
-
-### Avisos y apertura por ID
-
-- Una escucha independiente detecta publicaciones nuevas de amigos con la app abierta. Al volver consulta solo el último capricho de cada amigo y evita repetirlo mediante un historial local por cuenta; la recuperación admite el último cerrado. El feed conserva sus consultas puntuales.
-- Pulsar un aviso propio o de un amigo abre el documento exacto mediante `CapriceDetailsRepository` y `GetNotificationCapriceUseCase`. `NotificationCapriceView` reutiliza `ActivePollView` con carga, error y reintento; no depende de los 20 elementos del feed. El router conserva la petición hasta preparar la sesión y se comprueba la cuenta receptora y el acceso propio/de amigos.
-- El flujo completo, las diferencias entre avisos propios/amigos y los límites con la app cerrada están en [notificaciones](notifications.md). No hay campos ni colecciones nuevos; las consultas están en el [contrato](../firebase-data-contract.md).
-
-### Límites actuales
-
-- Las opciones son texto: todavía no se guardan votos ni se calculan resultados.
-- El cierre mostrado se deriva del tiempo; no escribe un estado nuevo en Firestore.
-- No hay pantalla de perfil ni historial propio. Tampoco se restaura automáticamente el capricho activo al iniciar de nuevo la app.
-- El usuario confirmó el flujo de publicación a pantalla activa. La app compiló para iOS Simulator arm64 con SDK 27.2; las suites XCTest históricas no se han vuelto a ejecutar por estos avances.
-
-La navegación del feed compiló el 3 de noviembre de 2026 para iOS Simulator arm64 con SDK 27.2. Se añadió una preview de un capricho cerrado de un amigo; la interacción al pulsar tarjetas y volver al feed todavía requiere comprobación manual.
-
-También compilaron las fotos, la cámara y las fotos del feed. Las comprobaciones temporales verificaron Base64 con un WebP Android, guardado con/sin foto en memoria, corrección del bucle de carga y orientación vertical/callbacks de cámara con una imagen ficticia. No se añadieron suites al repo ni se escribieron datos reales en Firebase. Siguen pendientes los permisos y la captura física, el recorrido real de publicación/lectura entre plataformas y las tarjetas con/sin foto y su navegación en la app.
-
-El 4 de noviembre compilaron los avisos, la recuperación del último pendiente y la apertura por ID. Las comprobaciones temporales con repositorios ficticios verificaron recuperación e historial (13 casos) y rutas/carga/acceso/cancelación (14 casos). No usaron Firebase real ni añadieron suites al repo. El banner nativo, su pulsación y el arranque desde cerrado requieren comprobación en dispositivo; el registro detallado está en la [guía iOS](../../agent-guides/ios.md).
+| Clase (Android `.kt` / iOS `.swift`) | Capa | ¿Qué hace en una frase? |
+| --- | --- | --- |
+| `Caprice.kt` / `Caprice.swift` | Domain | Entidad inmutable de una duda (`id`, `userId`, `type`, `question`, `options`, `timestamp`, `imageUrl`) y `Builder`. |
+| `CapriceFeedItem.kt` / `.swift` | Domain | Modelo que empareja un `Caprice` con el `UserProfile` de su autor para mostrar su `@username` en el feed. |
+| `CapriceValidators.kt` | Domain | Cadena de validadores (`Chain of Responsibility`): comprueba no vacío, longitud $\ge 6$ y opciones A $\neq$ B. |
+| `CapriceRepository.kt` / `.swift` | Domain | Puerto (interfaz) para guardar un capricho y consultar los últimos caprichos de un usuario. |
+| `ImageStorageRepository.kt` / `.swift` | Domain | Puerto (interfaz) para transformar o almacenar los bytes de una imagen optimizada y devolver su URI/URL. |
+| `SaveCapriceUseCase.kt` / `.swift` | Application | Recibe un `Caprice` validado y ordena su persistencia en el repositorio del dominio. |
+| `GetCapricesUseCase.kt` / `.swift` | Application | Obtiene las dudas de un usuario concreto ordenadas de más reciente a más antigua. |
+| `GetFriendsCapricesUseCase.kt` / `.swift` | Application | Cruza tus amigos aceptados con sus dudas en paralelo y devuelve las 20 más recientes del grupo. |
+| `UploadCapriceImageUseCase.kt` / `.swift` | Application | Envía la imagen ya comprimida en WebP al adaptador de almacenamiento y devuelve el `imageUrl`. |
+| `FirestoreCapriceRepository.kt` / `.swift` | Infrastructure | Lee y escribe en la colección raíz `caprices` de Firestore (con prioridad `Source.SERVER` y fallback sin índice). |
+| `Base64ImageStorageRepository.kt` / `.swift` | Infrastructure | Convierte los bytes WebP en un Data URI `data:image/webp;base64,...` sin coste (0€ / plan Spark). |
+| `FirebaseImageStorageRepository.kt` | Infrastructure | Adaptador alternativo para subir imágenes a Firebase Cloud Storage cuando se dispone de plan Blaze. |
+| `ImageCompressor.kt` / `CapriceImageProcessor.swift` | Infrastructure | Redimensiona fotos de cámara/galería a máx. 800 px corrigiendo rotación EXIF y comprime a WebP (75%). |
+| `ImageModelHelper.kt` / `CapriceImageView.swift` | UI / Helper | Decodifica y cachea en memoria (`LruCache` / `loadedSource`) las fotos Base64 para evitar parpadeos al recomponer. |
+| `CapriceCameraPicker.swift` | UI / Helper (iOS) | Envuelve `UIImagePickerController` en SwiftUI para capturar fotos directamente con la cámara nativa. |
+| `CapriceViewModel.kt` / `CreateCapriceViewModel.swift` + `CapriceFeedViewModel.swift` | UI / Presentation | Gestiona el estado reactivo (`CapriceState`) tanto del formulario de creación como de la carga del feed de amigos. |
+| `HomeScreen.kt` / `CapriceFeedView.swift` | UI / Presentation | Pantalla de Inicio con tarjetas de amigos, estados vacío/carga/error, botón de refresco y reloj de 60s. |
+| `CapriceScreen.kt` / `CreateCapriceView.swift` | UI / Presentation | Pantalla de creación de duda con selector de categoría (*Capricho* / *Decisión*), opciones A/B y foto. |
+| `ActivePollScreen.kt` / `ActivePollView.swift` | UI / Presentation | Pantalla de encuesta en vivo con cuenta atrás segundo a segundo de 5 minutos (propia o de un amigo). |
+| `ResultScreen.kt` | UI / Presentation | Pantalla de veredicto final en Android tras cerrarse la votación (*"¡Cómpralo!"* / porcentajes y votos). |
 
 ---
 
-## 4. Subida, Optimización de Imágenes y Feed en Android
+## 3. Patrones de Diseño Aplicados en el Módulo
 
-Para no saturar el almacenamiento ni incurrir en costes obligatorios con tarjeta de crédito en Firebase Storage (plan Blaze), las imágenes capturadas con el selector nativo (`Photo Picker`) se optimizan y comprimen localmente en memoria a formato WebP (~40-60 KB). El almacenamiento soporta tanto Data URIs Base64 directos (0€ / Spark) como URLs públicas de Cloud Storage.
-
-```text
-[ 📱 CapriceScreen.kt — Usuario elige foto de la galería con Photo Picker ]
-       │
-       ▼ (1. Archivo original de 4 a 10 MB)
-[ 🗜️ ImageCompressor.kt — Escala a máx. 800 px y comprime a WebP (75% calidad, ~40-60 KB) ]
-       │
-       ▼ (2. UploadCapriceImageUseCase.kt invoca al adaptador de almacenamiento)
-[ 💾 Base64ImageStorageRepository.kt — Codifica bytes a "data:image/webp;base64,..." (0€ / Sin tarjeta) ]
-       │
-       ▼ (3. SaveCapriceUseCase.kt guarda el documento completo)
-[ ☁️ Firestore: users/{userId}/caprices/{id} — Guarda pregunta, opciones e imageUrl ]
-       │
-       ▼ (4. Lectura sin parpadeos en HomeScreen, ActivePollScreen, ResultScreen y ProfileScreen)
-[ 🖼️ ImageModelHelper.kt — Caché LruCache en memoria que entrega el ByteArray estable a AsyncImage ]
-```
-
-### Componentes y Responsabilidades en Android (Arquitectura Hexagonal):
-- **Capa de Dominio (`domain`)**:
-  - `Caprice.kt`: Entidad con atributo opcional `imageUrl: String = ""` y `.setImageUrl(url)` en su `Builder`.
-  - `CapriceFeedItem.kt`: Une un `Caprice` con el `UserProfile` de su autor para mostrar `@username` en el feed.
-  - `ImageStorageRepository.kt`: Puerto de salida para transformar o subir la imagen comprimida.
-- **Capa de Aplicación (`application`)**:
-  - `UploadCapriceImageUseCase.kt`: Coordina la codificación/subida de la imagen.
-  - `GetFriendsCapricesUseCase.kt`: Obtiene los amigos aceptados (sin bloqueos), descarga en paralelo hasta 20 dudas por amigo y devuelve las 20 más recientes globales.
-- **Capa de Infraestructura (`infrastructure`)**:
-  - `ImageCompressor.kt`: Compresor en memoria a WebP (800 px, 75%).
-  - `Base64ImageStorageRepository.kt`: Adaptador gratuito que genera el Data URI Base64.
-  - `ImageModelHelper.kt`: Parsea URLs o Base64 con caché `LruCache` para evitar recomposiciones o parpadeos cada segundo.
-  - `HomeScreen.kt`: Pantalla del feed de amigos con refresco visual cada 60 segundos (`Ahora`, `Xm`, `Xh`, `Xd` e insignia `Activa` / `Cerrada`).
-  - `ActivePollScreen.kt`, `ResultScreen.kt` y `ProfileScreen.kt`: Vistas que muestran la foto optimizada y el detalle de cada duda (propia o de un amigo).
+1. **Chain of Responsibility (`Validator<T>`):** Cada validador comprueba una regla concreta (`NotBlankValidator` $\to$ `MinLengthValidator` $\to$ `DifferentOptionsValidator`) y delega al siguiente eslabón.
+2. **Builder (`Caprice.Builder`):** Construye la entidad inmutable `Caprice` garantizando que todos los invariantes obligatorios se cumplen antes de instanciarla.
+3. **UDF / Estado Reactivo (`StateFlow<CapriceState>` / `@Published`):** El ViewModel expone interruptores claros (`isFeedLoading` para la carga del feed de amigos, `isLoading` para el botón de publicar) evitando mezclar estados entre pantallas.
+4. **Caché de Imágenes en Memoria (`LruCache`):** Evita decodificar el texto Base64 en cada segundo de la cuenta atrás de `ActivePollScreen` o al hacer scroll en `HomeScreen`.

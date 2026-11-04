@@ -1,165 +1,118 @@
 # Arquitectura de Notificaciones y Temporizador — Caprichómetro
 
-Este documento describe la arquitectura técnica del temporizador de 5 minutos y el sistema de notificaciones locales push para Android e iOS.
+Este documento describe la arquitectura técnica del temporizador de 5 minutos, las notificaciones locales de tu propia encuesta y los avisos de caprichos de amigos (con apertura directa por ID) en Android e iOS, incluyendo una guía rápida de qué hace cada clase.
 
 ---
 
-## 1. Regla de Negocio
+## 1. Reglas de Negocio de los Avisos
 
-* Toda duda publicada en Caprichómetro tiene una ventana de votación cerrada de **exactamente 5 minutos** (`5 * 60 * 1000L = 300.000 ms`).
-* **Notificación de Inicio (Creación de duda):**
-  Al pulsar *Publicar*, la aplicación emite una notificación local inmediata confirmando el inicio de la votación:
-  > **Título:** *¡Duda en marcha! ⏳*  
-  > **Texto:** *Ya queda menos para saber si es un capricho o no. ¡Tus amigos tienen 5 min!*
-* **Notificación de Cierre (Fin de votación):**
-  Al cumplirse los 5 minutos exactos (calculados con `triggerTime = caprice.timestamp + 300.000 ms`), la app notifica la finalización tanto si el usuario está en la app como si está en segundo plano o con la pantalla bloqueada:
-  > **Título:** *¡Votación cerrada!*  
-  > **Texto:** *Tus amigos ya han opinado sobre: "[pregunta]". Entra a ver el veredicto final.*
-* Al pulsar la notificación de cierre, la app se abre directamente en la pantalla de veredicto (`ResultScreen`).
+1. **Ventana de votación de 5 minutos (`300.000 ms`):**
+   - Toda duda publicada tiene un tiempo de cierre exacto calculado como `expirationTimestamp = caprice.timestamp + 300_000`.
+2. **Notificaciones de tu propia duda (Android e iOS):**
+   - **Al publicar (*Inicio*):** *"¡Duda en marcha! ⏳ — Ya queda menos para saber si es un capricho o no. ¡Tus amigos tienen 5 min!"*
+   - **A los 5 minutos (*Cierre*):** *"¡Votación cerrada! — Tus amigos ya han opinado sobre: '[pregunta]'..."* (funciona aunque la app esté cerrada o el móvil bloqueado).
+3. **Notificaciones de caprichos de tus amigos y apertura por ID:**
+   - **Con la app abierta (*En vivo*):** Escucha en Firestore las nuevas publicaciones (`timestamp > inicio`) de tus amigos aceptados y lanza el aviso local `"@usuario ha subido un capricho"`.
+   - **Al abrir la app tras estar fuera (*Recuperación `limit = 1`*):** Consulta únicamente el último capricho de cada amigo aceptado y avisa **una sola vez** si aún no estaba registrado en el historial local del dispositivo (aunque ya haya cerrado).
+   - **Al tocar cualquier notificación (*Deep-Link por ID*):** Lee el `capriceId` incluido en la notificación, descarga ese documento exacto (`caprices/{id}`) y abre su detalle.
 
 ---
 
-## 2. Diagramas del Flujo y Caso de Uso
+## 2. Diagramas de Flujo (con explicación de cada clase)
 
-### A. Flujo de Componentes y Alarma
+### 2.A Flujo de Avisos de Tu Propia Duda (Creación + Alarma de 5 Minutos)
 
 ```text
-[ 👤 Usuario crea duda ]
+[ 📝 Usuario publica su duda en CapriceScreen / CreateCapriceView ]
          │
          ▼
-[ 📱 ActivePollScreen ]
+[ ⏱️ ActivePollScreen.kt / ScheduleCapriceNotificationsUseCase.swift — Inicia cuenta atrás 05:00 ]
          │
-         ├────────────────────────────────────────┐
-         │ (1. Programa alarma a +5 min)          │ (Temporizador visual 05:00)
-         ▼                                        ▼
-[ ⏰ PollNotificationScheduler ]            [ ⏱️ Cuenta atrás en pantalla ]
-         │                                        │
-         │ (Registra PendingIntent en SO)         │
-         ▼                                        │
-[ 🤖 AlarmManager (Sistema Operativo) ]           │
-         │                                        │
-    ═════╪════════════════════════════════════════╪═════════════════════════
-         │ [ Móvil bloqueado / App en segundo plano ]
-    ═════╪══════════════════════════════════════════════════════════════════
-         │
-         │ (2. Transcurren los 5 minutos exactos)
-         ▼
-[ 📡 PollExpiredReceiver ] (BroadcastReceiver en background)
-         │
-         │ (3. Construye notificación con canal prioritario)
-         ▼
-[ 🔔 PollNotificationHelper ]
-         │
-         │ (4. Despacha aviso push al usuario)
-         ▼
-[ 📲 Notificación Emergente: "¡Votación cerrada!" ]
-         │
-         │ (5. El usuario pulsa la notificación)
-         ▼
-[ 🏁 ResultScreen ("El veredicto") ]
+         ├───────────────────────────────────────────────────────────┐
+         │ (1. Aviso inmediato al crear)                             │ (2. Programa cierre a +5 min)
+         ▼                                                           ▼
+[ 🔔 PollNotificationHelper.kt /                           [ ⏰ PollNotificationScheduler.kt (Android) /
+     UserNotificationsCapriceRepository.swift ]                 UNTimeIntervalNotificationTrigger (iOS) ]
+  (Muestra banner: "¡Duda en marcha! ⏳")                    (Registra alarma exacta en el Sistema Operativo)
+                                                                     │
+    ═════════════════════════════════════════════════════════════════╪══════════════════════════════
+         📱 El usuario cierra la app o bloquea la pantalla del móvil │ (Transcurren 5 minutos)
+    ═════════════════════════════════════════════════════════════════╪══════════════════════════════
+                                                                     ▼
+                                                           [ 📡 PollExpiredReceiver.kt (Android BroadcastReceiver)
+                                                                / Centro de Notificaciones de iOS ]
+                                                             (El SO despierta el receptor en el minuto 5)
+                                                                     │
+                                                                     ▼
+                                                           [ 📲 Notificación Emergente: "¡Votación cerrada!" ]
+                                                             (Incluye capriceId y recipientUserId en el payload)
+                                                                     │
+                                                                     ▼ (3. El usuario toca la notificación)
+                                                           [ 🎯 MainActivity.kt / CapriceNotificationRouter.swift ]
+                                                             (Abre el veredicto en ResultScreen o el detalle por ID)
 ```
 
-### B. Diagrama de Secuencia del Caso de Uso
+### 2.B Flujo de Avisos de Caprichos de Amigos y Apertura Exacta por ID
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Usuario
-    participant App as App (ActivePollScreen)
-    participant Sistema as Sistema Operativo (Alarma)
-    participant Notif as Gestor de Notificaciones
-    participant Veredicto as Pantalla de Veredicto (ResultScreen)
-
-    Usuario->>App: Publica o entra en su duda activa
-    App->>Sistema: Programa alarma a los 5 minutos exactos (+300.000 ms)
-
-    Note over Usuario,Sistema: El usuario minimiza la app o bloquea el móvil
-
-    Sistema-->>Notif: Suena la alarma en el minuto 5
-    Notif->>Usuario: Muestra notificación emergente: "¡Votación cerrada!"
-    Usuario->>Veredicto: Pulsa la notificación y entra a ver el veredicto final
+```text
+[ 🚀 Usuario con sesión iniciada entra en la app (LoggedInView / MainActivity) ]
+         │
+         ├───────────────────────────────────────────────────────────┐
+         │ A) RECUPERACIÓN AL ENTRAR (Estaba fuera)                  │ B) ESCUCHA EN VIVO (App abierta)
+         ▼                                                           ▼
+[ 🧠 NotifyFriendCapriceUseCase ]                          [ 🧠 ObserveFriendCapricesUseCase ]
+  ├── Pide a GetCapricesUseCase solo el último               ├── Escucha en FirestoreCapriceObservationRepository
+  │   capricho de cada amigo (limit = 1)                     │   nuevos caprichos de amigos (timestamp > inicio)
+  └── Consulta CapriceNotificationHistoryRepository          └── Cuando un amigo publica uno nuevo en directo:
+      (SharedPreferences / UserDefaults) para no repetir              │
+         │                                                           │
+         └──────────────────────────────┬────────────────────────────┘
+                                        ▼ (Si no se había notificado antes para esta cuenta)
+              [ 🔔 Muestra notificación local: "@amigo ha subido un capricho" ]
+                (Guarda ID + fecha en el historial local y adjunta capriceId al aviso)
+                                        │
+                                        ▼ (El usuario toca la notificación en la barra del sistema)
+              [ 🧭 CapriceNotificationRouter / MainActivity (onCreate / onNewIntent) ]
+                (Recoge capriceId + recipientUserId y espera a que la sesión esté lista)
+                                        │
+                                        ▼
+              [ 🧠 GetNotificationCapriceUseCase ──> ☁️ FirestoreCapriceDetailsRepository ]
+                (Descarga el documento exacto caprices/{capriceId} y verifica permisos de amistad)
+                                        │
+                                        ▼
+              [ 📱 NotificationCapriceView / ActivePollScreen — Muestra el capricho exacto del amigo ]
 ```
 
 ---
 
-## 3. Implementación Técnica en Android
+## 3. Guía Rápida de Clases de Notificaciones (¿Qué hace cada archivo?)
 
-Bajo la **Arquitectura Hexagonal**, los componentes del sistema operativo residen en `infrastructure/notification/`:
+### A. Clases en Android (`infrastructure/notification/` y presentación)
 
-1. **`PollNotificationScheduler.kt`:**
-   - Calcula un `requestCode` estable derivado de la hora (`timestamp`) y el texto de la duda, impidiendo duplicar alarmas cuando Firebase actualiza el ID local por el ID remoto.
-   - Utiliza `alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ...)` para despertar al dispositivo incluso en reposo (Doze mode) sin requerir permisos especiales ni intrusivos.
-2. **`PollExpiredReceiver.kt`:**
-   - `BroadcastReceiver` no exportado (`android:exported="false"`), sin consumo de recursos en segundo plano. Se activa únicamente cuando vence el temporizador.
-3. **`PollNotificationHelper.kt`:**
-   - Registra el canal de alta importancia `caprice_poll_channel`.
-   - Utiliza un identificador fijo `NOTIFICATION_ID = 1001` para que cualquier reemisión actualice la notificación en lugar de apilar tarjetas duplicadas en la barra del sistema.
-   - Envuelve el despacho en un bloque seguro `try-catch (SecurityException)`.
-4. **`ActivePollScreen.kt`:**
-   - Utiliza claves estables en `LaunchedEffect(caprice?.timestamp, caprice?.question)` para ejecutar la programación una sola vez al entrar en la pantalla.
+| Clase (`.kt`) | Capa | ¿Qué hace en una frase? |
+| --- | --- | --- |
+| `PollNotificationHelper.kt` | Infrastructure | Crea el canal prioritario de Android y construye/lanza las notificaciones de *"¡Duda en marcha!"* y *"¡Votación cerrada!"*. |
+| `PollNotificationScheduler.kt` | Infrastructure | Programa y cancela la alarma exacta de 5 minutos en el `AlarmManager` del sistema (`setAndAllowWhileIdle`). |
+| `PollExpiredReceiver.kt` | Infrastructure | `BroadcastReceiver` que despierta en segundo plano cuando vence el minuto 5 y dispara la notificación de cierre. |
+| `ActivePollScreen.kt` | UI / Presentation | Lanza el aviso inicial al crear tu duda, programa la alarma de 5 min y solicita el permiso `POST_NOTIFICATIONS`. |
+| `MainActivity.kt` | UI / Presentation | Intercepta el toque en la notificación (`EXTRA_OPEN_POLL_RESULT` / `capriceId`) en `onCreate` y `onNewIntent`. |
 
----
+### B. Clases en iOS (e implementación equivalente para paridad Android)
 
-## 4. Implementación actual en iOS (`UserNotifications`)
-
-Estado revisado el 4 de noviembre de 2026. Los apartados anteriores conservan la referencia de Android. iOS abre el capricho concreto; los votos reales y los resultados siguen pendientes.
-
-### Tipos de aviso
-
-| Aviso | Cómo se genera en iOS |
-| --- | --- |
-| Publicación y cierre propios | Avisos locales registrados después de guardar; iOS puede entregar los ya programados con la app cerrada. |
-| Publicación nueva de un amigo | Su iPhone detecta el documento mediante una escucha de Firestore mientras la app está abierta y genera un aviso local. |
-| Publicaciones de amigos mientras estaba fuera | Al volver consulta solo la última de cada amigo y avisa si no estaba notificada, aunque ya haya cerrado. |
-
-No hay Firebase Cloud Messaging, tokens ni envío desde un servidor. No llegan avisos nuevos de amigos mientras la app permanece cerrada: se recuperan al entrar. El feed sigue cargándose de forma puntual.
-
-### Capas y componentes
-
-- **Domain:** `CapriceNotificationRepository` mantiene los avisos propios; `FriendCapriceNotificationRepository`, los de amigos; `CapriceNotificationHistoryRepository`, el último aviso por cuenta/amigo. `CapriceObservationRepository` y `CapriceDetailsRepository` separan las lecturas en vivo y por ID del SDK.
-- **Application:** `ScheduleCapriceNotificationsUseCase`, `NotifyFriendCapriceUseCase`, `ObserveFriendCapricesUseCase`, `GetCapricesUseCase` y `GetNotificationCapriceUseCase` coordinan esos puertos sin importar Firebase ni `UserNotifications`.
-- **Infrastructure:** `UserNotificationsCapriceRepository` registra los avisos nativos; `UserDefaultsCapriceNotificationHistoryRepository` conserva el historial local. `FirestoreCapriceObservationRepository` escucha novedades y `FirestoreCapriceDetailsRepository` lee el documento por ID.
-- **Presentación y arranque:** `FriendCapriceNotificationsViewModel` coordina la escucha; `NotificationCapriceViewModel` y `NotificationCapriceView`, la apertura. `AppDelegate` recibe la pulsación y `CapriceNotificationRouter`, compartido desde `CaprichometroApp`, conserva la petición. `CapriceComposition` construye las dependencias.
-
-### Avisos después de publicar un capricho propio
-
-1. Firestore confirma el guardado y `SaveCapriceUseCase` devuelve el capricho completo con ID y fecha originales.
-2. `createdCaprice` abre la cuenta atrás y el formulario se limpia.
-3. `ScheduleCapriceNotificationsUseCase` solicita permiso para `.alert` y `.sound`. Si se deniega, conserva el éxito del guardado.
-4. Con permiso, registra primero el cierre. Esperar al registro no significa esperar cinco minutos. Luego registra el aviso inmediato de publicación solo si todavía queda tiempo.
-5. El cierre se calcula como `timestamp + 300_000`. El adaptador usa `UNTimeIntervalNotificationTrigger(repeats: false)` si es futuro y `trigger: nil` si el plazo terminó.
-6. Un fallo del aviso se registra con `[CapriceNotifications]`, separado del guardado. El cierre informa del fin del plazo sin anunciar votos ni un veredicto inexistente.
-
-Los identificadores son `caprice-created-[id]` y `caprice-expired-[id]`. Se conservan los títulos «¡Duda en marcha! ⏳» y «¡Votación cerrada!».
-
-### Amigos: escucha y recuperación del último pendiente
-
-1. `LoggedInView` reutiliza los amigos aceptados y no bloqueados de la instancia compartida de amistades; no abre otra escucha de relaciones.
-2. Por cada amigo prepara una escucha de publicaciones posteriores al inicio: `userId == amigo`, `timestamp > inicio`, orden descendente. Solo procesa documentos añadidos válidos. La tarea de SwiftUI espera a las tareas de cada amigo y las cancela al cambiar la lista, pasar a segundo plano o cerrar sesión.
-3. Al entrar consulta en el servidor el capricho más reciente de cada amigo con `GetCapricesUseCase` y `limit: 1`. Si alguien publicó 400 mientras estaba fuera, recupera solo el último de esa persona. Sin historial previo, avisa una vez por el último de cada amigo.
-4. El historial de `UserDefaults` guarda ID y fecha del último aviso aceptado por iOS para cada cuenta/amigo. Se conserva al reiniciar, separa las cuentas y no retrocede a una publicación anterior. El ID también desempata fechas iguales. La entrega pendiente evita duplicar solicitudes simultáneas del mismo capricho.
-5. El permiso denegado, una cancelación o un fallo antes de registrar el aviso no se marcan como notificados. El historial no acredita que la persona haya leído el banner. Un error de recuperación o de una escucha muestra reintento y no detiene las demás escuchas.
-6. En directo solo se avisa si sigue abierto, comprobándolo también después del permiso. La recuperación permite el último cerrado. El aviso dice «@usuario ha subido un capricho» y muestra la pregunta con la hora límite o la fecha/hora de cierre. El texto del banner no actualiza una cuenta atrás.
-
-Los avisos de amigos usan `friend-caprice-[id]`. El formato de consultas y datos está en el [contrato de Firebase](../firebase-data-contract.md); no se ha añadido una colección de notificaciones.
-
-### Pulsación y apertura del capricho
-
-1. Todos los avisos nuevos incluyen `userInfo["capriceID"]` y `userInfo["recipientUserID"]`. Son metadatos locales, no campos de Firestore. Los avisos antiguos con solo el ID del capricho siguen admitiéndose.
-2. `AppDelegate` configura `UNUserNotificationCenter.current().delegate = self` antes de terminar el lanzamiento. `willPresent` permite `.banner`, `.list` y `.sound`. `didReceive` recoge solo la pulsación normal; descartar el aviso no abre nada.
-3. `CapriceNotificationRouter` conserva el ID y la cuenta receptora aunque la sesión o la vista aún no estén preparadas. `ContentView` presenta el detalle cuando hay sesión y la interfaz de la sesión está lista. El flujo también contempla un aviso que arranca la app desde cerrada.
-4. `NotificationCapriceView` carga el documento exacto del servidor mediante `GetNotificationCapriceUseCase` y `CapriceDetailsRepository`. No depende del feed ni de que el capricho siga abierto. Un aviso de otra cuenta se detecta antes de consultar.
-5. Si el capricho es propio, `ActivePollView` muestra «Tu capricho»; si es de un amigo aceptado y no bloqueado, resuelve su `@username`. Conserva foto, opciones y fecha original. El detalle se puede cerrar para volver a la pantalla anterior.
-6. Los documentos borrados o mal formados, los caprichos ya no disponibles para esa cuenta y los errores reales muestran un mensaje con reintento. Cerrar o cambiar de aviso cancela la carga; una carga antigua o de una sesión anterior no sustituye el detalle actual. Estas comprobaciones del cliente no sustituyen las reglas de Firestore, que no se han cambiado.
-
-### Tiempo visible y límites
-
-- `ActivePollView` recalcula cada segundo desde `timestamp + 300_000`. Al terminar muestra `00:00`, «Votación cerrada» y la fecha/hora de cierre.
-- En el feed, el tiempo de publicación y «Quedan 3 min», «Queda 1 min», «Cerró ahora» o «Cerró hace 2 min» se recalculan cada 60 segundos sin consultar Firestore.
-- No se registran votos ni resultados. Abrir la app sin pulsar un aviso tampoco restaura automáticamente el capricho activo anterior. Este apartado solo describe el comportamiento del cliente iOS.
-
-### Verificación
-
-La app compiló con SDK 27.2 para iOS Simulator arm64 el 4 de noviembre de 2026. Se hicieron comprobaciones temporales por etapas: 13 para recuperación/historial, incluida una lectura de preferencias desde otro proceso; y 14 para rutas, lectura por ID, autor, foto, estados cerrados/borrados, cuenta, acceso, red y cancelación. Los repositorios eran ficticios, sin Firebase real ni nuevas suites del repo. El README iOS conserva el registro de las 10 comprobaciones iniciales de escucha.
-
-Siguen pendientes en dispositivo la consulta entre cuentas, el banner nativo, su pulsación y el arranque desde una notificación con la app cerrada. La conservación de una petición antes de preparar la sesión se verificó en lógica, no mediante una pulsación real. Las suites XCTest históricas no se han vuelto a ejecutar.
+| Clase (`.swift` / equivalente) | Capa | ¿Qué hace en una frase? |
+| --- | --- | --- |
+| `CapriceNotificationRepository` | Domain | Puerto para programar los dos avisos locales (inicio y cierre a +5 min) de un capricho propio. |
+| `FriendCapriceNotificationRepository` | Domain | Puerto para emitir la notificación local `"@usuario ha subido un capricho"`. |
+| `CapriceNotificationHistoryRepository` | Domain | Puerto para leer y guardar en preferencias locales cuál fue el último capricho notificado de cada amigo. |
+| `CapriceObservationRepository` | Domain | Puerto para escuchar en tiempo real nuevos caprichos publicados por un amigo mientras la app está abierta. |
+| `CapriceDetailsRepository` | Domain | Puerto para descargar un único capricho exacto por su `capriceId` al tocar una notificación. |
+| `ScheduleCapriceNotificationsUseCase` | Application | Solicita permiso de notificaciones y registra el aviso inmediato y el temporizador de 5 minutos. |
+| `ObserveFriendCapricesUseCase` | Application | Escucha en paralelo a todos tus amigos aceptados mientras tienes la app abierta y avisa si suben algo nuevo. |
+| `NotifyFriendCapriceUseCase` | Application | Comprueba en el historial local si el capricho del amigo ya fue anunciado y, si es nuevo, lanza el aviso y lo registra. |
+| `GetNotificationCapriceUseCase` | Application | Descarga el capricho por `capriceId`, comprueba que pertenece a ti o a un amigo aceptado y adjunta su `@username`. |
+| `UserNotificationsCapriceRepository` | Infrastructure | Adaptador iOS que usa `UNUserNotificationCenter` y `UNTimeIntervalNotificationTrigger` para mostrar los banners. |
+| `UserDefaultsCapriceNotificationHistoryRepository` | Infrastructure | Guarda en disco (`UserDefaults` / `SharedPreferences`) el último `capriceId` y `timestamp` notificado por cuenta y amigo. |
+| `FirestoreCapriceObservationRepository` | Infrastructure | Abre el `SnapshotListener` en Firestore (`userId == friendId` y `timestamp > start`) para detectar caprichos en vivo. |
+| `FirestoreCapriceDetailsRepository` | Infrastructure | Lee directamente el documento `caprices/{id}` desde el servidor de Firestore. |
+| `FriendCapriceNotificationsViewModel` | UI / Presentation | Arranca la recuperación inicial (`limit = 1`) y mantiene viva la escucha de amigos mientras la sesión está en primer plano. |
+| `CapriceNotificationRouter` + `NotificationCapriceView` | UI / Presentation | Guarda el `capriceId` pulsado en el banner del sistema y abre la pantalla de ese capricho exacto. |
