@@ -102,42 +102,64 @@ Bajo la **Arquitectura Hexagonal**, los componentes del sistema operativo reside
 
 ## 4. Implementación actual en iOS (`UserNotifications`)
 
-Estado revisado el 2 de noviembre de 2026. Los apartados anteriores se conservan como referencia de producto y de Android. Este apartado distingue el funcionamiento actual de iOS de la navegación a resultados todavía pendiente.
+Estado revisado el 4 de noviembre de 2026. Los apartados anteriores conservan la referencia de Android. iOS abre el capricho concreto; los votos reales y los resultados siguen pendientes.
 
-### Capas
+### Tipos de aviso
 
-- **Domain:** `Notification/CapriceNotificationRepository.swift` declara `requestAuthorization()`, `showCapriceCreated(for:)` y `schedulePollExpiration(for:)`.
-- **Application:** `Notification/ScheduleCapriceNotificationsUseCase.swift` coordina esas operaciones mediante el protocolo, sin importar `UserNotifications`.
-- **Infrastructure:** `Notification/UserNotificationsCapriceRepository.swift` crea y registra las solicitudes nativas. `CapriceComposition` construye las dependencias y las entrega a `CreateCapriceViewModel`.
-- **Arranque:** `AppDelegate` se registra como `UNUserNotificationCenterDelegate` antes de terminar el lanzamiento.
+| Aviso | Cómo se genera en iOS |
+| --- | --- |
+| Publicación y cierre propios | Avisos locales registrados después de guardar; iOS puede entregar los ya programados con la app cerrada. |
+| Publicación nueva de un amigo | Su iPhone detecta el documento mediante una escucha de Firestore mientras la app está abierta y genera un aviso local. |
+| Publicaciones de amigos mientras estaba fuera | Al volver consulta solo la última de cada amigo y avisa si no estaba notificada, aunque ya haya cerrado. |
 
-### Flujo después de publicar
+No hay Firebase Cloud Messaging, tokens ni envío desde un servidor. No llegan avisos nuevos de amigos mientras la app permanece cerrada: se recuperan al entrar. El feed sigue cargándose de forma puntual.
+
+### Capas y componentes
+
+- **Domain:** `CapriceNotificationRepository` mantiene los avisos propios; `FriendCapriceNotificationRepository`, los de amigos; `CapriceNotificationHistoryRepository`, el último aviso por cuenta/amigo. `CapriceObservationRepository` y `CapriceDetailsRepository` separan las lecturas en vivo y por ID del SDK.
+- **Application:** `ScheduleCapriceNotificationsUseCase`, `NotifyFriendCapriceUseCase`, `ObserveFriendCapricesUseCase`, `GetCapricesUseCase` y `GetNotificationCapriceUseCase` coordinan esos puertos sin importar Firebase ni `UserNotifications`.
+- **Infrastructure:** `UserNotificationsCapriceRepository` registra los avisos nativos; `UserDefaultsCapriceNotificationHistoryRepository` conserva el historial local. `FirestoreCapriceObservationRepository` escucha novedades y `FirestoreCapriceDetailsRepository` lee el documento por ID.
+- **Presentación y arranque:** `FriendCapriceNotificationsViewModel` coordina la escucha; `NotificationCapriceViewModel` y `NotificationCapriceView`, la apertura. `AppDelegate` recibe la pulsación y `CapriceNotificationRouter`, compartido desde `CaprichometroApp`, conserva la petición. `CapriceComposition` construye las dependencias.
+
+### Avisos después de publicar un capricho propio
 
 1. Firestore confirma el guardado y `SaveCapriceUseCase` devuelve el capricho completo con ID y fecha originales.
-2. `createdCaprice` abre la pantalla de cuenta atrás; el formulario se limpia.
-3. El caso de uso solicita permiso para `.alert` y `.sound`. Si se deniega, termina normalmente y conserva el éxito del guardado.
-4. Con autorización, registra primero el aviso de cierre. Esperar al registro no significa esperar cinco minutos.
-5. Comprueba si todavía queda tiempo: si sigue activo, registra el aviso inmediato de publicación; si el permiso tardó hasta después del cierre, omite ese mensaje inicial.
-6. Los errores del aviso se registran con `[CapriceNotifications]` y no se presentan como un fallo de guardado del capricho.
+2. `createdCaprice` abre la cuenta atrás y el formulario se limpia.
+3. `ScheduleCapriceNotificationsUseCase` solicita permiso para `.alert` y `.sound`. Si se deniega, conserva el éxito del guardado.
+4. Con permiso, registra primero el cierre. Esperar al registro no significa esperar cinco minutos. Luego registra el aviso inmediato de publicación solo si todavía queda tiempo.
+5. El cierre se calcula como `timestamp + 300_000`. El adaptador usa `UNTimeIntervalNotificationTrigger(repeats: false)` si es futuro y `trigger: nil` si el plazo terminó.
+6. Un fallo del aviso se registra con `[CapriceNotifications]`, separado del guardado. El cierre informa del fin del plazo sin anunciar votos ni un veredicto inexistente.
 
-### Fecha y avisos
+Los identificadores son `caprice-created-[id]` y `caprice-expired-[id]`. Se conservan los títulos «¡Duda en marcha! ⏳» y «¡Votación cerrada!».
 
-- `Caprice.expirationTimestamp` calcula `timestamp + 300_000`. El adaptador convierte milisegundos a segundos y calcula cuánto falta desde la fecha actual.
-- Para una fecha futura usa `UNTimeIntervalNotificationTrigger(repeats: false)`. Si el plazo ya terminó, registra el aviso con `trigger: nil` para entrega inmediata.
-- La publicación usa «¡Duda en marcha! ⏳» y «Ya queda menos para saber si es un capricho o no. ¡Tus amigos tienen 5 min!».
-- El cierre usa «¡Votación cerrada!» y «Ha terminado el plazo de 5 minutos para: "[pregunta]".». Informa del fin del plazo sin anunciar votos o un veredicto todavía inexistentes.
-- Los identificadores son `caprice-created-[id]` y `caprice-expired-[id]`. El contenido incluye `userInfo["capriceID"]`.
-- Son notificaciones locales en el iPhone del autor. No hay envío remoto de avisos a los amigos ni cambios en las colecciones de Firestore.
+### Amigos: escucha y recuperación del último pendiente
 
-### Primer plano y cierre de la app
+1. `LoggedInView` reutiliza los amigos aceptados y no bloqueados de la instancia compartida de amistades; no abre otra escucha de relaciones.
+2. Por cada amigo prepara una escucha de publicaciones posteriores al inicio: `userId == amigo`, `timestamp > inicio`, orden descendente. Solo procesa documentos añadidos válidos. La tarea de SwiftUI espera a las tareas de cada amigo y las cancela al cambiar la lista, pasar a segundo plano o cerrar sesión.
+3. Al entrar consulta en el servidor el capricho más reciente de cada amigo con `GetCapricesUseCase` y `limit: 1`. Si alguien publicó 400 mientras estaba fuera, recupera solo el último de esa persona. Sin historial previo, avisa una vez por el último de cada amigo.
+4. El historial de `UserDefaults` guarda ID y fecha del último aviso aceptado por iOS para cada cuenta/amigo. Se conserva al reiniciar, separa las cuentas y no retrocede a una publicación anterior. El ID también desempata fechas iguales. La entrega pendiente evita duplicar solicitudes simultáneas del mismo capricho.
+5. El permiso denegado, una cancelación o un fallo antes de registrar el aviso no se marcan como notificados. El historial no acredita que la persona haya leído el banner. Un error de recuperación o de una escucha muestra reintento y no detiene las demás escuchas.
+6. En directo solo se avisa si sigue abierto, comprobándolo también después del permiso. La recuperación permite el último cerrado. El aviso dice «@usuario ha subido un capricho» y muestra la pregunta con la hora límite o la fecha/hora de cierre. El texto del banner no actualiza una cuenta atrás.
 
-- `AppDelegate` asigna `UNUserNotificationCenter.current().delegate = self` e implementa `userNotificationCenter(_:willPresent:)` de forma asíncrona y `nonisolated`, devolviendo `.banner`, `.list` y `.sound`.
-- Una solicitud ya programada queda a cargo de iOS cuando la app pasa a segundo plano o deja de ejecutarse, con los permisos y ajustes del dispositivo. La fecha objetivo es el cierre del plazo; la presentación la gestiona el sistema.
-- `ActivePollView` recalcula el tiempo restante mediante `TimelineView` cada segundo. El plazo no depende de que la interfaz siga ejecutándose.
-- Al iniciar la app desde cero todavía no se recupera automáticamente la pantalla del capricho activo.
+Los avisos de amigos usan `friend-caprice-[id]`. El formato de consultas y datos está en el [contrato de Firebase](../firebase-data-contract.md); no se ha añadido una colección de notificaciones.
 
-### Pendientes y verificación
+### Pulsación y apertura del capricho
 
-La navegación desde el aviso a un capricho o resultado concreto sigue pendiente; incluir `capriceID` en el contenido no implementa esa navegación. Tampoco están implementados los votos persistidos ni la pantalla de resultados de iOS.
+1. Todos los avisos nuevos incluyen `userInfo["capriceID"]` y `userInfo["recipientUserID"]`. Son metadatos locales, no campos de Firestore. Los avisos antiguos con solo el ID del capricho siguen admitiéndose.
+2. `AppDelegate` configura `UNUserNotificationCenter.current().delegate = self` antes de terminar el lanzamiento. `willPresent` permite `.banner`, `.list` y `.sound`. `didReceive` recoge solo la pulsación normal; descartar el aviso no abre nada.
+3. `CapriceNotificationRouter` conserva el ID y la cuenta receptora aunque la sesión o la vista aún no estén preparadas. `ContentView` presenta el detalle cuando hay sesión y la interfaz de la sesión está lista. El flujo también contempla un aviso que arranca la app desde cerrada.
+4. `NotificationCapriceView` carga el documento exacto del servidor mediante `GetNotificationCapriceUseCase` y `CapriceDetailsRepository`. No depende del feed ni de que el capricho siga abierto. Un aviso de otra cuenta se detecta antes de consultar.
+5. Si el capricho es propio, `ActivePollView` muestra «Tu capricho»; si es de un amigo aceptado y no bloqueado, resuelve su `@username`. Conserva foto, opciones y fecha original. El detalle se puede cerrar para volver a la pantalla anterior.
+6. Los documentos borrados o mal formados, los caprichos ya no disponibles para esa cuenta y los errores reales muestran un mensaje con reintento. Cerrar o cambiar de aviso cancela la carga; una carga antigua o de una sesión anterior no sustituye el detalle actual. Estas comprobaciones del cliente no sustituyen las reglas de Firestore, que no se han cambiado.
 
-La app compiló para iOS Simulator arm64 con el SDK 27.2 el 2 de noviembre de 2026. La recepción real de los avisos en primer plano, segundo plano y con la app cerrada sigue pendiente de comprobar en dispositivo; no se han ejecutado pruebas nuevas de notificaciones.
+### Tiempo visible y límites
+
+- `ActivePollView` recalcula cada segundo desde `timestamp + 300_000`. Al terminar muestra `00:00`, «Votación cerrada» y la fecha/hora de cierre.
+- En el feed, el tiempo de publicación y «Quedan 3 min», «Queda 1 min», «Cerró ahora» o «Cerró hace 2 min» se recalculan cada 60 segundos sin consultar Firestore.
+- No se registran votos ni resultados. Abrir la app sin pulsar un aviso tampoco restaura automáticamente el capricho activo anterior. Este apartado solo describe el comportamiento del cliente iOS.
+
+### Verificación
+
+La app compiló con SDK 27.2 para iOS Simulator arm64 el 4 de noviembre de 2026. Se hicieron comprobaciones temporales por etapas: 13 para recuperación/historial, incluida una lectura de preferencias desde otro proceso; y 14 para rutas, lectura por ID, autor, foto, estados cerrados/borrados, cuenta, acceso, red y cancelación. Los repositorios eran ficticios, sin Firebase real ni nuevas suites del repo. El README iOS conserva el registro de las 10 comprobaciones iniciales de escucha.
+
+Siguen pendientes en dispositivo la consulta entre cuentas, el banner nativo, su pulsación y el arranque desde una notificación con la app cerrada. La conservación de una petición antes de preparar la sesión se verificó en lógica, no mediante una pulsación real. Las suites XCTest históricas no se han vuelto a ejecutar.

@@ -65,7 +65,7 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
 
 ---
 
-## 3. Implementación actual en iOS — 3 de noviembre de 2026
+## 3. Implementación actual en iOS — 4 de noviembre de 2026
 
 Los apartados 1 y 2 recogen la arquitectura compartida y los patrones de Android. iOS mantiene las mismas capas y el formato compartido de datos, con los siguientes componentes propios.
 
@@ -83,7 +83,7 @@ Los apartados 1 y 2 recogen la arquitectura compartida y los patrones de Android
 3. `FirestoreCapriceRepository` guarda los seis campos de texto/fecha y añade `imageUrl` si hay foto; devuelve el ID automático del documento.
 4. El caso de uso devuelve un `Caprice` completo con ese ID, el mismo `timestamp` y su imagen.
 5. El ViewModel asigna `createdCaprice`, limpia el formulario y la vista abre `ActivePollView` mediante `navigationDestination(item:)`.
-6. La pantalla muestra pregunta, foto opcional, dos opciones y una cuenta atrás actualizada cada segundo desde la fecha de cierre. No reinicia el plazo al crear la vista. En cero muestra «Votación cerrada» y `00:00`.
+6. La pantalla muestra pregunta, foto opcional, dos opciones y una cuenta atrás actualizada cada segundo desde la fecha de cierre. No reinicia el plazo al crear la vista. En cero muestra «Votación cerrada», `00:00` y la fecha/hora de cierre.
 7. Después del guardado, el ViewModel coordina los [avisos locales](notifications.md) con un manejo de errores separado.
 
 ### Fotos desde cámara o galería
@@ -101,20 +101,28 @@ Los apartados 1 y 2 recogen la arquitectura compartida y los patrones de Android
 - `GetFriendsCapricesUseCase` reutiliza el cargador de amistades para obtener amigos aceptados y no bloqueados. Consulta hasta 20 caprichos por amigo, combina las listas y conserva los 20 más recientes en total.
 - `CapriceFeedItem` une cada capricho con el perfil del autor. `CapriceFeedViewModel` gestiona carga, error, cancelación y resultados correspondientes a la sesión actual.
 - `LoggedInView` contiene Inicio y Crear. Inicio muestra el `@username`, tipo, pregunta y opciones, con estado vacío, reintento y actualización manual. Los caprichos se cargan al entrar mediante `.task`; no hay escucha en tiempo real del feed.
-- Las tarjetas del feed son enlaces al detalle y muestran «Activa» o «Cerrada» comparando la fecha con `expirationTimestamp`. `ActivePollView` recibe el capricho y el nombre del autor; muestra el `@username` y conserva la fecha original para la cuenta atrás o el estado cerrado.
+- Las tarjetas del feed son enlaces al detalle y muestran los minutos restantes («Quedan 3 min», «Queda 1 min») o cuánto hace que cerró («Cerró ahora», «Cerró hace 2 min»). `ActivePollView` recibe el capricho y el nombre del autor; muestra el `@username` y conserva la fecha original para la cuenta atrás o el cierre.
 - Si hay `imageURL`, cada tarjeta añade `CapriceImageView` debajo de la pregunta y antes de las opciones, dentro de su enlace al poll. Usa el campo de los documentos ya consultados, sin añadir otra consulta a Firestore. Sin foto mantiene la tarjeta de texto.
 - La antigüedad y el estado de la tarjeta se recalculan cada 60 segundos. La antigüedad se expresa como «Ahora», minutos, horas o días. Esta actualización visual no consulta Firestore; la cuenta atrás del detalle sigue actualizándose cada segundo.
+
+### Avisos y apertura por ID
+
+- Una escucha independiente detecta publicaciones nuevas de amigos con la app abierta. Al volver consulta solo el último capricho de cada amigo y evita repetirlo mediante un historial local por cuenta; la recuperación admite el último cerrado. El feed conserva sus consultas puntuales.
+- Pulsar un aviso propio o de un amigo abre el documento exacto mediante `CapriceDetailsRepository` y `GetNotificationCapriceUseCase`. `NotificationCapriceView` reutiliza `ActivePollView` con carga, error y reintento; no depende de los 20 elementos del feed. El router conserva la petición hasta preparar la sesión y se comprueba la cuenta receptora y el acceso propio/de amigos.
+- El flujo completo, las diferencias entre avisos propios/amigos y los límites con la app cerrada están en [notificaciones](notifications.md). No hay campos ni colecciones nuevos; las consultas están en el [contrato](../firebase-data-contract.md).
 
 ### Límites actuales
 
 - Las opciones son texto: todavía no se guardan votos ni se calculan resultados.
 - El cierre mostrado se deriva del tiempo; no escribe un estado nuevo en Firestore.
 - No hay pantalla de perfil ni historial propio. Tampoco se restaura automáticamente el capricho activo al iniciar de nuevo la app.
-- El usuario confirmó el flujo de publicación a pantalla activa. La app compiló para iOS Simulator arm64 con SDK 27.2; las pruebas de estos avances no se han ejecutado.
+- El usuario confirmó el flujo de publicación a pantalla activa. La app compiló para iOS Simulator arm64 con SDK 27.2; las suites XCTest históricas no se han vuelto a ejecutar por estos avances.
 
 La navegación del feed compiló el 3 de noviembre de 2026 para iOS Simulator arm64 con SDK 27.2. Se añadió una preview de un capricho cerrado de un amigo; la interacción al pulsar tarjetas y volver al feed todavía requiere comprobación manual.
 
 También compilaron las fotos, la cámara y las fotos del feed. Las comprobaciones temporales verificaron Base64 con un WebP Android, guardado con/sin foto en memoria, corrección del bucle de carga y orientación vertical/callbacks de cámara con una imagen ficticia. No se añadieron suites al repo ni se escribieron datos reales en Firebase. Siguen pendientes los permisos y la captura física, el recorrido real de publicación/lectura entre plataformas y las tarjetas con/sin foto y su navegación en la app.
+
+El 4 de noviembre compilaron los avisos, la recuperación del último pendiente y la apertura por ID. Las comprobaciones temporales con repositorios ficticios verificaron recuperación e historial (13 casos) y rutas/carga/acceso/cancelación (14 casos). No usaron Firebase real ni añadieron suites al repo. El banner nativo, su pulsación y el arranque desde cerrado requieren comprobación en dispositivo; el registro detallado está en la [guía iOS](../../agent-guides/ios.md).
 
 ---
 
