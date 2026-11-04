@@ -4,31 +4,36 @@ Este documento describe la autenticación, la reserva atómica del `@username`, 
 
 ---
 
-## 1. Esquema del Flujo
+## 1. Esquema del Flujo (con función de cada clase)
 
 ```text
-[ AuthScreen / Google Sign-In ]
+[ 🔐 AuthScreen.kt — Pantalla de inicio de sesión, registro y Google Sign-In ]
        │
-       ▼ (Validación email/pass/edad)
-[ RegisterUseCase / SignInUseCase ]
+       ▼ (Envía credenciales y valida formato/edad)
+[ ⚙️ AuthViewModel.kt — Gestiona el estado de autenticación (AuthState) ]
        │
-       ▼ (db.runTransaction)
-[ Reserva atómica: usernames/{username} ──> users/{uid} ]
+       ▼
+[ 🧠 RegisterUseCase.kt / SignInUseCase.kt — Casos de uso de acceso y alta ]
        │
-       ▼ (Login exitoso)
-[ MainActivity / CapriceApp ]
+       ▼ (db.runTransaction en FirestoreUserProfileRepository.kt)
+[ ☁️ Firestore — Reserva atómica: usernames/{username} ──> users/{uid} ]
        │
-       ├──> [ ProfileScreen ] (Perfil propio o perfil de amigo)
+       ▼ (Sesión iniciada)
+[ 🧭 MainActivity.kt (CapriceApp) — Barra inferior: Inicio | Crear | Perfil ]
+       │
+       ├──> [ 🏠 HomeScreen.kt — Feed con las 20 dudas más recientes de tus amigos ]
+       │
+       ├──> [ 👤 ProfileScreen.kt + ProfileViewModel.kt — Perfil propio o de amigo ]
        │         ├── Métricas reales (dudas, resueltas, hice caso %)
-       │         ├── Cuadrícula de Recuerdos (Memory grid 3 columnas)
-       │         ├── Pestaña Estadísticas (DecisionDonutChart en Canvas + Categorías)
+       │         ├── Cuadrícula de Recuerdos (3 columnas con foto WebP y veredicto)
+       │         ├── Pestaña Estadísticas (DecisionDonutChart + Categorías)
        │         └── ModalBottomSheet Ajustes (Privacidad, Desbloqueo, Cerrar sesión)
        │
-       └──> [ AddFriendScreen (Tu gente) ]
-                 ├── Buscador en tiempo real por @username
-                 ├── Solicitudes entrantes (ID canónico: minUid_maxUid)
-                 ├── Menú amigo (Ver perfil, Eliminar amistad, Bloquear)
-                 └── Invitar amigo (Share Sheet con @username)
+       └──> [ 🤝 AddFriendScreen.kt + FriendshipViewModel.kt — Pantalla "Tu gente" ]
+                 ├── SearchUserByUsernameUseCase.kt (Buscador por @username)
+                 ├── GetIncomingFriendRequestsUseCase.kt (Solicitudes entrantes: minUid_maxUid)
+                 ├── RemoveFriendUseCase.kt / BlockUserUseCase.kt (Menú de amigo)
+                 └── Invitar amigo (Share Sheet nativo con @username)
 ```
 
 ---
