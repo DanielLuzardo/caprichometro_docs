@@ -30,6 +30,11 @@ caprices/{documentID}
   answer2: string
   timestamp: entero en milisegundos desde Unix epoch
   imageUrl: string (opcional, URL HTTPS o data URI "data:image/webp;base64,...")
+
+caprices/{documentID}/votes/{voterId}
+  option: 1 | 2 (entero: 1 para answer1, 2 para answer2)
+  voterId: string (UID del votante)
+  timestamp: entero en milisegundos desde Unix epoch
 ```
 
 `Timestamp` es el tipo nativo de Firestore. El campo `caprices.timestamp` es numérico: Android usa `Long` e iOS usa `Int64`.
@@ -59,6 +64,14 @@ caprices/{documentID}
 - El cierre se calcula como `timestamp + 300_000`. `expirationTimestamp` es una propiedad calculada de iOS, sin escritura adicional en Firestore. El contador y el aviso local usan esa fecha; todavía no hay votos persistidos ni un campo de estado de votación cerrado.
 - El adaptador Base64 documentado para Android guarda la propia imagen en `imageUrl`; el adaptador alternativo de Storage devuelve una URL. No se debe interpretar siempre como una dirección HTTP. iOS ya guarda la foto como `data:image/webp;base64,...` en `imageUrl` y lo lee en `Caprice.imageURL`; muestra Base64 o HTTPS en el feed y el poll. Si no hay foto, omite el campo al guardar; si falta al leer, usa una cadena vacía. Los documentos antiguos sin imagen siguen siendo válidos.
 
+## Votaciones en Tiempo Real (feature/voting)
+
+- Los votos se guardan en la subcolección `caprices/{documentID}/votes/{voterId}`.
+- El ID del documento de voto es obligatoriamente el `voterId` (UID de Firebase Auth). Esto hace que cada amigo solo pueda tener 1 voto activo por capricho de forma idempotente.
+- El campo `option` toma el valor numérico `1` para `answer1` y `2` para `answer2`.
+- Solo los amigos aceptados y no bloqueados pueden emitir votos y mientras la encuesta esté activa (`timestamp_actual < timestamp + 300_000`).
+- El autor del capricho no puede emitir votos sobre su propia duda (`voterId != caprice.userId`).
+
 ## Bloqueos
 
 - El primer UID identifica a quien bloquea y el segundo a la persona bloqueada. No se añade un estado nuevo a `friendships`.
@@ -72,4 +85,4 @@ caprices/{documentID}
 - El estado de rechazo es `declined` en ambos clientes. Los documentos provisionales `rejected` se admiten para reenviar; no se han migrado esos documentos.
 - Ambos clientes normalizan y validan usernames de 3 a 20 caracteres (`^[a-z0-9_]{3,20}$`).
 - Ambos clientes omiten relaciones mal formadas y perfiles ausentes, y propagan errores de consulta, red y permisos al cargar amistades. La validación no es idéntica: iOS exige `Timestamp` para las fechas de perfiles y amistades; Android acepta algunas fechas numéricas, usa la fecha actual si falta o falla la del perfil y puede reutilizar `createdAt` si falta `updatedAt` en una amistad. Android omite usernames de perfil vacíos; iOS comprueba el tipo `String`. Estas diferencias no son una migración del contrato.
-- Las escrituras actuales no incluyen los antiguos campos de nombre y precio de caprichos. El campo `imageUrl` admite una URL HTTPS o la imagen WebP codificada como `data:image/webp;base64,...`, según el adaptador de almacenamiento; los campos para votos individuales detallados y expiración dinámica todavía no tienen un formato compartido definido.
+- Las escrituras actuales no incluyen los antiguos campos de nombre y precio de caprichos. El campo `imageUrl` admite una URL HTTPS o la imagen WebP codificada como `data:image/webp;base64,...`, según el adaptador de almacenamiento.
