@@ -20,7 +20,7 @@ Estado real verificado directamente contra el código de ambos repositorios (`Ca
 | **Aviso cuando un amigo sube un capricho (En vivo con app abierta)** | ✅ `ObserveFriendCapricesUseCase` + `FirestoreCapriceObservationRepository` | ✅ `ObserveFriendCapricesUseCase` | 🟢 Paridad total |
 | **Recuperación al abrir la app del último capricho pendiente por amigo + Historial local** | ✅ `NotifyFriendCapriceUseCase` + `SharedPreferences` | ✅ `NotifyFriendCapriceUseCase` + `UserDefaults` | 🟢 Paridad total |
 | **Abrir el capricho exacto por `capriceId` al pulsar cualquier notificación** | ✅ `GetNotificationCapriceUseCase` + `FirestoreCapriceDetailsRepository` | ✅ `CapriceNotificationRouter` + `GetNotificationCapriceUseCase` | 🟢 Paridad total |
-| **Etiquetas de minutos restantes / hora de cierre en Feed y Detalle** | 🔴 Solo antigüedad y `Activa/Cerrada` | ✅ `Quedan X min` / `Cerró hace X min` + hora cierre | 🟡 **Falta en Android** |
+| **Etiquetas de minutos restantes / hora de cierre en Feed y Detalle** | ✅ `Quedan X min` / `Cerró hace X min` + hora cierre | ✅ `Quedan X min` / `Cerró hace X min` + hora cierre | 🟢 Paridad total |
 | **Pestaña y Pantalla de Perfil + Cuadrícula de Recuerdos (3 columnas)** | ✅ `ProfileScreen` + `ProfileViewModel` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 | **Pestaña de Estadísticas (`DecisionDonutChart` + 4 Categorías)** | ✅ Dibujado en Canvas | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 | **Ver Perfil de un Amigo desde la lista (Modo visitante)** | ✅ Soportado en `ProfileScreen` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
@@ -74,11 +74,12 @@ Tu compañero ya avanzó en `feature/caprices` (`8cf06bd`) todo el sistema de c�
 - En `PollNotificationHelper`: todos los `PendingIntent` (creación propia, cierre propio y capricho de amigo) incluyen `EXTRA_CAPRICE_ID`, `EXTRA_RECIPIENT_USER_ID`, `requestCode` único y `data = Uri.parse("caprichometro://caprice/$capriceId")`.
 - En `MainActivity`: tanto en arranque en frío (`onCreate`) como con la app abierta (`onNewIntent`), intercepta `EXTRA_CAPRICE_ID` y abre directamente la duda en `ActivePollScreen` (o `ResultScreen` si es propia y ya venció).
 
-### Tarea 5: ⏱️ Etiquetas de tiempo restante y hora de cierre en Feed y Detalle
-- En `HomeScreen.kt`: mostrar junto a la antigüedad (`Ahora`, `5m`, `2h`) el estado temporal explícito:
-  - Si está activa: `Quedan X min` (redondeando hacia arriba los minutos restantes).
-  - Si ya cerró: `Cerró ahora` o `Cerró hace X min` / `Xh` / `Xd`.
-- En `ActivePollScreen.kt`: mostrar la hora local de cierre (`Cierra a las HH:mm` / `Cerró a las HH:mm`).
+### Tarea 5: ⏱️ Etiquetas de tiempo restante y hora de cierre en Feed y Detalle ✅ (Completada)
+- En `HomeScreen.kt`: implementado `formatPollStatus(timestamp, nowMillis)` para mostrar en la insignia superior de cada tarjeta:
+  - Si está activa: `Quedan X min` (o `Queda 1 min` redondeando hacia arriba los minutos restantes).
+  - Si ya cerró: `Cerró ahora`, `Cerró hace X min`, `Cerró hace Xh` o `Cerró hace Xd`.
+- En `ActivePollScreen.kt`: muestra bajo la cuenta atrás la hora local de cierre calculada con `SimpleDateFormat("HH:mm")` (`Cierra a las HH:mm` / `Cerró a las HH:mm`).
+- Creada suite de pruebas unitarias `FeedTimeFormattingTest.kt` verificando todos los rangos temporales.
 
 ---
 
