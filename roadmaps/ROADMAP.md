@@ -25,11 +25,11 @@ Estado real verificado directamente contra el código de ambos repositorios (`Ca
 | **Pestaña y Pantalla de Perfil + Cuadrícula de Recuerdos (3 columnas)** | ✅ `ProfileScreen` + `ProfileViewModel` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 | **Pestaña de Estadísticas (`DecisionDonutChart` + 4 Categorías)** | ✅ Dibujado en Canvas | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 | **Ver Perfil de un Amigo desde la lista (Modo visitante)** | ✅ Soportado en `ProfileScreen` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
-| **Pantalla de Veredicto / Resultados (`ResultScreen`)** | ✅ Interactiva | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
+| **Pantalla de Veredicto / Resultados (`ResultScreen`)** | ✅ Interactiva y con veredicto real | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 | **Ajustes de Cuenta: Desbloqueo de usuarios y Borrado permanente de cuenta** | ✅ `UnblockUserUseCase` + `DeleteAccountUseCase` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 | **Patrones de Dominio (`Chain of Responsibility` + `Builder` + `State` + `Strategy`)** | ✅ `CapriceValidators` + `Builder` + `PollState` + `VerdictStrategy` | ⚠️ Validación en ViewModel | 🔵 **Falta en iOS** |
-| **Votaciones Reales Persistidas en Firestore** | 🟡 Esqueleto y Arquitectura listos (`feature/voting`) | ⏳ Pendiente | 🟡 **En curso** |
+| **Votaciones Reales Persistidas en Firestore** | ✅ Completado (`feature/voting`) | ⏳ Pendiente | 🔵 **Falta en iOS** |
 
 ---
 
@@ -40,21 +40,25 @@ Estado real verificado directamente contra el código de ambos repositorios (`Ca
 [ Fase 2: Amistades y Bloqueos (feature/friendships) ] ──────────► ✅ Completada (en iOS falta Share Sheet y desbloqueo)
 [ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► 🟢 100% Completada en Android e iOS (Paridad Total)
 [ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► 🚀 Android al 100% / Pendiente en iOS
-[ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► 🟡 Esqueleto y Arquitectura listos en Android / Pendiente en iOS
+[ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► 🚀 Android al 100% / Pendiente en iOS
 ```
 
 ---
 
-## 🤖 3. Estado en Android (Adrián) — Fase 5: Votaciones en Tiempo Real (`feature/voting`)
+## 🤖 3. Estado en Android (Adrián) — ¡Todas las Fases al 100%!
 
-- **Fases 1, 2, 3 y 4:** 100% completadas y testeadas en `develop`.
+Actualmente **Android tiene completadas las 5 Fases del proyecto**:
+- **Fase 1 (`feature/authentication`):** Autenticación con Google y Firebase Auth, validación de `@username` único.
+- **Fase 2 (`feature/friendships`):** Sistema de amigos en tiempo real, búsqueda, solicitudes y bloqueos.
+- **Fase 3 (`feature/caprices`):** Creación de dudas con cámara nativa (`FileProvider`), compresión WebP, almacenamiento Base64 a 0€, avisos locales con `AlarmManager`, notificaciones remotas de caprichos de amigos y deep-linking por `capriceId`.
+- **Fase 4 (`feature/profile`):** Perfil de usuario, cuadrícula de recuerdos, estadísticas de veredicto con donut en Canvas, modo visitante y borrado permanente de cuenta.
 - **Fase 5 (`feature/voting`):**
-  - ✅ **Contrato Firestore definido:** Subcolección `caprices/{capriceId}/votes/{voterId}` documentada en `firebase-data-contract.md`.
-  - ✅ **Documento de Arquitectura:** Creado `shared-docs/architecture/modules/voting.md`.
-  - ✅ **Patrón Estado (`State Pattern`):** Modelado en el dominio para el ciclo de vida del capricho (`ActivePollState`, `VotedPollState`, `AuthorPollState`, `ExpiredPollState`).
-  - ✅ **Patrón Estrategia (`Strategy Pattern`):** Modelado en el dominio para el cálculo del veredicto (`MajorityVerdictStrategy`, `TieVerdictStrategy`, `NoQuorumVerdictStrategy`).
-  - ✅ **Esqueleto de Dominio y Casos de Uso:** Implementados `Vote.kt`, `PollState.kt`, `VerdictStrategy.kt`, `VoteRepository.kt`, `CastVoteUseCase.kt`, `ObserveVotesUseCase.kt` y `CalculateVerdictUseCase.kt`.
-  - ⏳ **Próximo paso de implementación:** Conectar `FirestoreVoteRepository` (`addSnapshotListener`) y enlazar la reactividad en `ActivePollScreen.kt`.
+  - Subcolección Firestore `caprices/{capriceId}/votes/{voterId}` con protección contra voto duplicado.
+  - Patrón Estado (`PollState`: `Active`, `Voted`, `Author`, `Expired`) en el ciclo de vida del capricho.
+  - Patrón Estrategia (`VerdictStrategy`: `Majority`, `Tie`, `NoQuorum`) para el cálculo del veredicto final.
+  - Interacción táctil en `ActivePollScreen.kt` con barras animadas de porcentaje en tiempo real y recuento de votos reales.
+  - Pantalla de veredicto final `ResultScreen.kt` vinculada al resultado real de la votación.
+  - **73 tests unitarios superados con éxito** (`gradlew testDebugUnitTest`).
 
 ---
 
@@ -82,7 +86,7 @@ Revisando el árbol de código de `caprichometro_ios` (`Caprichometro/Domain`, `
   - Tarjeta *"Mis categorías"* con el desglose en 4 tipos (*Compras*, *Planes*, *Ropa* y *Otros*).
 
 ### Tarea 4: 🏁 Pantalla de Veredicto / Resultados (`ResultView`)
-- Implementar la vista de veredicto final que muestra la pregunta, la foto del capricho, las barras porcentuales de cada opción y el botón para volver al inicio.
+- Implementar la vista de veredicto final que muestra la pregunta, la foto del capricho, las barras porcentuales de cada opción calculadas mediante la estrategia de veredicto y el botón para volver al inicio.
 
 ### Tarea 5: ⚙️ Hoja de Ajustes, Desbloqueo de Usuarios y Borrado de Cuenta
 - Implementar la hoja modal de **Ajustes (`⚙`)** en el perfil propio con:
@@ -93,16 +97,12 @@ Revisando el árbol de código de `caprichometro_ios` (`Caprichometro/Domain`, `
 ### Tarea 6: 🤝 Compartir Invitación con `@username` (`Share Sheet`)
 - En la pantalla de amigos, añadir el botón **«Invitar a un amigo»** que abra la hoja nativa de compartir de iOS (`ShareLink` / `UIActivityViewController`) con el `@username` del usuario actual.
 
-### Tarea 7: 🏛️ Patrones de Diseño en Dominio (`Chain of Responsibility` + `Builder` + `State`)
+### Tarea 7: 🏛️ Patrones de Diseño en Dominio (`Chain of Responsibility` + `Builder` + `State` + `Strategy`)
 - Desacoplar las validaciones de creación de capricho en una cadena `Validator` en la capa `Domain` y añadir el patrón `Caprice.Builder`.
-- Adoptar la arquitectura del Patrón Estado (`PollState`) documentada en `shared-docs/architecture/modules/voting.md`.
+- Adoptar la arquitectura del Patrón Estado (`PollState`) y Patrón Estrategia (`VerdictStrategy`) documentada en `shared-docs/architecture/modules/voting.md`.
 
----
-
-## 🗳️ 5. Estado de la Fase de Votaciones (`feature/voting`)
-
-> [!NOTE]
-> **Aviso de coordinación para Daniel (iOS):** Android ya ha iniciado la rama `feature/voting` y ha definido el contrato y la arquitectura base. Por favor, **revisa `shared-docs/architecture/modules/voting.md` y `firebase-data-contract.md`** antes de implementar en iOS para mantener exactamente la misma estructura:
-> 1. Subcolección Firestore: `caprices/{capriceId}/votes/{voterId}` con campos `option: 1 | 2`, `voterId` y `timestamp`.
-> 2. Idempotencia: El `voterId` es la clave del documento para impedir doble voto.
-> 3. Patrón Estado (`PollState`): UI desacoplada según si la encuesta está activa, votada, si el usuario es el autor o si ya expiró.
+### Tarea 8: 🗳️ Votaciones en Tiempo Real en Firestore (`feature/voting`)
+- Crear `FirestoreVoteRepository.swift` implementando `VoteRepository`:
+  - Escribir votos en la subcolección `caprices/{capriceId}/votes/{voterId}` con `option: 1 | 2`, `voterId` y `timestamp`.
+  - Escuchar cambios en tiempo real con `addSnapshotListener` sobre la subcolección `votes`.
+- Conectar la pantalla activa (`ActivePollView.swift`) para permitir votar pulsando en la opción A o B, mostrar las barras de porcentaje animadas en tiempo real una vez votado y bloquear votos cuando expire la cuenta atrás de 5 minutos.
