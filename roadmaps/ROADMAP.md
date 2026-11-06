@@ -16,7 +16,7 @@ Estado real verificado directamente contra el código de ambos repositorios (`Ca
 | **Renderizado sin parpadeo (Anti-flicker)** | ✅ `ImageModelHelper` (`LruCache`) | ✅ `CapriceImageView` estable | 🟢 Paridad total |
 | **Feed Social de Inicio (20 dudas recientes de amigos)** | ✅ `HomeScreen` | ✅ `CapriceFeedView` | 🟢 Paridad total |
 | **Avisos locales de duda propia (Inicio + Cierre a 5 min con app cerrada)** | ✅ `AlarmManager` + `BroadcastReceiver` | ✅ `UNTimeIntervalNotificationTrigger` | 🟢 Paridad total |
-| **Cámara Nativa (Disparo directo al crear duda)** | 🔴 Solo galería (`PickVisualMedia`) | ✅ `CapriceCameraPicker` + Galería | 🟡 **Falta en Android** |
+| **Cámara Nativa (Disparo directo al crear duda)** | ✅ `TakePicture` + `FileProvider` + Galería | ✅ `CapriceCameraPicker` + Galería | 🟢 Paridad total |
 | **Aviso cuando un amigo sube un capricho (En vivo con app abierta)** | ✅ `ObserveFriendCapricesUseCase` + `FirestoreCapriceObservationRepository` | ✅ `ObserveFriendCapricesUseCase` | 🟢 Paridad total |
 | **Recuperación al abrir la app del último capricho pendiente por amigo + Historial local** | ✅ `NotifyFriendCapriceUseCase` + `SharedPreferences` | ✅ `NotifyFriendCapriceUseCase` + `UserDefaults` | 🟢 Paridad total |
 | **Abrir el capricho exacto por `capriceId` al pulsar cualquier notificación** | ✅ `GetNotificationCapriceUseCase` + `FirestoreCapriceDetailsRepository` | ✅ `CapriceNotificationRouter` + `GetNotificationCapriceUseCase` | 🟢 Paridad total |
@@ -37,7 +37,7 @@ Estado real verificado directamente contra el código de ambos repositorios (`Ca
 ```text
 [ Fase 1: Autenticación y Cuentas (feature/authentication) ] ────► ✅ 100% Completada en Android e iOS
 [ Fase 2: Amistades y Bloqueos (feature/friendships) ] ──────────► ✅ Completada (en iOS falta Share Sheet y desbloqueo)
-[ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► 🟡 iOS al 100% / En Android faltan Cámara y Avisos de amigos
+[ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► 🟢 100% Completada en Android e iOS (Paridad Total)
 [ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► 🚀 Android al 100% / Pendiente completa en iOS
 [ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► ⏳ Siguiente fase conjunta (ambos equipos)
 ```
@@ -48,12 +48,13 @@ Estado real verificado directamente contra el código de ambos repositorios (`Ca
 
 Tu compañero ya avanzó en `feature/caprices` (`8cf06bd`) todo el sistema de cámara y notificaciones de caprichos de amigos sin necesidad de servidor push de pago (FCM). Para que Android quede al 100% en este bloque te faltan estas **5 tareas concretas**:
 
-### Tarea 1: 📷 Captura directa con Cámara Nativa (`TakePicture`)
-- Declarar `FileProvider` en `app/src/main/AndroidManifest.xml` y crear `app/src/main/res/xml/file_paths.xml`.
-- En `CapriceScreen.kt`, al pulsar *"Añadir foto"* / *"Cambiar foto"*, abrir un selector con dos opciones:
-  1. **«Hacer foto con la cámara»** (`ActivityResultContracts.TakePicture()`).
+### Tarea 1: 📷 Captura directa con Cámara Nativa (`TakePicture`) ✅ (Completada)
+- Declarado `FileProvider` en `app/src/main/AndroidManifest.xml` con `app/src/main/res/xml/file_paths.xml` para almacenar imágenes temporales de cámara en la caché de la app.
+- En `CapriceScreen.kt`: implementado `ModalBottomSheet` que permite elegir entre:
+  1. **«Hacer foto con la cámara»** (`ActivityResultContracts.TakePicture()` con solicitud dinámica de permiso `CAMERA`).
   2. **«Elegir de la galería»** (`ActivityResultContracts.PickVisualMedia()`).
-- Pasar la foto capturada por `ImageCompressor` (máx. 800 px, WebP 75%, Base64) y conservar la foto previa si el usuario cancela la cámara.
+  3. **«Quitar foto»** (si ya había una foto elegida).
+- Al cancelar se conserva la foto previa. Ambas fuentes comprimen en memoria a WebP (máx. 800 px, 75%) y se guardan como Base64.
 
 ### Tarea 2: 🔔 Aviso local en directo: *"¡Tu amigo @usuario ha subido un capricho!"* ✅ (Completada)
 - Creado el puerto `CapriceObservationRepository` (`observeFriendCaprices(friendUserId, sinceTimestamp): Flow<Caprice>`) y su adaptador `FirestoreCapriceObservationRepository` en Firestore (`callbackFlow` filtrando `userId == friendUserId` y `timestamp > sinceTimestamp`).
