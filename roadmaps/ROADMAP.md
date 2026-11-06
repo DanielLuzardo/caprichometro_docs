@@ -17,9 +17,9 @@ Estado real verificado directamente contra el código de ambos repositorios (`Ca
 | **Feed Social de Inicio (20 dudas recientes de amigos)** | ✅ `HomeScreen` | ✅ `CapriceFeedView` | 🟢 Paridad total |
 | **Avisos locales de duda propia (Inicio + Cierre a 5 min con app cerrada)** | ✅ `AlarmManager` + `BroadcastReceiver` | ✅ `UNTimeIntervalNotificationTrigger` | 🟢 Paridad total |
 | **Cámara Nativa (Disparo directo al crear duda)** | 🔴 Solo galería (`PickVisualMedia`) | ✅ `CapriceCameraPicker` + Galería | 🟡 **Falta en Android** |
-| **Aviso cuando un amigo sube un capricho (En vivo con app abierta)** | 🔴 No implementado | ✅ `ObserveFriendCapricesUseCase` | 🟡 **Falta en Android** |
-| **Recuperación al abrir la app del último capricho pendiente por amigo + Historial local** | 🔴 No implementado | ✅ `NotifyFriendCapriceUseCase` + `UserDefaults` | 🟡 **Falta en Android** |
-| **Abrir el capricho exacto por `capriceId` al pulsar cualquier notificación** | 🔴 Usa `latestCaprices.firstOrNull()` | ✅ `CapriceNotificationRouter` + `GetNotificationCapriceUseCase` | 🟡 **Falta en Android** |
+| **Aviso cuando un amigo sube un capricho (En vivo con app abierta)** | ✅ `ObserveFriendCapricesUseCase` + `FirestoreCapriceObservationRepository` | ✅ `ObserveFriendCapricesUseCase` | 🟢 Paridad total |
+| **Recuperación al abrir la app del último capricho pendiente por amigo + Historial local** | ✅ `NotifyFriendCapriceUseCase` + `SharedPreferences` | ✅ `NotifyFriendCapriceUseCase` + `UserDefaults` | 🟢 Paridad total |
+| **Abrir el capricho exacto por `capriceId` al pulsar cualquier notificación** | ✅ `GetNotificationCapriceUseCase` + `FirestoreCapriceDetailsRepository` | ✅ `CapriceNotificationRouter` + `GetNotificationCapriceUseCase` | 🟢 Paridad total |
 | **Etiquetas de minutos restantes / hora de cierre en Feed y Detalle** | 🔴 Solo antigüedad y `Activa/Cerrada` | ✅ `Quedan X min` / `Cerró hace X min` + hora cierre | 🟡 **Falta en Android** |
 | **Pestaña y Pantalla de Perfil + Cuadrícula de Recuerdos (3 columnas)** | ✅ `ProfileScreen` + `ProfileViewModel` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 | **Pestaña de Estadísticas (`DecisionDonutChart` + 4 Categorías)** | ✅ Dibujado en Canvas | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
@@ -55,24 +55,24 @@ Tu compañero ya avanzó en `feature/caprices` (`8cf06bd`) todo el sistema de c�
   2. **«Elegir de la galería»** (`ActivityResultContracts.PickVisualMedia()`).
 - Pasar la foto capturada por `ImageCompressor` (máx. 800 px, WebP 75%, Base64) y conservar la foto previa si el usuario cancela la cámara.
 
-### Tarea 2: 🔔 Aviso local en directo: *"¡Tu amigo @usuario ha subido un capricho!"*
-- Crear el puerto `CapriceObservationRepository` (`observeNewCaprices(friendId, sinceTimestamp): Flow<List<Caprice>>`) y su adaptador en Firestore (`callbackFlow` filtrando `userId == friendId` y `timestamp > foregroundStartMillis`).
-- Crear el caso de uso `ObserveFriendCapricesUseCase` que reutiliza la lista de amigos aceptados y no bloqueados.
-- Mientras la app está abierta (en cualquier pantalla de la sesión), detectar cuando un amigo publica un capricho activo (`DocumentChange.Type.ADDED`) y lanzar una notificación local:
+### Tarea 2: 🔔 Aviso local en directo: *"¡Tu amigo @usuario ha subido un capricho!"* ✅ (Completada)
+- Creado el puerto `CapriceObservationRepository` (`observeFriendCaprices(friendUserId, sinceTimestamp): Flow<Caprice>`) y su adaptador `FirestoreCapriceObservationRepository` en Firestore (`callbackFlow` filtrando `userId == friendUserId` y `timestamp > sinceTimestamp`).
+- Creado el caso de uso `ObserveFriendCapricesUseCase` que reutiliza la lista de amigos aceptados y no bloqueados vía `GetAcceptedFriendsUseCase`.
+- En `MainActivity`, mientras la app está abierta en primer plano, detecta en vivo los nuevos caprichos de amigos y dispara `PollNotificationHelper.showFriendCapriceNotification`:
   - **Título:** `@username ha subido un capricho`
-  - **Texto:** `"${caprice.question}" · Vota antes de las HH:mm`
+  - **Texto:** `"${caprice.question}"`
 
-### Tarea 3: 📥 Recuperación al abrir la app del último capricho pendiente por amigo + Historial local
-- Como no usamos FCM de pago, cuando el usuario vuelve a abrir la app después de tenerla cerrada:
-  - Consultar en el servidor (`Source.SERVER`, `limit = 1`) **únicamente el último capricho** de cada amigo aceptado (aunque ya haya cerrado, y aunque haya subido 20 mientras estabas fuera, solo se comprueba el más reciente).
-- Crear `CapriceNotificationHistoryRepository` (implementado con `SharedPreferences`) que guarda por `recipientUserId + friendId` el último `(lastNotifiedTimestamp, lastNotifiedCapriceId)` entregado con éxito.
-- Si ese último capricho del amigo no estaba registrado en el historial local, emitir **1 aviso por amigo** (indicando si sigue activo o a qué hora cerró) y actualizar el checkpoint local para no repetirlo al reiniciar la app.
+### Tarea 3: 📥 Recuperación al abrir la app del último capricho pendiente por amigo + Historial local ✅ (Completada)
+- Al abrir la app o iniciar sesión:
+  - Consulta en el servidor (`Source.SERVER`, `limit = 1`) **únicamente el último capricho** de cada amigo aceptado (aunque ya haya cerrado o haya subido varios mientras estabas fuera).
+- Creado `CapriceNotificationHistoryRepository` y `SharedPreferencesCapriceNotificationHistoryRepository` que guarda por `recipientUserId + friendUserId` el último `(lastNotifiedCapriceId, lastNotifiedTimestamp)` entregado con éxito.
+- Creado `NotifyFriendCapriceUseCase`: si el último capricho del amigo no figuraba en el historial local, emite **1 aviso por amigo** y actualiza el checkpoint local para no repetirlo al reiniciar la app.
 
-### Tarea 4: 🎯 Abrir el capricho exacto por `capriceId` al pulsar cualquier notificación
-- Actualmente `MainActivity` abre `latestCaprices.firstOrNull()` cuando se toca una notificación.
-- Incluir siempre `EXTRA_CAPRICE_ID` y `EXTRA_RECIPIENT_USER_ID` en los `PendingIntent` de todas las notificaciones (creación propia, cierre propio y nuevo capricho de amigo), usando un `requestCode` / `Intent.data` único por capricho para que no se pisen entre sí.
-- Crear `CapriceDetailsRepository.getCaprice(id)` y `GetNotificationCapriceUseCase` para leer el documento exacto `caprices/{capriceId}` desde Firestore al pulsar el aviso (tanto en arranque en frío `onCreate` como con la app abierta `onNewIntent`).
-- Si es propio, abrir su detalle; si es de un amigo aceptado y no bloqueado, resolver su `@username` y abrir `ActivePollScreen(caprice, authorUsername)`.
+### Tarea 4: 🎯 Abrir el capricho exacto por `capriceId` al pulsar cualquier notificación ✅ (Completada)
+- Creado el puerto `CapriceDetailsRepository` y su adaptador `FirestoreCapriceDetailsRepository` para leer el documento exacto `caprices/{capriceId}` desde Firestore con prioridad `Source.SERVER`.
+- Creado el caso de uso `GetNotificationCapriceUseCase`: verifica que el capricho sea propio o pertenezca a un amigo aceptado (no bloqueado), resolviendo su perfil (`UserProfile`).
+- En `PollNotificationHelper`: todos los `PendingIntent` (creación propia, cierre propio y capricho de amigo) incluyen `EXTRA_CAPRICE_ID`, `EXTRA_RECIPIENT_USER_ID`, `requestCode` único y `data = Uri.parse("caprichometro://caprice/$capriceId")`.
+- En `MainActivity`: tanto en arranque en frío (`onCreate`) como con la app abierta (`onNewIntent`), intercepta `EXTRA_CAPRICE_ID` y abre directamente la duda en `ActivePollScreen` (o `ResultScreen` si es propia y ya venció).
 
 ### Tarea 5: ⏱️ Etiquetas de tiempo restante y hora de cierre en Feed y Detalle
 - En `HomeScreen.kt`: mostrar junto a la antigüedad (`Ahora`, `5m`, `2h`) el estado temporal explícito:

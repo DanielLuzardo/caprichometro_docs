@@ -87,15 +87,24 @@ Este documento describe la arquitectura técnica del temporizador de 5 minutos, 
 
 ## 3. Guía Rápida de Clases de Notificaciones (¿Qué hace cada archivo?)
 
-### A. Clases en Android (`infrastructure/notification/` y presentación)
+### A. Clases en Android (Dominio, Aplicación e Infraestructura)
 
 | Clase (`.kt`) | Capa | ¿Qué hace en una frase? |
 | --- | --- | --- |
-| `PollNotificationHelper.kt` | Infrastructure | Crea el canal prioritario de Android y construye/lanza las notificaciones de *"¡Duda en marcha!"* y *"¡Votación cerrada!"*. |
-| `PollNotificationScheduler.kt` | Infrastructure | Programa y cancela la alarma exacta de 5 minutos en el `AlarmManager` del sistema (`setAndAllowWhileIdle`). |
-| `PollExpiredReceiver.kt` | Infrastructure | `BroadcastReceiver` que despierta en segundo plano cuando vence el minuto 5 y dispara la notificación de cierre. |
-| `ActivePollScreen.kt` | UI / Presentation | Lanza el aviso inicial al crear tu duda, programa la alarma de 5 min y solicita el permiso `POST_NOTIFICATIONS`. |
-| `MainActivity.kt` | UI / Presentation | Intercepta el toque en la notificación (`EXTRA_OPEN_POLL_RESULT` / `capriceId`) en `onCreate` y `onNewIntent`. |
+| `CapriceObservationRepository.kt` | Domain | Puerto para escuchar en tiempo real nuevos caprichos publicados por un amigo mientras la app está abierta. |
+| `CapriceNotificationHistoryRepository.kt` | Domain | Puerto para guardar y consultar en preferencias locales el último capricho notificado por amigo. |
+| `CapriceDetailsRepository.kt` | Domain | Puerto para descargar un capricho concreto por su `capriceId` al pulsar una notificación. |
+| `ObserveFriendCapricesUseCase.kt` | Application | Escucha en vivo las publicaciones de todos los amigos aceptados mientras la sesión está en primer plano. |
+| `NotifyFriendCapriceUseCase.kt` | Application | Recupera al arrancar el último capricho (`limit = 1`) de cada amigo y avisa una vez si no estaba en el historial. |
+| `GetNotificationCapriceUseCase.kt` | Application | Descarga el capricho por `capriceId`, valida permisos de amistad/bloqueo y resuelve su autor. |
+| `FirestoreCapriceObservationRepository.kt` | Infrastructure | Adaptador Firestore con `addSnapshotListener` y filtro por `timestamp > sinceTimestamp` (sin índice compuesto). |
+| `SharedPreferencesCapriceNotificationHistoryRepository.kt` | Infrastructure | Adaptador que guarda en `SharedPreferences` el último `capriceId` y fecha notificados por cuenta y amigo. |
+| `FirestoreCapriceDetailsRepository.kt` | Infrastructure | Adaptador que consulta el documento `caprices/{capriceId}` en el servidor Firestore (`Source.SERVER`). |
+| `PollNotificationHelper.kt` | Infrastructure | Despacha notificaciones de inicio, cierre de duda y nuevo capricho de amigo con PendingIntents por ID. |
+| `PollNotificationScheduler.kt` | Infrastructure | Programa la alarma exacta de 5 minutos en el `AlarmManager` del sistema (`setAndAllowWhileIdle`). |
+| `PollExpiredReceiver.kt` | Infrastructure | `BroadcastReceiver` que despierta en segundo plano a los 5 minutos y dispara la notificación de cierre. |
+| `ActivePollScreen.kt` | UI / Presentation | Inicia la cuenta atrás visual, programa la alarma propia de 5 min y muestra dudas de amigos (`Duda de @amigo`). |
+| `MainActivity.kt` | UI / Presentation | Escucha en vivo caprichos de amigos, lanza recuperación y gestiona la apertura exacta por `capriceId`. |
 
 ### B. Clases en iOS (e implementación equivalente para paridad Android)
 
