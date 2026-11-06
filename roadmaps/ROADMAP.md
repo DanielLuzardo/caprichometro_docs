@@ -57,10 +57,12 @@ Actualmente **Android no tiene tareas pendientes en las Fases 1, 2, 3 ni 4**. To
 
 Revisando el árbol de código de `caprichometro_ios` (`Caprichometro/Domain`, `Application`, `Infrastructure`), estos son los módulos y mejoras pendientes en iOS:
 
-### Tarea 1: ⚡ Optimización de consultas Firestore y Feed en paralelo (`FirebaseCapriceRepository.swift` y `GetFriendsCapricesUseCase.swift`)
-- **Problema detectado:**
-  1. En `FirebaseCapriceRepository.swift` (líneas 44-49), la consulta usa `.whereField("userId", isEqualTo: userID).order(by: "timestamp", descending: true)`. Al no contar con un índice compuesto en la consola de Firebase para `(userId, timestamp)`, la consulta puede arrojar error `failedPrecondition` o incurrir en retardos innecesarios. Se recomienda quitar el `.order(by:)` en Firestore y ordenar en memoria con Swift (aprovechando que ya se hace un sort local).
-  2. En `GetFriendsCapricesUseCase.swift` (líneas 36-52), la carga de caprichos itera con un bucle `for friend in friends` de forma **secuencial**. Con múltiples amigos, genera N peticiones en serie a la red. Debe paralelizarse utilizando `withThrowingTaskGroup` para ejecutar las peticiones simultáneamente y acelerar drásticamente la carga del Feed.
+### Tarea 1: ⚡ Optimización de consultas Firestore, concurrencia y caché de perfiles
+- **Mejoras clave a aplicar en iOS (ya optimizadas en Android):**
+  1. **Eliminar orden compuesto en Firestore (`FirebaseCapriceRepository.swift`):** La consulta usa `.whereField("userId", isEqualTo: userID).order(by: "timestamp", descending: true)`. Sin índice compuesto en Firebase Console para `(userId, timestamp)`, la consulta falla con `failedPrecondition` o añade latencia. Se debe consultar solo por `userId` y ordenar en memoria con Swift (como ya hace `GetFriendsCapricesUseCase`).
+  2. **Descarga concurrente con `withThrowingTaskGroup` (`GetFriendsCapricesUseCase.swift` y `NotifyFriendCapriceUseCase`):** La carga de caprichos itera con un bucle `for friend in friends` de forma **secuencial**. Con múltiples amigos genera N peticiones síncronas en serie. Debe paralelizarse con `withThrowingTaskGroup` para ejecutar todas las consultas simultáneamente en background.
+  3. **Caché en memoria de perfiles (`UserProfile`):** Implementar una caché en memoria (diccionario concurrente o `NSCache`) para `getUserById(userID)` en `FirestoreUserProfileRepository`. Evita realizar peticiones a `users/{uid}` repetidas en cada refresco de feed o lista de amigos (tiempo de respuesta de 0 ms tras la primera carga).
+  4. **Evitar recargas innecesarias al alternar pestañas (`LoggedInView.swift`):** No disparar la recarga de red del feed si ya hay datos en memoria (`items.isEmpty`), dejando el refresco manual para el botón o pull-to-refresh.
 
 ### Tarea 2: 👤 Pantalla de Perfil e Historial de Recuerdos (`ProfileView` + `ProfileViewModel`)
 - Añadir la tercera pestaña **Perfil** en la barra de navegación inferior (`LoggedInView`).
