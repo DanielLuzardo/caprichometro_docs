@@ -10,7 +10,7 @@ El módulo de votaciones es el núcleo interactivo de Caprichómetro. Permite qu
 1. Los amigos aceptados emitan un voto irrevocable por la opción 1 (`answer1`) o la opción 2 (`answer2`) de una duda activa (< 5 minutos).
 2. Se garantice la **idempotencia total** (un usuario solo puede votar una vez por capricho; no existe el voto duplicado).
 3. Tanto el autor del capricho como los amigos que ya hayan votado observen los **porcentajes y recuentos en vivo** mediante un canal en tiempo real (`Flow` / `Combine` / `SnapshotListener`).
-4. Al expirar la cuenta atrás de 5 minutos, se cierre la recepción de votos y se calcule el veredicto definitivo según la estrategia aplicable.
+4. Al expirar la cuenta atrás de 5 minutos, se cierre la recepción de votos y se calcule el veredicto definitivo según la estrategia aplicable, mostrando claramente el ganador y el desglose de votos.
 
 ---
 
@@ -70,7 +70,7 @@ stateDiagram-v2
    - **Comportamiento UI:** No puede votar en su propio capricho; visualiza en tiempo real los votos y porcentajes que van llegando de sus amigos.
 4. **`ExpiredPollState`:**
    - Han transcurrido más de 300.000 ms (5 minutos).
-   - **Comportamiento UI:** Encuesta formalmente cerrada. Redirige a la pantalla de resultados / veredicto con el cómputo final congelado.
+   - **Comportamiento UI:** Encuesta formalmente cerrada. La pantalla activa conserva los porcentajes congelados y resalta la opción ganadora con el distintivo `🏆 GANADOR`. En la vista del autor, tras finalizar el tiempo, se transiciona automáticamente (o mediante el botón explícito) a la pantalla de veredicto final (`ResultScreen`), mostrando titular, desglose de votos y ganador en verde lima.
 
 ---
 
@@ -121,9 +121,9 @@ classDiagram
 - **`CastVoteUseCase`:** Valida que el capricho no haya expirado (< 5 min), que el usuario no vote su propio capricho y persiste el voto en Firestore.
 - **`ObserveVotesUseCase`:** Expone un flujo en tiempo real de los votos de un capricho específico.
 - **`CalculateVerdictUseCase`:** Recibe la lista de votos y aplica la estrategia adecuada para emitir el veredicto.
-- **`ResolvePollStateUseCase`:** Determina el estado actual del capricho (`Active`, `Voted`, `Author`, `Expired`) según el usuario en sesión y el tiempo.
 
 ### 🔌 Capa de Infraestructura (`Infrastructure`)
-- **`FirestoreVoteRepository` (Adaptador de Persistencia):** Implementa `VoteRepository` interactuando con la subcolección `caprices/{capriceId}/votes`.
-- **`ActivePollViewModel`:** Gestiona el estado de la pantalla activa escuchando votos en vivo y actualizando el `PollState`.
-- **`ActivePollScreen` / `ActivePollView`:** Vistas declarativas que reaccionan a los cambios de estado.
+- **`FirestoreVoteRepository` (Adaptador de Persistencia):** Implementa `VoteRepository` interactuando con la subcolección `caprices/{capriceId}/votes`. Mantiene el listener vivo ante desconexiones transitorias.
+- **`ActivePollViewModel`:** Gestiona el estado de la pantalla activa escuchando votos en vivo y actualizando el `PollState`. Soporta reseteo de sesión y reconexión atómica.
+- **`ActivePollScreen` / `ActivePollView`:** Vistas declarativas que reaccionan a los cambios de estado. Muestra porcentajes congelados y badge de ganador cuando la encuesta expira.
+- **`ResultScreen` / `ResultView`:** Pantalla de veredicto definitivo con desglose numérico, barras animadas y trofeo al ganador.
