@@ -15,7 +15,7 @@ Estado contrastado directamente con el código de ambos repositorios el **7 de n
 | **Almacenamiento Base64 a 0€ (`imageUrl` en Firestore)** | ✅ `Base64ImageStorageRepository` | ✅ `Base64ImageStorageRepository` | 🟢 Paridad total |
 | **Renderizado sin parpadeo (Anti-flicker)** | ✅ `ImageModelHelper` (`LruCache`) | ✅ `CapriceImageView` estable | 🟢 Paridad total |
 | **Visor de imagen a pantalla completa (Zoom Modal + Gestos)** | ✅ `FullScreenImageViewer` (Feed, Detalle y Resultados con pinch-to-zoom) | ⏳ Pendiente | 🔵 **Falta en iOS** |
-| **Feed Social de Inicio (20 dudas recientes de amigos)** | ✅ `HomeScreen` | ✅ `CapriceFeedView` | 🟢 Paridad total |
+| **Feed Social de Inicio (20 dudas recientes de amigos)** | ✅ `HomeScreen` (Asíncrono en IO y tolerante a fallos) | ✅ `CapriceFeedView` | 🟢 Paridad total |
 | **Avisos locales de duda propia (Inicio + Cierre a 5 min con app cerrada)** | ✅ `AlarmManager` + `BroadcastReceiver` | ✅ `UNTimeIntervalNotificationTrigger` | 🟢 Paridad total |
 | **Cámara Nativa (Disparo directo al crear duda)** | ✅ `TakePicture` + `FileProvider` + Galería | ✅ `CapriceCameraPicker` + Galería | 🟢 Paridad total |
 | **Aviso cuando un amigo sube un capricho (En vivo con app abierta)** | ✅ `ObserveFriendCapricesUseCase` + `FirestoreCapriceObservationRepository` | ✅ `ObserveFriendCapricesUseCase` | 🟢 Paridad total |
@@ -26,10 +26,11 @@ Estado contrastado directamente con el código de ambos repositorios el **7 de n
 | **Pestaña y Pantalla de Perfil + Cuadrícula de Recuerdos (3 columnas)** | ✅ `ProfileScreen` + `ProfileViewModel` | ✅ Perfil propio y cuadrícula con estado Activa/Cerrada | 🟢 **Interfaz y lectura disponibles** |
 | **Pestaña de Estadísticas (dona + 4 categorías)** | ✅ Canvas y votos de dudas cerradas | ✅ `ProfileStatisticsView` + `GetProfileStatisticsUseCase`, con lectura puntual de votos | 🟢 **Implementado en ambos; revisión manual iOS pendiente** |
 | **Ver Perfil de un Amigo desde la lista (Modo visitante)** | ✅ `ProfileScreen` | ✅ `FriendProfileView` + `ProfileView` | 🟢 **Implementado en ambos** |
-| **Eliminar o bloquear desde el perfil visitante** | ⚠️ Métodos y tests añadidos; los tres puntos aún muestran un aviso | ⏳ Menú del perfil pendiente; acciones disponibles en la lista de amigos | 🟡 **Conexión de interfaz pendiente en ambos** |
+| **Eliminar o bloquear desde el perfil visitante** | ✅ `ModalBottomSheet` con diálogos de confirmación y aislamiento | ⏳ Menú del perfil pendiente; acciones disponibles en la lista de amigos | 🟡 **Falta opciones en iOS** |
 | **Abrir perfil del autor desde feed, detalle y resultados** | ✅ Nickname/avatar en `HomeScreen`, `ActivePollScreen` y `ResultScreen` | ⚠️ Nickname del feed/detalle, también desde un aviso; `ResultView` pendiente | 🟡 **Falta el acceso desde resultados en iOS** |
 | **Pantalla de Veredicto / Resultados (`ResultScreen`)** | ✅ Interactiva y con veredicto real | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 | **Biografía persistida y visible al visitar perfiles** | ✅ `UserProfile.bio` + `UpdateBioUseCase`, escritura parcial | ✅ `users/{uid}.bio`, edición propia y lectura de amigos | 🟢 **Campo compartido implementado; pruebas entre cuentas pendientes** |
+| **Biografía persistida y visible al visitar perfiles** | ✅ `users/{uid}.bio`, edición propia y lectura de amigos | ✅ `users/{uid}.bio`, edición propia y lectura de amigos | 🟢 **Paridad total** |
 | **Hoja de Ajustes: Amigos, Notificaciones y Cerrar sesión** | ✅ `ProfileScreen` | ✅ `ProfileSettingsView`, con diseño Android | 🟢 **Implementado en ambos** |
 | **Listar y desbloquear usuarios desde Privacidad** | ✅ `GetBlockedUsersUseCase` + `UnblockUserUseCase` | ✅ Mismos casos de uso y ruta de datos | 🟢 **Implementado en ambos** |
 | **Borrado de cuenta y limpieza asociada** | ⚠️ Añade caprichos propios, sus votos y bloqueos salientes; no comprueba todos los errores de limpieza | ⚠️ Auth, perfil, username y amistades; caprichos/votos/bloqueos pendientes | 🟡 **Alcance distinto; robustez del borrado Android pendiente** |
@@ -71,6 +72,7 @@ Android `851d2dc` incluye las funciones descritas a continuación. El estado se 
 ---
 
 ### Biografía Android: implementada y comprobaciones pendientes
+### Completado en Android: persistir y consultar la biografía (`bio`)
 
 La persistencia se incorporó en `81a4e0a` y está incluida en `851d2dc`. Ambos clientes utilizan el campo opcional `users/{uid}.bio`; se conserva la checklist de paridad diferenciando la implementación observada de las pruebas pendientes.
 
