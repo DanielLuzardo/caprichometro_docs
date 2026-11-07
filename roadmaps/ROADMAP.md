@@ -1,6 +1,6 @@
 # 🗺️ Hoja de Ruta Compartida — Caprichómetro (Android e iOS)
 
-Estado contrastado directamente con el código de ambos repositorios el **7 de noviembre de 2026**: Android `develop`/`feature/voting` revisado hasta `2cf1948`; iOS `feature/profile` revisado hasta `7ab995b`, que añade Estadísticas con consulta de votos de dudas cerradas sobre la base de bio persistida de `a8aace0`. La compilación y las comprobaciones de lógica están verificadas; el guardado y la lectura entre cuentas reales siguen pendientes de prueba manual.
+Estado contrastado directamente con el código de ambos repositorios el **7 de noviembre de 2026**: Android `develop`/`feature/voting` revisado hasta `851d2dc`; iOS `feature/profile` revisado hasta `7ab995b`, que añade Estadísticas con consulta de votos de dudas cerradas sobre la base de bio persistida de `a8aace0`. La compilación y las comprobaciones de lógica están verificadas; el guardado y la lectura entre cuentas reales siguen pendientes de prueba manual.
 
 ---
 
@@ -14,6 +14,7 @@ Estado contrastado directamente con el código de ambos repositorios el **7 de n
 | **Compresión local WebP (800 px / 75%)** | ✅ `ImageCompressor` | ✅ `CapriceImageProcessor` | 🟢 Paridad total |
 | **Almacenamiento Base64 a 0€ (`imageUrl` en Firestore)** | ✅ `Base64ImageStorageRepository` | ✅ `Base64ImageStorageRepository` | 🟢 Paridad total |
 | **Renderizado sin parpadeo (Anti-flicker)** | ✅ `ImageModelHelper` (`LruCache`) | ✅ `CapriceImageView` estable | 🟢 Paridad total |
+| **Visor de imagen a pantalla completa (Zoom Modal + Gestos)** | ✅ `FullScreenImageViewer` (Feed, Detalle y Resultados con pinch-to-zoom) | ⏳ Pendiente | 🔵 **Falta en iOS** |
 | **Feed Social de Inicio (20 dudas recientes de amigos)** | ✅ `HomeScreen` | ✅ `CapriceFeedView` | 🟢 Paridad total |
 | **Avisos locales de duda propia (Inicio + Cierre a 5 min con app cerrada)** | ✅ `AlarmManager` + `BroadcastReceiver` | ✅ `UNTimeIntervalNotificationTrigger` | 🟢 Paridad total |
 | **Cámara Nativa (Disparo directo al crear duda)** | ✅ `TakePicture` + `FileProvider` + Galería | ✅ `CapriceCameraPicker` + Galería | 🟢 Paridad total |
@@ -24,13 +25,14 @@ Estado contrastado directamente con el código de ambos repositorios el **7 de n
 | **Optimización de consultas Firestore sin bloqueo de índice compuesto** | ✅ Query simple `whereEqualTo` + sort en memoria | ⚠️ Query con `.order(by: "timestamp")` sin índice + bucle secuencial | 🔵 **Falta optimizar en iOS** |
 | **Pestaña y Pantalla de Perfil + Cuadrícula de Recuerdos (3 columnas)** | ✅ `ProfileScreen` + `ProfileViewModel` | ✅ Perfil propio y cuadrícula con estado Activa/Cerrada | 🟢 **Interfaz y lectura disponibles** |
 | **Pestaña de Estadísticas (dona + 4 categorías)** | ✅ Canvas y votos de dudas cerradas | ✅ `ProfileStatisticsView` + `GetProfileStatisticsUseCase`, con lectura puntual de votos | 🟢 **Implementado en ambos; revisión manual iOS pendiente** |
-| **Ver Perfil de un Amigo desde la lista (Modo visitante)** | ✅ Soportado en `ProfileScreen` | ✅ `FriendProfileView` + `ProfileView` | 🟢 **Implementado en ambos** |
-| **Abrir perfil del autor desde el `@nickname` del feed y detalle** | 🔴 El nickname todavía es texto en `HomeScreen` / `ActivePollScreen` | ✅ Ruta a `FriendProfileView`, también desde un aviso | 🟡 **Falta en Android** |
+| **Ver Perfil de un Amigo desde la lista (Modo visitante)** | ✅ `ProfileScreen` | ✅ `FriendProfileView` + `ProfileView` | 🟢 **Implementado en ambos** |
+| **Eliminar o bloquear desde el perfil visitante** | ⚠️ Métodos y tests añadidos; los tres puntos aún muestran un aviso | ⏳ Menú del perfil pendiente; acciones disponibles en la lista de amigos | 🟡 **Conexión de interfaz pendiente en ambos** |
+| **Abrir perfil del autor desde feed, detalle y resultados** | ✅ Nickname/avatar en `HomeScreen`, `ActivePollScreen` y `ResultScreen` | ⚠️ Nickname del feed/detalle, también desde un aviso; `ResultView` pendiente | 🟡 **Falta el acceso desde resultados en iOS** |
 | **Pantalla de Veredicto / Resultados (`ResultScreen`)** | ✅ Interactiva y con veredicto real | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
-| **Biografía persistida y visible al visitar perfiles** | ⚠️ Solo `remember`, sin campo en el modelo | ✅ `users/{uid}.bio`, edición propia y lectura de amigos | 🟡 **Falta persistencia en Android** |
+| **Biografía persistida y visible al visitar perfiles** | ✅ `UserProfile.bio` + `UpdateBioUseCase`, escritura parcial | ✅ `users/{uid}.bio`, edición propia y lectura de amigos | 🟢 **Campo compartido implementado; pruebas entre cuentas pendientes** |
 | **Hoja de Ajustes: Amigos, Notificaciones y Cerrar sesión** | ✅ `ProfileScreen` | ✅ `ProfileSettingsView`, con diseño Android | 🟢 **Implementado en ambos** |
 | **Listar y desbloquear usuarios desde Privacidad** | ✅ `GetBlockedUsersUseCase` + `UnblockUserUseCase` | ✅ Mismos casos de uso y ruta de datos | 🟢 **Implementado en ambos** |
-| **Borrado de cuenta, perfil/reserva de username y amistades** | ✅ `DeleteAccountUseCase` | ✅ `DeleteAccountUseCase`, con reautenticación previa | 🟢 **Implementado en ambos; no elimina caprichos/votos/bloqueos** |
+| **Borrado de cuenta y limpieza asociada** | ⚠️ Añade caprichos propios, sus votos y bloqueos salientes; no comprueba todos los errores de limpieza | ⚠️ Auth, perfil, username y amistades; caprichos/votos/bloqueos pendientes | 🟡 **Alcance distinto; robustez del borrado Android pendiente** |
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 | **Patrones de Dominio (`Chain of Responsibility` + `Builder` + `State` + `Strategy`)** | ✅ `CapriceValidators` + `Builder` + `PollState` + `VerdictStrategy` | ⚠️ Validación en ViewModel | 🔵 **Falta en iOS** |
 | **Votaciones Reales Persistidas en Firestore** | ✅ Completado (`feature/voting`) | ⚠️ Solo lectura puntual para estadísticas | 🔵 **Emisión, escucha y poll interactivo pendientes en iOS** |
@@ -42,8 +44,8 @@ Estado contrastado directamente con el código de ambos repositorios el **7 de n
 ```text
 [ Fase 1: Autenticación y Cuentas (feature/authentication) ] ────► ✅ 100% Completada en Android e iOS
 [ Fase 2: Amistades y Bloqueos (feature/friendships) ] ──────────► ✅ Completada (en iOS falta Share Sheet)
-[ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► 🟢 100% Completada en Android e iOS (Paridad Total)
-[ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► Android: perfil y estadísticas; falta persistir bio / iOS: perfil, bio persistida y estadísticas; faltan distintivos de veredicto
+[ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► Base disponible en ambos; visor de fotos con zoom pendiente en iOS
+[ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► Perfil, bio y estadísticas en ambos; menú visitante por conectar; distintivos de veredicto pendientes en iOS
 [ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► 🚀 Android al 100% / Pendiente en iOS
 ```
 
@@ -51,32 +53,36 @@ Estado contrastado directamente con el código de ambos repositorios el **7 de n
 
 ## 🤖 3. Estado en Android (Adrián) y tareas de paridad
 
-Android `2cf1948` cubre las cinco fases descritas a continuación. La biografía persistida incorporada después en iOS requiere las tareas de paridad del final de este apartado:
+Android `851d2dc` incluye las funciones descritas a continuación. El estado se ha contrastado con el código; las tareas y comprobaciones aún pendientes se distinguen al final del apartado:
 - **Fase 1 (`feature/authentication`):** Autenticación con Google y Firebase Auth, validación de `@username` único.
 - **Fase 2 (`feature/friendships`):** Sistema de amigos en tiempo real, búsqueda, solicitudes y bloqueos.
-- **Fase 3 (`feature/caprices`):** Creación de dudas con cámara nativa (`FileProvider`), compresión WebP, almacenamiento Base64 a 0€, avisos locales con `AlarmManager`, notificaciones remotas de caprichos de amigos y deep-linking por `capriceId`.
-- **Fase 4 (`feature/profile`):** Perfil de usuario, cuadrícula de recuerdos, estadísticas de veredicto con donut en Canvas, modo visitante y borrado permanente de cuenta.
+- **Fase 3 (`feature/caprices`):** Creación con cámara nativa (`FileProvider`), WebP/Base64, avisos locales propios y de amigos con la app abierta, deep-linking por `capriceId` y visor de fotos a pantalla completa en feed, poll y resultados, con zoom, arrastre y doble toque.
+- **Fase 4 (`feature/profile`):** Perfil propio/visitante, bio en Firestore, recuerdos y estadísticas. El borrado añade caprichos propios y sus votos y bloqueos salientes antes de perfil/Auth. `DeleteAccountUseCase` todavía ignora los `Result.failure` de varias limpiezas; no se da por garantizado un borrado completo.
 - **Fase 5 (`feature/voting`):**
   - Subcolección Firestore `caprices/{capriceId}/votes/{voterId}` con protección contra voto duplicado.
   - Patrón Estado (`PollState`: `Active`, `Voted`, `Author`, `Expired`) en el ciclo de vida del capricho.
   - Patrón Estrategia (`VerdictStrategy`: `Majority`, `Tie`, `NoQuorum`) para el cálculo del veredicto final.
   - Interacción táctil en `ActivePollScreen.kt` con barras animadas de porcentaje en tiempo real y recuento de votos reales.
-  - Pantalla de veredicto final `ResultScreen.kt` vinculada al resultado real de la votación.
-  - **73 tests unitarios superados con éxito** (`gradlew testDebugUnitTest`).
+  - Pantalla de veredicto final `ResultScreen.kt` vinculada al resultado real de la votación con avatar y título clicables hacia el perfil del autor en modo visitante.
+  - Opciones del perfil visitante: `removeFriend` y `blockUser` están añadidos al ViewModel/fábrica y tienen tests. La pantalla aún usa un `Toast` en los tres puntos; conectar el menú y sus confirmaciones sigue pendiente.
+  - Robustez y prevención de crash en perfil: solución a `NullPointerException` en `verdictCache` (`ConcurrentHashMap`) ante recuerdos con 0 votos o empate mediante enum `CachedVerdict`.
+  - Resultado de pruebas informado por Android en sus docs: **76 tests unitarios** (`gradlew testDebugUnitTest`). No se han reejecutado durante esta resolución del merge.
 
 ---
 
-### Pendiente en Android: persistir y consultar la biografía (`bio`)
+### Biografía Android: implementada y comprobaciones pendientes
 
-**Añadido desde iOS el 7 de noviembre de 2026.** iOS ya implementa el campo opcional `users/{uid}.bio`; Android todavía mantiene `userBio` en `remember`. Esta checklist corresponde al repo Android y no implica que se haya modificado su código.
+La persistencia se incorporó en `81a4e0a` y está incluida en `851d2dc`. Ambos clientes utilizan el campo opcional `users/{uid}.bio`; se conserva la checklist de paridad diferenciando la implementación observada de las pruebas pendientes.
 
-- [ ] **Modelo y lecturas:** añadir `bio: String = ""` a `UserProfile`; leer `bio` como String opcional al resolver perfiles. Si no existe o tiene otro tipo, usar `""` sin descartar el usuario. No rellenar documentos con la descripción de demostración.
-- [ ] **Puerto y caso de uso:** incorporar una operación de actualización de biografía en `UserProfileRepository` y un caso de uso equivalente a `UpdateUserBiographyUseCase` de iOS. Usar el UID de la sesión y permitir editar solo el perfil propio; conservar el comportamiento actual de no reemplazar la bio por un borrador en blanco.
-- [ ] **Escritura parcial:** guardar con `update("bio", biography)` sobre `users/{UID de sesión}`. Conservar `username`, `createdAt` y las reservas de `usernames`. Revisar `saveProfile`, que actualmente usa `transaction.set` sin merge: al reescribir un perfil existente puede borrar campos opcionales. No sustituir el documento completo al editar la bio ni recrear un perfil eliminado.
-- [ ] **Interfaz y estado:** inicializar el editor desde la bio del perfil leído, conservar el borrador si falla el guardado y mostrar progreso/reintento. Publicar el nuevo texto solo tras confirmar la operación; descartar respuestas antiguas o de otra cuenta. Mostrar la bio guardada en perfiles propios y de amigos, sin controles de edición en los visitantes.
-- [ ] **Comprobación de paridad:** probar perfiles antiguos sin `bio`, guardado y reapertura, error/reintento y conservación de username/createdAt. Verificar entre cuentas reales que una bio guardada en iOS se lee en Android y viceversa. Estas comprobaciones reales siguen pendientes también en iOS.
+- [x] **Modelo y lectura:** `UserProfile.bio` con valor vacío por defecto y lectura de perfiles sin el campo.
+- [x] **Caso de uso y escritura parcial:** `UpdateBioUseCase` y `updateBio` actualizan solo `bio`; el texto se recorta en Android y se actualiza la caché del perfil.
+- [x] **Interfaz:** editor iniciado desde el perfil leído y visualización de la bio propia y de amigos. Android permite guardar una cadena vacía; iOS conserva la bio anterior si el borrador está en blanco. Android muestra texto de presentación si falta bio; iOS oculta esa línea.
+- [ ] **Lectura defensiva:** comprobar un `bio` que no sea String sin invalidar el perfil entero; Android usa actualmente `getString`, mientras iOS usa conversión opcional con valor vacío.
+- [ ] **Otras escrituras del perfil:** revisar `saveProfile`, que todavía usa `transaction.set` sin merge. La edición de bio ya es parcial, pero una reescritura del perfil completo puede eliminar campos opcionales.
+- [ ] **Errores y sesión del editor Android:** conservar el borrador cuando falle el guardado, mostrar progreso y comprobar respuestas de otra cuenta. Actualmente el diálogo se cierra al iniciar la operación.
+- [ ] **Comprobación real entre plataformas:** guardar/reabrir, refrescar la caché y verificar una bio de iOS en Android y viceversa. Estas pruebas reales no se han verificado durante este merge y siguen pendientes en iOS.
 
-Referencia: [Contrato de Firebase — Usuarios](../architecture/firebase-data-contract.md#usuarios) y [flujo de biografía iOS](../architecture/modules/users-and-profile.md#110-biografía-persistida-ios--7-de-noviembre-de-2026). Se utiliza la colección `users` existente; no se requiere una colección nueva.
+Referencia: [Contrato de Firebase — Usuarios](../architecture/firebase-data-contract.md#usuarios) y [flujo de biografía iOS](../architecture/modules/users-and-profile.md#110-biografía-persistida-ios--7-de-noviembre-de-2026). Se utiliza la colección `users` existente.
 
 ---
 
@@ -99,6 +105,7 @@ Revisando el árbol de código de `caprichometro_ios` (`Caprichometro/Domain`, `
 - [x] Reutilizar la lista compartida de amigos aceptados/no bloqueados para abrir el modo visitante, sin otra escucha. La ruta se retira si desaparece la amistad.
 - [x] Abrir el **Perfil de un amigo** desde su fila, «Ver perfil» en el menú o `@nickname` del feed/detalle (también abierto desde un aviso), con diseño Android, flecha de vuelta y controles privados ocultos. Su ViewModel y sus recuerdos son independientes del perfil propio; los detalles identifican al autor. Guardado en `2839f81`; comprobación manual a cargo del usuario.
 - [x] Mostrar carga inicial, error diferenciado por perfil ausente, reintento y actualización manual; descartar respuestas canceladas, antiguas o de otra cuenta.
+- [ ] Añadir el menú de «Eliminar amigo» y «Bloquear usuario» en la cabecera de `FriendProfileView`, reutilizando los casos existentes. Android tiene la lógica añadida, pero aún debe conectar su menú de `ProfileScreen`; no se da su interfaz por completada.
 
 ### Tarea 3: 📊 Pestaña de Estadísticas (`DecisionDonutChart` y Categorías)
 - [x] Selector funcional Recuerdos/Estadísticas, dona de 92 puntos y tarjeta de cuatro categorías con el diseño Android, también en perfiles de amigos.
@@ -112,14 +119,18 @@ Los distintivos de veredicto en recuerdos, la emisión de votos desde iOS y la p
 
 ### Tarea 4: 🏁 Pantalla de Veredicto / Resultados (`ResultView`)
 - Implementar la vista de veredicto final que muestra la pregunta, la foto del capricho, las barras porcentuales de cada opción calculadas mediante la estrategia de veredicto y el botón para volver al inicio.
+- [ ] Cabecera con avatar e inicial del autor y título clicables para navegar a `FriendProfileView` (paridad con Android `ResultScreen`).
+- [ ] Abrir resultados al terminar la cuenta atrás; Android ya realiza la transición tras unos 1,2 segundos de mostrar el cierre.
 
 ### Tarea 5: ⚙️ Hoja de Ajustes, Desbloqueo de Usuarios y Borrado de Cuenta
 - [x] Hoja inferior oscura con diseño Android: **Amigos** (con contador), **Notificaciones**, **Privacidad** y **Cerrar sesión** en rojo.
 - [x] Amigos reutiliza la pantalla y la instancia compartida de amistades; Cerrar sesión conserva el flujo y el manejo de errores existentes.
 - [x] Notificaciones abre los ajustes del sistema mediante `UIApplication.openNotificationSettingsURLString`.
 - [x] **Privacidad — Usuarios bloqueados:** `GetBlockedUsersUseCase` lista los perfiles bloqueados por la sesión actual y `UnblockUserUseCase` borra únicamente su documento dirigido. Conserva el bloqueo inverso y no recrea la amistad. La lista tiene carga, vacío, error/reintento y progreso de desbloqueo.
-- [x] **Editar perfil** (bio en Firestore): diálogo oscuro, borrador, progreso/error y acceso desde ajustes o `+`. `UpdateUserBiographyUseCase` actualiza solo `users/{uid}.bio` del usuario actual. Los perfiles propios y de amigos muestran el campo opcional tras leer/actualizar; Android todavía solo la edita en memoria.
-- [x] **Privacidad — Eliminar cuenta (`DeleteAccountUseCase`):** Confirmación y reautenticación por contraseña/Google antes de limpiar `friendships`, reservas de `usernames`, `users/{uid}` y finalmente Firebase Auth. Indica los fallos parciales y permite reintentar. No elimina caprichos, votos ni bloqueos, igual que el flujo Android revisado.
+- [x] **Editar perfil** (bio en Firestore): diálogo oscuro, borrador, progreso/error y acceso desde ajustes o `+`. `UpdateUserBiographyUseCase` actualiza solo `users/{uid}.bio` del usuario actual. Los perfiles propios y de amigos muestran el campo opcional tras leer/actualizar; Android ya usa el mismo campo, con las diferencias del editor indicadas en el apartado 3.
+- [x] **Privacidad — Eliminar cuenta (`DeleteAccountUseCase`):** Confirmación y reautenticación por contraseña/Google antes de limpiar `friendships`, reservas de `usernames`, `users/{uid}` y finalmente Firebase Auth. Indica los fallos parciales y permite reintentar. iOS no elimina todavía caprichos, votos ni bloqueos; Android ya añadió esa limpieza con las limitaciones indicadas arriba.
+
+- [ ] Ampliar el borrado iOS a caprichos propios y sus votos y bloqueos salientes, manteniendo la propagación de errores y el reintento; verificar también los errores de limpieza que Android aún no comprueba.
 
 La hoja y el desbloqueo están en `b001eec`. La eliminación de cuenta compila con SDK 27.2; 60 comprobaciones temporales cubren ajustes/desbloqueo y borrado sin Firebase real. La confirmación, la reautenticación y el borrado completo con una cuenta de prueba siguen pendientes en iPhone. El borrado está guardado en `eab0293`; no cambia el esquema compartido ni las reglas. La persistencia de bio compila con SDK 27.2 y supera 27 comprobaciones temporales de lógica con repositorios ficticios, sin Firebase real. Implementado en `a8aace0`; pendiente la prueba en iPhone de guardado, reapertura y lectura desde otra cuenta. No cambia reglas; el campo opcional se documenta en el contrato.
 

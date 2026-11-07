@@ -44,7 +44,7 @@ caprices/{documentID}/votes/{voterId}
 
 - iOS ya lee y guarda `users/{uid}.bio`; el modelo `UserProfile.bio` usa `""` si falta o no es una cadena, sin invalidar perfiles antiguos. No se rellenan bios de demostración ni se exige migración.
 - La edición iOS solo actualiza `bio` con `updateData` en el perfil del UID de sesión. Conserva `username`, `createdAt` y `usernames`; no recrea un usuario eliminado. La bio se muestra en perfiles propios y de amigos tras la lectura al abrir/actualizar, sin una escucha nueva.
-- Android `2cf1948` sigue usando una bio de UI en memoria y su modelo no contiene `bio`. Debe leer el campo opcional y actualizarlo sin sustituir el documento completo. Su `saveProfile` actual usa `transaction.set` sin merge: si se reutiliza para reescribir un perfil existente, puede eliminar `bio` y otros campos opcionales. No se ha modificado Android en esta entrega.
+- Android `851d2dc` ya incluye `UserProfile.bio` y `UpdateBioUseCase`, con escritura parcial de `bio`. Android recorta el texto y permite vaciarlo; iOS conserva el texto no vacío y rechaza un borrador en blanco. La prueba real de lectura entre plataformas sigue pendiente. `saveProfile` en Android todavía usa `transaction.set` sin merge y puede eliminar campos opcionales al reescribir un perfil existente.
 
 - El UID procede de Firebase Authentication. El ID de `users/{uid}` identifica al perfil; no se guarda otro campo `uid` dentro de ese documento.
 - El username se normaliza recortando espacios exteriores, quitando un `@` inicial y convirtiéndolo a minúsculas.
@@ -66,7 +66,7 @@ caprices/{documentID}/votes/{voterId}
 - Al volver a la app, iOS consulta en el servidor el último capricho filtrando por `userId` del amigo, con `timestamp` descendente y `limit: 1`, sin el filtro de fecha de inicio de la escucha. Recupera como máximo un pendiente por amigo, aunque ya haya cerrado. El historial por cuenta/amigo está en `UserDefaults`, no en una colección nueva.
 - Pulsar un aviso iOS lee `caprices/{capriceID}` del servidor, fuera del límite del feed. Admite el capricho propio o de un amigo aceptado/no bloqueado y mantiene el cierre original. `capriceID` y `recipientUserID` se incluyen en el contenido local del aviso; no son campos nuevos del documento. No se han cambiado las reglas de Firestore.
 - El `id` del modelo iOS procede de `document.documentID`; no se añade un campo `id` al documento de capricho. `SaveCapriceUseCase` devuelve ese modelo completo tras guardar.
-- El cierre se calcula como `timestamp + 300_000`. `expirationTimestamp` es una propiedad calculada de iOS, sin escritura adicional en Firestore. El contador y el aviso local usan esa fecha; todavía no hay votos persistidos ni un campo de estado de votación cerrado.
+- El cierre se calcula como `timestamp + 300_000`. `expirationTimestamp` es una propiedad calculada de iOS, sin escritura adicional en Firestore. El contador y el aviso local usan esa fecha; Android ya persiste votos; iOS solo los lee para estadísticas. No se añade un campo persistido de estado cerrado.
 - El adaptador Base64 documentado para Android guarda la propia imagen en `imageUrl`; el adaptador alternativo de Storage devuelve una URL. No se debe interpretar siempre como una dirección HTTP. iOS ya guarda la foto como `data:image/webp;base64,...` en `imageUrl` y lo lee en `Caprice.imageURL`; muestra Base64 o HTTPS en el feed y el poll. Si no hay foto, omite el campo al guardar; si falta al leer, usa una cadena vacía. Los documentos antiguos sin imagen siguen siendo válidos.
 
 ## Votaciones en Tiempo Real (feature/voting)
@@ -90,9 +90,9 @@ caprices/{documentID}/votes/{voterId}
 
 ## Eliminación de cuenta
 
-- Android e iOS borran las relaciones cuyo `memberIDs` contiene el UID, `users/{uid}`, las reservas en `usernames` pertenecientes a ese UID y la cuenta de Firebase Auth. Este flujo no elimina `caprices`, votos ni documentos de `userBlocks`.
+- Ambos clientes borran amistades, perfil, reserva de username y la cuenta de Auth. Desde `851d2dc`, Android añade caprichos cuyo `userId` coincide con el UID, todos los votos contenidos en esos caprichos y los bloqueos salientes `userBlocks/{uid}/blockedUsers`. Esa ampliación sigue pendiente en iOS. No se ha implementado aquí limpieza de votos del usuario en caprichos ajenos ni de bloqueos creados por otras cuentas.
 - iOS reautentica con contraseña o Google antes de limpiar Firestore. Busca las reservas por `uid` y comprueba su propietario en una transacción; un reintento no debe borrar un username que ya pertenezca a otra cuenta.
-- Firestore y Auth no comparten una transacción. Si falla una etapa, se informa del borrado incompleto y se permite reintentar, sin inventar un perfil ni recrear amistades. No se añaden campos o reglas.
+- Firestore y Auth no comparten una transacción. iOS informa de los fallos por etapa y permite reintentar. En Android, `DeleteAccountUseCase` todavía ignora los `Result.failure` de la limpieza de caprichos, bloqueos y amistades; corregirlo es necesario para no continuar con perfil/Auth tras un fallo de limpieza. No se añaden campos o reglas.
 
 ## Diferencias actuales
 

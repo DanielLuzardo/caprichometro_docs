@@ -243,7 +243,7 @@ Es presentación en memoria, sin operación de dominio o Firebase. No cambia `Us
 
 `bio` es opcional y se interpreta como vacío si falta o no tiene tipo String. No cambia la validez del resto del perfil. El inicializador anterior de `UserProfile` conserva sus llamadas por el valor por defecto. El guardado solo modifica ese campo, sin recrear perfiles ni cambiar username/createdAt. La UI mantiene el borrador ante un error y bloquea acciones simultáneas; una lectura previa no puede sobrescribir una bio recién guardada.
 
-No se rellena la biografía de ejemplo de la fase local. La lectura no es en tiempo real: ocurre al abrir o actualizar. Android mantiene `remember` y deberá adoptar `users/{uid}.bio` y escrituras parciales; la app Android y su guía no se modifican aquí. El formato está en el contrato de Firebase.
+No se rellena la biografía de ejemplo de la fase local. La lectura no es en tiempo real: ocurre al abrir o actualizar. Android `851d2dc` ya adopta `users/{uid}.bio` y la edición parcial. Su editor recorta y permite vaciar el texto, mientras iOS conserva la bio ante un borrador en blanco; las pruebas reales entre clientes siguen pendientes. El formato está en el contrato de Firebase.
 
 ### 1.11 Estadísticas iOS — 7 de noviembre de 2026
 
