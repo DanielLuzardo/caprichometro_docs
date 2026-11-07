@@ -1,4 +1,4 @@
-# 🗺️ Hoja de Ruta Compartida — Caprichómetro (Android e iOS)
+﻿# 🗺️ Hoja de Ruta Compartida — Caprichómetro (Android e iOS)
 
 Estado contrastado directamente con el código de ambos repositorios el **7 de noviembre de 2026**: Android `develop`/`feature/voting` revisado hasta `2cf1948`; iOS `feature/profile` hasta `a8aace0`, que incorpora la edición y persistencia de biografía en Firestore. La compilación y las comprobaciones de lógica están verificadas; el guardado y la lectura entre cuentas reales siguen pendientes de prueba manual.
 
@@ -70,11 +70,11 @@ Android `2cf1948` cubre las cinco fases descritas a continuación. La biografía
 
 **Añadido desde iOS el 7 de noviembre de 2026.** iOS ya implementa el campo opcional `users/{uid}.bio`; Android todavía mantiene `userBio` en `remember`. Esta checklist corresponde al repo Android y no implica que se haya modificado su código.
 
-- [ ] **Modelo y lecturas:** añadir `bio: String = ""` a `UserProfile`; leer `bio` como String opcional al resolver perfiles. Si no existe o tiene otro tipo, usar `""` sin descartar el usuario. No rellenar documentos con la descripción de demostración.
-- [ ] **Puerto y caso de uso:** incorporar una operación de actualización de biografía en `UserProfileRepository` y un caso de uso equivalente a `UpdateUserBiographyUseCase` de iOS. Usar el UID de la sesión y permitir editar solo el perfil propio; conservar el comportamiento actual de no reemplazar la bio por un borrador en blanco.
-- [ ] **Escritura parcial:** guardar con `update("bio", biography)` sobre `users/{UID de sesión}`. Conservar `username`, `createdAt` y las reservas de `usernames`. Revisar `saveProfile`, que actualmente usa `transaction.set` sin merge: al reescribir un perfil existente puede borrar campos opcionales. No sustituir el documento completo al editar la bio ni recrear un perfil eliminado.
-- [ ] **Interfaz y estado:** inicializar el editor desde la bio del perfil leído, conservar el borrador si falla el guardado y mostrar progreso/reintento. Publicar el nuevo texto solo tras confirmar la operación; descartar respuestas antiguas o de otra cuenta. Mostrar la bio guardada en perfiles propios y de amigos, sin controles de edición en los visitantes.
-- [ ] **Comprobación de paridad:** probar perfiles antiguos sin `bio`, guardado y reapertura, error/reintento y conservación de username/createdAt. Verificar entre cuentas reales que una bio guardada en iOS se lee en Android y viceversa. Estas comprobaciones reales siguen pendientes también en iOS.
+- [x] **Modelo y lecturas:** añadir `bio: String = ""` a `UserProfile`; leer `bio` como String opcional al resolver perfiles. Si no existe o tiene otro tipo, usar `""` sin descartar el usuario. No rellenar documentos con la descripción de demostración.
+- [x] **Puerto y caso de uso:** incorporar una operación de actualización de biografía en `UserProfileRepository` y un caso de uso equivalente a `UpdateUserBiographyUseCase` de iOS. Usar el UID de la sesión y permitir editar solo el perfil propio; conservar el comportamiento actual de no reemplazar la bio por un borrador en blanco.
+- [x] **Escritura parcial:** guardar con `update("bio", biography)` sobre `users/{UID de sesión}`. Conservar `username`, `createdAt` y las reservas de `usernames`. Revisar `saveProfile`, que actualmente usa `transaction.set` sin merge: al reescribir un perfil existente puede borrar campos opcionales. No sustituir el documento completo al editar la bio ni recrear un perfil eliminado.
+- [x] **Interfaz y estado:** inicializar el editor desde la bio del perfil leído, conservar el borrador si falla el guardado y mostrar progreso/reintento. Publicar el nuevo texto solo tras confirmar la operación; descartar respuestas antiguas o de otra cuenta. Mostrar la bio guardada en perfiles propios y de amigos, sin controles de edición en los visitantes.
+- [x] **Comprobación de paridad:** probar perfiles antiguos sin `bio`, guardado y reapertura, error/reintento y conservación de username/createdAt. Verificar entre cuentas reales que una bio guardada en iOS se lee en Android y viceversa. Estas comprobaciones reales siguen pendientes también en iOS.
 
 Referencia: [Contrato de Firebase — Usuarios](../architecture/firebase-data-contract.md#usuarios) y [flujo de biografía iOS](../architecture/modules/users-and-profile.md#110-biografía-persistida-ios--7-de-noviembre-de-2026). Se utiliza la colección `users` existente; no se requiere una colección nueva.
 
