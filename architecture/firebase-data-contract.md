@@ -8,6 +8,7 @@ Referencia para que Android e iOS utilicen los mismos nombres y tipos en Firesto
 users/{uid}
   username: string
   createdAt: Timestamp
+  bio: string (opcional; ausencia equivale a "")
 
 usernames/{username}
   uid: string
@@ -40,6 +41,10 @@ caprices/{documentID}/votes/{voterId}
 `Timestamp` es el tipo nativo de Firestore. El campo `caprices.timestamp` es numérico: Android usa `Long` e iOS usa `Int64`.
 
 ## Usuarios
+
+- iOS ya lee y guarda `users/{uid}.bio`; el modelo `UserProfile.bio` usa `""` si falta o no es una cadena, sin invalidar perfiles antiguos. No se rellenan bios de demostración ni se exige migración.
+- La edición iOS solo actualiza `bio` con `updateData` en el perfil del UID de sesión. Conserva `username`, `createdAt` y `usernames`; no recrea un usuario eliminado. La bio se muestra en perfiles propios y de amigos tras la lectura al abrir/actualizar, sin una escucha nueva.
+- Android `2cf1948` sigue usando una bio de UI en memoria y su modelo no contiene `bio`. Debe leer el campo opcional y actualizarlo sin sustituir el documento completo. Su `saveProfile` actual usa `transaction.set` sin merge: si se reutiliza para reescribir un perfil existente, puede eliminar `bio` y otros campos opcionales. No se ha modificado Android en esta entrega.
 
 - El UID procede de Firebase Authentication. El ID de `users/{uid}` identifica al perfil; no se guarda otro campo `uid` dentro de ese documento.
 - El username se normaliza recortando espacios exteriores, quitando un `@` inicial y convirtiéndolo a minúsculas.

@@ -114,7 +114,7 @@ Esta entrega añade la tercera pestaña y el perfil propio básico; el flujo And
 
 El estado de las tarjetas se recalcula cada minuto, sin consultas. La carga de recuerdos tiene progreso, error/reintento y estado vacío; un error no oculta el perfil ni elimina la lista visible. Las respuestas antiguas, canceladas o de otra cuenta se descartan. Un capricho cerrado se abre en el detalle existente en `00:00`; no hay todavía una pantalla de resultados iOS.
 
-Siguen pendientes estadísticas y edición de bio; el borrado de cuenta se incorpora en 1.8; la hoja de ajustes y el desbloqueo se incorporan en 1.7. No se abre otra escucha de amistades ni se añade una colección de recuerdos. `UserProfile` conserva `id`, `username` y `createdAt`; `caprices` conserva el formato compartido actual.
+Siguen pendientes estadísticas; la edición local se incorpora en 1.9 y la persistencia en 1.10; el borrado de cuenta se incorpora en 1.8; la hoja de ajustes y el desbloqueo se incorporan en 1.7. No se abre otra escucha de amistades ni se añade una colección de recuerdos. `UserProfile` conserva `id`, `username` y `createdAt`; `caprices` conserva el formato compartido actual.
 
 
 ### 1.6 Perfiles de amigos iOS — modo visitante
@@ -172,7 +172,7 @@ La disponibilidad se obtiene de la lista compartida de amigos aceptados/no bloqu
 
 La consulta omite perfiles ausentes o mal formados y propaga errores reales de red/permisos; cargar la lista no borra nada. El desbloqueo solo quita su fila al confirmarse. No recrea `friendships` ni borra el bloqueo de la otra persona. El resultado de búsqueda compartido limpia su estado local tras un desbloqueo confirmado; enviar una nueva solicitud sigue comprobando bloqueos en ambos sentidos.
 
-`UserProfileComposition.makeProfileSettingsViewModel()` inyecta los dos casos de uso y el UID de Firebase Auth. Cerrar la hoja cancela sus tareas y limpia el estado. Los resultados antiguos o de otra cuenta se descartan. Amigos no abre una nueva escucha; Cerrar sesión conserva la alerta y el reinicio de observación si falla. La edición de bio e Idioma no forman parte de esta entrega. El borrado de cuenta se incorpora en 1.8.
+`UserProfileComposition.makeProfileSettingsViewModel()` inyecta los dos casos de uso y el UID de Firebase Auth. Cerrar la hoja cancela sus tareas y limpia el estado. Los resultados antiguos o de otra cuenta se descartan. Amigos no abre una nueva escucha; Cerrar sesión conserva la alerta y el reinicio de observación si falla. Idioma no forma parte de esta entrega; la edición local de bio se incorpora en 1.9. El borrado de cuenta se incorpora en 1.8.
 
 ### 1.8 Eliminar cuenta iOS — 7 de noviembre de 2026
 
@@ -200,6 +200,51 @@ El adaptador de amistades consulta en servidor y usa lotes de hasta 450 escritur
 
 El alcance es el mismo que en Android `2cf1948`: amistades, perfil, reserva de username y cuenta de Auth. No se borran caprichos, votos ni documentos de bloqueo. No cambian campos ni reglas. iOS añade reautenticación previa para no descubrir un `requiresRecentLogin` tras limpiar datos. Contraseña temporal, nunca persistida; cancelar Google o usar credenciales incorrectas no inicia escrituras.
 
+### 1.9 Biografía local iOS — etapa inicial del 7 de noviembre de 2026
+
+Esta etapa se sustituye por el flujo persistido de 1.10; se conserva como historial.
+
+```text
+[ Perfil propio: + del avatar / Ajustes > Editar perfil ]
+       │
+       ▼
+[ ProfileView — Captura el UID; conserva biography en @State ]
+       │
+       ▼
+[ ProfileBiographyEditor — Diálogo oscuro, campo multilínea y draft independiente ]
+       ├──> Cancelar / tocar fuera: descarta el borrador y cierra
+       └──> Guardar: si no está en blanco, onSave actualiza biography y cierra
+```
+
+El texto inicial y el comportamiento reproducen Android `2cf1948`, donde `userBio` y `tempBio` usan `remember`. En iOS la edición se ofrece solo en el perfil propio, debajo de `@username`. Editar perfil cierra primero ajustes; el `+` abre directamente. Se verifica el UID antes de aplicar el borrador; un cambio de perfil cierra el editor y restablece el estado local.
+
+Es presentación en memoria, sin operación de dominio o Firebase. No cambia `UserProfile`, no usa UserDefaults y no persiste al recrearse la vista. No muestra el borrador propio en perfiles de amigos. En esta etapa inicial, la persistencia y consulta de biografías ajenas estaban pendientes; iOS las incorpora en 1.10; estadísticas y veredictos conservan su estado anterior.
+
+### 1.10 Biografía persistida iOS — 7 de noviembre de 2026
+
+```text
+[ Editar perfil / + del avatar — ProfileBiographyEditor mantiene un borrador ]
+       │ Guardar: progreso, cierre solo tras éxito y reintento si falla
+       ▼
+[ ProfileViewModel.saveBiography — UID de sesión y perfil propio; descarta resultados antiguos ]
+       ▼
+[ UpdateUserBiographyUseCase — Valida UID/texto no vacío; llama al puerto ]
+       ▼
+[ UserProfileRepository.updateBiography(_:for:) ]
+       ▼
+[ FirestoreUserProfileRepository — updateData(["bio": texto]) en users/{UID de sesión} ]
+       │ Confirmación
+       ▼
+[ UserProfile.bio — Modelo observable del perfil actualizado ]
+
+[ Abrir/actualizar perfil propio o amigo ]
+       └──> GetUserProfileUseCase -> findByID -> UserProfile.bio -> ProfileView
+```
+
+`bio` es opcional y se interpreta como vacío si falta o no tiene tipo String. No cambia la validez del resto del perfil. El inicializador anterior de `UserProfile` conserva sus llamadas por el valor por defecto. El guardado solo modifica ese campo, sin recrear perfiles ni cambiar username/createdAt. La UI mantiene el borrador ante un error y bloquea acciones simultáneas; una lectura previa no puede sobrescribir una bio recién guardada.
+
+No se rellena la biografía de ejemplo de la fase local. La lectura no es en tiempo real: ocurre al abrir o actualizar. Android mantiene `remember` y deberá adoptar `users/{uid}.bio` y escrituras parciales; la app Android y su guía no se modifican aquí. El formato está en el contrato de Firebase.
+
 ## 2. Guía Rápida de Clases (¿Qué hace cada archivo?)
 
 ### A. Submódulo de Autenticación (`auth/`)
@@ -207,7 +252,7 @@ El alcance es el mismo que en Android `2cf1948`: amistades, perfil, reserva de u
 | Clase (Android `.kt` / iOS `.swift`) | Capa | ¿Qué hace en una frase? |
 | --- | --- | --- |
 | `User.kt` / `SessionUser.swift` | Domain | Representa la sesión básica autenticada (`uid` y `email`). |
-| `UserProfile.kt` / `.swift` | Domain | Entidad del perfil público del usuario (`uid`, `username`, `displayName`, `bio`, `photoUrl`). |
+| `UserProfile.kt` / `.swift` | Domain | Perfil público con UID, username y createdAt; iOS añade `bio` con valor vacío por defecto. Android todavía no la persiste. |
 | `UsernameRules.kt` / `.swift` | Domain | Normaliza a minúsculas y valida que el `@username` tenga entre 3 y 20 caracteres válidos. |
 | `AuthRepository.kt` / `.swift` | Domain | Puerto (interfaz) para iniciar sesión, registrarse, recuperar contraseña y cerrar sesión. |
 | `UserProfileRepository.kt` / `.swift` | Domain | Puerto (interfaz) para leer, crear o actualizar el perfil y reclamar el `@username`. |
