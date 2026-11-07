@@ -78,7 +78,13 @@ caprices/{documentID}/votes/{voterId}
 - Android e iOS crean el bloqueo y eliminan el documento de amistad en la misma transacción. Repetir un bloqueo existente conserva su fecha original.
 - Ambos clientes comprueban los dos sentidos para ocultar relaciones bloqueadas e impedir enviar o responder solicitudes. Al preparar las listas de amistades, propagan los errores reales al consultar bloqueos o perfiles.
 - Estas comprobaciones se realizan en los clientes Android e iOS. Todavía no se han publicado reglas específicas para proteger los bloqueos o hacer cumplir esta política a todos los clientes.
-- Android ya lista los perfiles bloqueados y permite desbloquear desde Perfil > Ajustes > Privacidad. Borra solo el bloqueo creado por el usuario actual y no restablece automáticamente la amistad. iOS todavía no tiene consulta de bloqueados ni desbloqueo; se mantienen para los perfiles.
+- Android e iOS listan los perfiles bloqueados y permiten desbloquear desde Perfil > Ajustes > Privacidad. Borran solo `userBlocks/{UID de sesión}/blockedUsers/{UID seleccionado}`; no borran el bloqueo inverso ni restablecen automáticamente la amistad. No se añaden campos o colecciones para el desbloqueo.
+
+## Eliminación de cuenta
+
+- Android e iOS borran las relaciones cuyo `memberIDs` contiene el UID, `users/{uid}`, las reservas en `usernames` pertenecientes a ese UID y la cuenta de Firebase Auth. Este flujo no elimina `caprices`, votos ni documentos de `userBlocks`.
+- iOS reautentica con contraseña o Google antes de limpiar Firestore. Busca las reservas por `uid` y comprueba su propietario en una transacción; un reintento no debe borrar un username que ya pertenezca a otra cuenta.
+- Firestore y Auth no comparten una transacción. Si falla una etapa, se informa del borrado incompleto y se permite reintentar, sin inventar un perfil ni recrear amistades. No se añaden campos o reglas.
 
 ## Diferencias actuales
 

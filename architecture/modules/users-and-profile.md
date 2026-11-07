@@ -65,7 +65,140 @@ Este documento describe la autenticación, la reserva atómica del `@username`, 
               └── 🗑️ Eliminar cuenta ────> [ 🧠 DeleteAccountUseCase.kt — Borra datos y cuenta permanentemente ]
 ```
 
+
+### 1.4 Perfil propio iOS — entrega inicial del 7 de noviembre de 2026
+
+Esta entrega añade la tercera pestaña y el perfil propio básico; el flujo Android anterior se conserva como referencia de los pasos posteriores.
+
+```text
+[ LoggedInView — Mantiene el ViewModel de la sesión y añade la pestaña Perfil ]
+       │
+       ▼
+[ ProfileView — Muestra inicial, @username, carga, reintento y hoja de datos de cuenta ]
+       │
+       ▼
+[ ProfileViewModel — Publica estado observable y descarta respuestas canceladas o antiguas ]
+       │
+       ▼
+[ GetUserProfileUseCase — Solicita el perfil del UID actual y distingue un documento ausente ]
+       │
+       ▼
+[ UserProfileRepository.findByID — Puerto existente para leer el perfil ]
+       │
+       ▼
+[ FirestoreUserProfileRepository — Lee users/{uid} sin cambiar campos ni crear documentos ]
+```
+
+`UserProfileComposition.makeProfileViewModel()` inyecta las dependencias y el proveedor del UID. La hoja del engranaje solo muestra `username` y `createdAt`; no permite editar o borrar. El repositorio ficticio de la preview no accede a Firebase.
+
+### 1.5 Recuerdos propios iOS — 7 de noviembre de 2026
+
+```text
+[ ProfileViewModel.load — Coordina perfil y recuerdos en paralelo, con errores separados ]
+       ├──> [ GetUserProfileUseCase — Obtiene el perfil existente por UID ]
+       └──> [ GetCapricesUseCase — Pide los últimos 50 caprichos del usuario ]
+                    │
+                    ▼
+       [ FirestoreCapriceRepository — Filtra userId, ordena timestamp DESC y limita a 50 ]
+                    │
+                    ▼
+[ ProfileView — Dibuja una LazyVGrid de tres columnas con identidad por caprice.id ]
+                    │
+                    ▼
+[ ProfileMemoryCard — Muestra foto o fondo temático, pregunta y estado Activa/Cerrada ]
+       ├──> [ CapriceImageView — Reutiliza Base64/HTTPS con recorte .fill para miniaturas ]
+       └──> [ NavigationLink — Abre ActivePollView con el capricho y el cierre originales ]
+```
+
+`ProfileStyle` es un estilo local de presentación que reproduce los colores, márgenes, medidas y hash de color Android. La cabecera y el selector visual pertenecen solo al perfil iOS. «Dudas» y «resueltas» se calculan sobre los caprichos ya cargados (hasta 50); no son totales globales. «Hice caso» no tiene valor y el icono de estadísticas no navega. El `+` del avatar y el engranaje abren la hoja de ajustes propia descrita en 1.7; no editan el perfil.
+
+El estado de las tarjetas se recalcula cada minuto, sin consultas. La carga de recuerdos tiene progreso, error/reintento y estado vacío; un error no oculta el perfil ni elimina la lista visible. Las respuestas antiguas, canceladas o de otra cuenta se descartan. Un capricho cerrado se abre en el detalle existente en `00:00`; no hay todavía una pantalla de resultados iOS.
+
+Siguen pendientes estadísticas y edición de bio; el borrado de cuenta se incorpora en 1.8; la hoja de ajustes y el desbloqueo se incorporan en 1.7. No se abre otra escucha de amistades ni se añade una colección de recuerdos. `UserProfile` conserva `id`, `username` y `createdAt`; `caprices` conserva el formato compartido actual.
+
+
+### 1.6 Perfiles de amigos iOS — modo visitante
+
+```text
+[ SearchUserView / CapriceFeedView / ActivePollView — Fila, menú o @nickname; conserva el UID seleccionado ]
+       │
+       ▼
+[ FriendProfileView — Verifica la lista compartida y posee su propio ViewModel ]
+       │
+       ▼
+[ UserProfileComposition — Inyecta targetUserID y el proveedor del UID de sesión ]
+       │
+       ▼
+[ ProfileViewModel — Mantiene separados usuario visitado y sesión; protege respuestas tardías ]
+       ├──> [ GetUserProfileUseCase — Lee users/{usuarioVisitado} por el repositorio existente ]
+       └──> [ GetCapricesUseCase — Lee los últimos 50 caprichos de ese mismo UID ]
+       │
+       ▼
+[ ProfileView — Reutiliza el diseño Android; isOwnProfile oculta los controles privados ]
+       │
+       ▼
+[ ActivePollView — Abre el recuerdo seleccionado con authorUsername y la fecha original ]
+```
+
+El modo visitante muestra flecha de vuelta, `@username` en la cabecera, avatar y recuerdos. Oculta engranaje, `+` y hoja de datos de cuenta. La navegación vuelve a la lista de amigos o al feed de origen, y la pestaña propia conserva otra instancia de ViewModel. En el feed los botones del nickname y del contenido son hermanos; `PollRoute` conserva el capricho y el autor para abrir el detalle de forma independiente. En el detalle, el botón del nickname usa `caprice.userID` y vuelve al mismo capricho sin alterar su cierre. La hoja de notificaciones hereda la instancia de amistades mediante `ContentView`; el acceso requiere al autor en esa lista, sin una escucha adicional.
+
+La disponibilidad se obtiene de la lista compartida de amigos aceptados/no bloqueados. Si el UID desaparece se retira la ruta; una carga cancelada no publica datos después. No hay otra escucha, modificación del contrato ni reglas nuevas. La comprobación es de navegación del cliente y no acredita protección adicional en el servidor.
+
 ---
+
+### 1.7 Ajustes y desbloqueo iOS — 7 de noviembre de 2026
+
+```text
+[ ProfileView — Engranaje o + del perfil propio ]
+       │
+       ▼
+[ ProfileSettingsView — Hoja oscura con tirador, fondo #161616 y esquinas de 28 puntos ]
+       ├──> Amigos: cierra la hoja y abre SearchUserView con la instancia compartida
+       ├──> Notificaciones: abre los ajustes nativos de notificaciones de esta app
+       ├──> Cerrar sesión: cierra la hoja y reutiliza el flujo de ContentView / AuthViewModel
+       └──> Privacidad y bloqueos
+                    │
+                    ▼
+[ ProfileSettingsViewModel — Lista, progreso, errores y protección de sesión/cancelación ]
+       ├──> GetBlockedUsersUseCase
+       │       ├──> FriendshipRepository.blockedUserIDs(for: UID de sesión)
+       │       └──> UserProfileRepository.findByID: resuelve los perfiles y los ordena
+       └──> UnblockUserUseCase
+               └──> FriendshipRepository.unblockUser(_:by:)
+                            │
+                            ▼
+[ FirestoreFriendshipRepository — DELETE userBlocks/{UID de sesión}/blockedUsers/{UID elegido} ]
+```
+
+La consulta omite perfiles ausentes o mal formados y propaga errores reales de red/permisos; cargar la lista no borra nada. El desbloqueo solo quita su fila al confirmarse. No recrea `friendships` ni borra el bloqueo de la otra persona. El resultado de búsqueda compartido limpia su estado local tras un desbloqueo confirmado; enviar una nueva solicitud sigue comprobando bloqueos en ambos sentidos.
+
+`UserProfileComposition.makeProfileSettingsViewModel()` inyecta los dos casos de uso y el UID de Firebase Auth. Cerrar la hoja cancela sus tareas y limpia el estado. Los resultados antiguos o de otra cuenta se descartan. Amigos no abre una nueva escucha; Cerrar sesión conserva la alerta y el reinicio de observación si falla. La edición de bio e Idioma no forman parte de esta entrega. El borrado de cuenta se incorpora en 1.8.
+
+### 1.8 Eliminar cuenta iOS — 7 de noviembre de 2026
+
+```text
+[ Perfil propio > Ajustes > Privacidad > Eliminar cuenta permanentemente ]
+       │
+       ▼
+[ Confirmación: contraseña actual o confirmación de la misma cuenta de Google ]
+       │
+       ▼
+[ ProfileSettingsViewModel — Progreso, exclusión de acciones simultáneas y errores por etapa ]
+       │
+       ▼
+[ DeleteAccountUseCase — Comprueba el UID de sesión entre etapas ]
+       ├── 1. AuthRepository.reauthenticateForAccountDeletion: confirma identidad sin borrar datos
+       ├── 2. FriendshipRepository.deleteFriendships: limpia relaciones donde memberIDs contiene el UID
+       ├── 3. UserProfileRepository.deleteProfile: elimina users/{uid} y reservas aún propiedad de ese UID
+       └── 4. AuthRepository.deleteAccount: User.delete(), seguido de limpieza de la sesión Google
+                    │
+                    ▼
+[ Observador existente de Auth — Regresa al acceso y detiene las escuchas de la sesión ]
+```
+
+El adaptador de amistades consulta en servidor y usa lotes de hasta 450 escrituras; la eliminación de perfil busca reservas por `uid` y revalida su propietario en una transacción. El caso de uso no continúa con Auth si falla la limpieza. Si Auth falla después, se muestra que la cuenta sigue activa y se permite reintentar aunque el perfil ya no exista. Firestore y Auth no comparten una transacción; no se promete un borrado global atómico.
+
+El alcance es el mismo que en Android `2cf1948`: amistades, perfil, reserva de username y cuenta de Auth. No se borran caprichos, votos ni documentos de bloqueo. No cambian campos ni reglas. iOS añade reautenticación previa para no descubrir un `requiresRecentLogin` tras limpiar datos. Contraseña temporal, nunca persistida; cancelar Google o usar credenciales incorrectas no inicia escrituras.
 
 ## 2. Guía Rápida de Clases (¿Qué hace cada archivo?)
 
@@ -99,8 +232,8 @@ Este documento describe la autenticación, la reserva atómica del `@username`, 
 | `GetAcceptedFriendsUseCase` | Application | Devuelve la lista de perfiles de tus amigos aceptados excluyendo cualquier usuario bloqueado. |
 | `RespondToFriendRequestUseCase` | Application | Acepta (`ACCEPTED`) o rechaza (elimina el documento) una solicitud de amistad entrante. |
 | `RemoveFriendUseCase` | Application | Elimina el documento `friendships/{minUid_maxUid}` para dejar de ser amigos. |
-| `BlockUserUseCase` / `UnblockUserUseCase` | Application | Añade o quita un bloqueo en `userBlocks/{uid}/blockedUsers/{targetUid}` y rompe la amistad. |
-| `GetBlockedUsersUseCase.kt` | Application | Devuelve los perfiles de los usuarios que tienes bloqueados para poder desbloquearlos en Ajustes. |
+| `BlockUserUseCase` / `UnblockUserUseCase` | Application | Bloquear crea el bloqueo y elimina la amistad; desbloquear solo borra el bloqueo propio, sin recrear la amistad. |
+| `GetBlockedUsersUseCase.kt` / `.swift` | Application | Devuelve los perfiles de los usuarios que tienes bloqueados para poder desbloquearlos en Ajustes. |
 | `FirestoreFriendshipRepository` | Infrastructure | Adaptador que realiza las consultas y transacciones en las colecciones `friendships` y `userBlocks`. |
 | `FriendshipViewModel` | UI / Presentation | Expone el estado de amigos, solicitudes entrantes, resultados de búsqueda y acciones de bloqueo. |
 | `AddFriendScreen.kt` / `FriendsListView.swift` | UI / Presentation | Pantalla *"Tu gente"* con buscador de `@username`, bandeja de solicitudes, lista de amigos y Share Sheet. |
@@ -111,7 +244,7 @@ Este documento describe la autenticación, la reserva atómica del `@username`, 
 | --- | --- | --- |
 | `GetUserProfileUseCase.kt` | Application | Obtiene los datos públicos de `users/{uid}` (propios o de un amigo al visitar su perfil). |
 | `UpdateUserProfileUseCase.kt` | Application | Permite cambiar nombre visible, biografía o `@username` liberando el antiguo en Firestore. |
-| `DeleteAccountUseCase.kt` | Application | Elimina los datos del usuario y borra definitivamente su cuenta de autenticación. |
+| `DeleteAccountUseCase.kt` / `.swift` | Application | Borra amistades, perfil/reserva de username y cuenta de Auth; iOS reautentica antes de limpiar. |
 | `ProfileViewModel.kt` | UI / Presentation | Combina perfil, nº de amigos y caprichos del usuario en `ProfileUiState` y calcula estadísticas. |
 | `ProfileScreen.kt` | UI / Presentation | Dibuja cabecera de perfil, cuadrícula 3x3 de *Recuerdos*, gráfico `DecisionDonutChart` (*Estadísticas*) y *Ajustes*. |
 
