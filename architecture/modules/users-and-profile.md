@@ -245,6 +245,33 @@ Es presentación en memoria, sin operación de dominio o Firebase. No cambia `Us
 
 No se rellena la biografía de ejemplo de la fase local. La lectura no es en tiempo real: ocurre al abrir o actualizar. Android mantiene `remember` y deberá adoptar `users/{uid}.bio` y escrituras parciales; la app Android y su guía no se modifican aquí. El formato está en el contrato de Firebase.
 
+### 1.11 Estadísticas iOS — 7 de noviembre de 2026
+
+```text
+[ ProfileView — Alterna Recuerdos / Estadísticas con indicador lima ]
+       │
+       ▼
+[ ProfileStatisticsView — Dona, categorías, carga y reintento; perfil propio o visitante ]
+       ├──> ProfileCategoryStatistics: cuenta los tipos de los caprichos ya cargados (hasta 50)
+       └──> ProfileViewModel.loadStatistics: controla ID cerrados, versión, sesión y propietario
+                    │
+                    ▼
+[ GetProfileStatisticsUseCase — Filtra timestamp + 300_000 <= ahora y consulta en paralelo ]
+                    │
+                    ▼
+[ VoteRepository.getVotes — Puerto de solo lectura ]
+                    │
+                    ▼
+[ FirestoreVoteRepository — GET servidor: caprices/{capriceID}/votes ]
+                    │
+                    ▼
+[ ProfileDecisionStatistics — firstOptionWins / closedCount; entero sin redondear ]
+```
+
+La tarjeta conserva «Hice caso» como Android, pero explica que el porcentaje representa dudas cerradas en las que ganó la primera opción; no confirma una acción posterior del usuario. Incluye empates/sin votos en el denominador; sin dudas cerradas muestra `—`. El texto X de Y representa las mismas cantidades que el porcentaje. Las categorías son Compras, Planes, Ropa y Otros, con coincidencia de tipo sin distinguir mayúsculas.
+
+Las lecturas se realizan al entrar en Estadísticas, refrescar, reintentar o cambiar el conjunto de ID cerrados. El reloj no repite consultas por cada minuto si el conjunto no cambia. El ViewModel conserva el último resultado para esos ID y descarta peticiones de otra carga/cuenta/perfil. Los fallos reales se muestran con reintento, conservando un resultado anterior cuando existe. No se añaden escrituras, listeners de votos, campos, índices o reglas. La emisión de votos, el poll/resultados y los distintivos de veredicto de los recuerdos continúan pendientes.
+
 ## 2. Guía Rápida de Clases (¿Qué hace cada archivo?)
 
 ### A. Submódulo de Autenticación (`auth/`)

@@ -1,6 +1,6 @@
 # 🗺️ Hoja de Ruta Compartida — Caprichómetro (Android e iOS)
 
-Estado contrastado directamente con el código de ambos repositorios el **7 de noviembre de 2026**: Android `develop`/`feature/voting` revisado hasta `2cf1948`; iOS `feature/profile` hasta `a8aace0`, que incorpora la edición y persistencia de biografía en Firestore. La compilación y las comprobaciones de lógica están verificadas; el guardado y la lectura entre cuentas reales siguen pendientes de prueba manual.
+Estado contrastado directamente con el código de ambos repositorios el **7 de noviembre de 2026**: Android `develop`/`feature/voting` revisado hasta `2cf1948`; iOS `feature/profile` revisado hasta `7ab995b`, que añade Estadísticas con consulta de votos de dudas cerradas sobre la base de bio persistida de `a8aace0`. La compilación y las comprobaciones de lógica están verificadas; el guardado y la lectura entre cuentas reales siguen pendientes de prueba manual.
 
 ---
 
@@ -23,7 +23,7 @@ Estado contrastado directamente con el código de ambos repositorios el **7 de n
 | **Etiquetas de minutos restantes / hora de cierre en Feed y Detalle** | ✅ `Quedan X min` / `Cerró hace X min` + hora cierre | ✅ `Quedan X min` / `Cerró hace X min` + hora cierre | 🟢 Paridad total |
 | **Optimización de consultas Firestore sin bloqueo de índice compuesto** | ✅ Query simple `whereEqualTo` + sort en memoria | ⚠️ Query con `.order(by: "timestamp")` sin índice + bucle secuencial | 🔵 **Falta optimizar en iOS** |
 | **Pestaña y Pantalla de Perfil + Cuadrícula de Recuerdos (3 columnas)** | ✅ `ProfileScreen` + `ProfileViewModel` | ✅ Perfil propio y cuadrícula con estado Activa/Cerrada | 🟢 **Interfaz y lectura disponibles** |
-| **Pestaña de Estadísticas (`DecisionDonutChart` + 4 Categorías)** | ✅ Dibujado en Canvas | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
+| **Pestaña de Estadísticas (dona + 4 categorías)** | ✅ Canvas y votos de dudas cerradas | ✅ `ProfileStatisticsView` + `GetProfileStatisticsUseCase`, con lectura puntual de votos | 🟢 **Implementado en ambos; revisión manual iOS pendiente** |
 | **Ver Perfil de un Amigo desde la lista (Modo visitante)** | ✅ Soportado en `ProfileScreen` | ✅ `FriendProfileView` + `ProfileView` | 🟢 **Implementado en ambos** |
 | **Abrir perfil del autor desde el `@nickname` del feed y detalle** | 🔴 El nickname todavía es texto en `HomeScreen` / `ActivePollScreen` | ✅ Ruta a `FriendProfileView`, también desde un aviso | 🟡 **Falta en Android** |
 | **Pantalla de Veredicto / Resultados (`ResultScreen`)** | ✅ Interactiva y con veredicto real | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
@@ -33,7 +33,7 @@ Estado contrastado directamente con el código de ambos repositorios el **7 de n
 | **Borrado de cuenta, perfil/reserva de username y amistades** | ✅ `DeleteAccountUseCase` | ✅ `DeleteAccountUseCase`, con reautenticación previa | 🟢 **Implementado en ambos; no elimina caprichos/votos/bloqueos** |
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 | **Patrones de Dominio (`Chain of Responsibility` + `Builder` + `State` + `Strategy`)** | ✅ `CapriceValidators` + `Builder` + `PollState` + `VerdictStrategy` | ⚠️ Validación en ViewModel | 🔵 **Falta en iOS** |
-| **Votaciones Reales Persistidas en Firestore** | ✅ Completado (`feature/voting`) | ⏳ Pendiente | 🔵 **Falta en iOS** |
+| **Votaciones Reales Persistidas en Firestore** | ✅ Completado (`feature/voting`) | ⚠️ Solo lectura puntual para estadísticas | 🔵 **Emisión, escucha y poll interactivo pendientes en iOS** |
 
 ---
 
@@ -43,7 +43,7 @@ Estado contrastado directamente con el código de ambos repositorios el **7 de n
 [ Fase 1: Autenticación y Cuentas (feature/authentication) ] ────► ✅ 100% Completada en Android e iOS
 [ Fase 2: Amistades y Bloqueos (feature/friendships) ] ──────────► ✅ Completada (en iOS falta Share Sheet)
 [ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► 🟢 100% Completada en Android e iOS (Paridad Total)
-[ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► Android: perfil y estadísticas; falta persistir bio / iOS: perfil y bio persistida; faltan estadísticas
+[ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► Android: perfil y estadísticas; falta persistir bio / iOS: perfil, bio persistida y estadísticas; faltan distintivos de veredicto
 [ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► 🚀 Android al 100% / Pendiente en iOS
 ```
 
@@ -95,15 +95,20 @@ Revisando el árbol de código de `caprichometro_ios` (`Caprichometro/Domain`, `
 - [x] Añadir la tercera pestaña **Perfil** en `LoggedInView` y cargar el `UserProfile` propio por UID mediante `GetUserProfileUseCase`, con avatar de inicial y `@username` (`75d8a0a`).
 - [x] Cargar los últimos 50 caprichos propios mediante `GetCapricesUseCase`, con progreso y error independientes del perfil (`7a9d1f4`).
 - [x] Implementar la **Cuadrícula de Recuerdos (3 columnas)** con foto opcional recortada o fondo temático, pregunta, estado Activa/Cerrada y apertura del detalle existente. Los distintivos de veredicto dependen de los votos pendientes.
-- [x] Ajustar exclusivamente el perfil iOS al aspecto Android: colores, avatar, márgenes, nombre, selector y degradados de recuerdos. Los indicadores de decisiones y la navegación de estadísticas siguen pendientes; no se muestran porcentajes ficticios.
+- [x] Ajustar exclusivamente el perfil iOS al aspecto Android: colores, avatar, márgenes, nombre, selector y degradados de recuerdos. Los distintivos de veredicto de recuerdos siguen pendientes; estadísticas se incorpora en Tarea 3; no se muestran porcentajes ficticios.
 - [x] Reutilizar la lista compartida de amigos aceptados/no bloqueados para abrir el modo visitante, sin otra escucha. La ruta se retira si desaparece la amistad.
 - [x] Abrir el **Perfil de un amigo** desde su fila, «Ver perfil» en el menú o `@nickname` del feed/detalle (también abierto desde un aviso), con diseño Android, flecha de vuelta y controles privados ocultos. Su ViewModel y sus recuerdos son independientes del perfil propio; los detalles identifican al autor. Guardado en `2839f81`; comprobación manual a cargo del usuario.
 - [x] Mostrar carga inicial, error diferenciado por perfil ausente, reintento y actualización manual; descartar respuestas canceladas, antiguas o de otra cuenta.
 
 ### Tarea 3: 📊 Pestaña de Estadísticas (`DecisionDonutChart` y Categorías)
-- Dentro de `ProfileView`, añadir la pestaña **Estadísticas**:
-  - Gráfico circular tipo dona con el porcentaje central (*"Hice caso de mis amigos en X de Y dudas"*).
-  - Tarjeta *"Mis categorías"* con el desglose en 4 tipos (*Compras*, *Planes*, *Ropa* y *Otros*).
+- [x] Selector funcional Recuerdos/Estadísticas, dona de 92 puntos y tarjeta de cuatro categorías con el diseño Android, también en perfiles de amigos.
+- [x] Categorías calculadas sobre los caprichos cargados del perfil (hasta 50), sin consultas nuevas para contarlos.
+- [x] `GetProfileStatisticsUseCase` lee los votos de dudas cerradas en paralelo a través de `VoteRepository.getVotes` y `FirestoreVoteRepository`, sin escrituras ni listeners. Reutiliza el resultado para los mismos ID y admite refresco/reintento.
+- [x] «Hice caso» se define como victorias de answer1 / todas las dudas cerradas, igual que el cálculo Android; no registra si el usuario siguió una decisión. La tarjeta lo explica y muestra X de Y coherente con el porcentaje. Sin dudas cerradas, `—`; errores reales con reintento.
+- [x] Caché del resumen, control de sesión/propietario, cancelación y versiones para descartar resultados antiguos.
+- [ ] Comprobar diseño, navegación y lectura real de votos Android en iPhone. Compila con SDK 27.2 y supera 32 comprobaciones temporales con repositorios ficticios; no se ejecutaron suites XCTest, simulador o Canvas. Implementado en `7ab995b`; pendiente de comprobación manual en iPhone.
+
+Los distintivos de veredicto en recuerdos, la emisión de votos desde iOS y la pantalla de resultados siguen pendientes. «Ver todas» continúa como texto visual, igual que Android.
 
 ### Tarea 4: 🏁 Pantalla de Veredicto / Resultados (`ResultView`)
 - Implementar la vista de veredicto final que muestra la pregunta, la foto del capricho, las barras porcentuales de cada opción calculadas mediante la estrategia de veredicto y el botón para volver al inicio.
@@ -126,7 +131,7 @@ La hoja y el desbloqueo están en `b001eec`. La eliminación de cuenta compila c
 - Adoptar la arquitectura del Patrón Estado (`PollState`) y Patrón Estrategia (`VerdictStrategy`) documentada en `shared-docs/architecture/modules/voting.md`.
 
 ### Tarea 8: 🗳️ Votaciones en Tiempo Real en Firestore (`feature/voting`)
-- Crear `FirestoreVoteRepository.swift` implementando `VoteRepository`:
+- `Vote`, `VoteRepository.getVotes` y `FirestoreVoteRepository` ya existen para las estadísticas del perfil. Ampliarlos para la votación interactiva:
   - Escribir votos en la subcolección `caprices/{capriceId}/votes/{voterId}` con `option: 1 | 2`, `voterId` y `timestamp`.
   - Escuchar cambios en tiempo real con `addSnapshotListener` sobre la subcolección `votes`.
 - Conectar la pantalla activa (`ActivePollView.swift`) para permitir votar pulsando en la opción A o B, mostrar las barras de porcentaje animadas en tiempo real una vez votado y bloquear votos cuando expire la cuenta atrás de 5 minutos.

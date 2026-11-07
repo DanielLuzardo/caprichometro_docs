@@ -71,6 +71,9 @@ caprices/{documentID}/votes/{voterId}
 
 ## Votaciones en Tiempo Real (feature/voting)
 
+- iOS ya tiene lectura puntual para Estadísticas mediante `VoteRepository.getVotes`: consulta en servidor únicamente los caprichos cerrados del perfil, sin emitir votos ni abrir listeners. No modifica el esquema. Omite opciones distintas de 1/2 y propaga errores de consulta; para compatibilidad con Android, un `voterId` ausente usa el ID del documento y un timestamp ausente usa 0.
+- El indicador de perfil llamado «Hice caso» en Android e iOS calcula victorias de la primera opción entre todas las dudas cerradas cargadas (hasta 50). Empates y dudas sin votos no suman victorias; no se persiste una confirmación de que el usuario siguió la decisión.
+
 - Los votos se guardan en la subcolección `caprices/{documentID}/votes/{voterId}`.
 - El ID del documento de voto es obligatoriamente el `voterId` (UID de Firebase Auth). Esto hace que cada amigo solo pueda tener 1 voto activo por capricho de forma idempotente.
 - El campo `option` toma el valor numérico `1` para `answer1` y `2` para `answer2`.
