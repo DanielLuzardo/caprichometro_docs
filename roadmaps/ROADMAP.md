@@ -25,8 +25,8 @@ Estado contrastado directamente con el código de ambos repositorios el **7 de n
 | **Optimización de consultas Firestore sin bloqueo de índice compuesto** | ✅ Query simple `whereEqualTo` + sort en memoria | ⚠️ Query con `.order(by: "timestamp")` sin índice + bucle secuencial | 🔵 **Falta optimizar en iOS** |
 | **Pestaña y Pantalla de Perfil + Cuadrícula de Recuerdos (3 columnas)** | ✅ `ProfileScreen` + `ProfileViewModel` | ✅ Perfil propio y cuadrícula con estado Activa/Cerrada | 🟢 **Interfaz y lectura disponibles** |
 | **Pestaña de Estadísticas (`DecisionDonutChart` + 4 Categorías)** | ✅ Dibujado en Canvas | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
-| **Ver Perfil de un Amigo desde la lista (Modo visitante)** | ✅ Soportado en `ProfileScreen` | ✅ `FriendProfileView` + `ProfileView` | 🟢 **Implementado en ambos** |
-| **Abrir perfil del autor desde el @nickname del feed y detalle** | âœ… HomeScreen + ActivePollScreen clicables | âœ… Ruta a FriendProfileView, tambiÃ©n desde un aviso | ðŸŸ¢ **Paridad total** |
+| **Ver Perfil de un Amigo desde la lista (Modo visitante)** | âœ… ProfileScreen + Opciones (Eliminar/Bloquear) | âš ï¸ FriendProfileView (falta menÃº contextual) | ðŸŸ¡ **Falta opciones en iOS** |
+| **Abrir perfil del autor desde el @nickname y avatar (Feed, Detalle y Resultados)** | âœ… HomeScreen, ActivePollScreen y ResultScreen clicables | âš ï¸ FriendProfileView accesible desde feed/detalle; falta ResultView | ðŸŸ¡ **Falta ResultView en iOS** |
 | **Pantalla de Veredicto / Resultados (`ResultScreen`)** | ✅ Interactiva y con veredicto real | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 | **Biografía persistida y visible al visitar perfiles** | ⚠️ Solo `remember`, sin campo en el modelo | ✅ `users/{uid}.bio`, edición propia y lectura de amigos | 🟡 **Falta persistencia en Android** |
 | **Hoja de Ajustes: Amigos, Notificaciones y Cerrar sesión** | ✅ `ProfileScreen` | ✅ `ProfileSettingsView`, con diseño Android | 🟢 **Implementado en ambos** |
@@ -62,8 +62,10 @@ Android `2cf1948` cubre las cinco fases descritas a continuación. La biografía
   - Patrón Estado (`PollState`: `Active`, `Voted`, `Author`, `Expired`) en el ciclo de vida del capricho.
   - Patrón Estrategia (`VerdictStrategy`: `Majority`, `Tie`, `NoQuorum`) para el cálculo del veredicto final.
   - Interacción táctil en `ActivePollScreen.kt` con barras animadas de porcentaje en tiempo real y recuento de votos reales.
-  - Pantalla de veredicto final `ResultScreen.kt` vinculada al resultado real de la votación.
-  - **73 tests unitarios superados con éxito** (`gradlew testDebugUnitTest`).
+  - Pantalla de veredicto final `ResultScreen.kt` vinculada al resultado real de la votaciÃ³n con avatar y tÃ­tulo clicables hacia el perfil del autor en modo visitante.
+  - MenÃº contextual en perfil visitante (`ProfileScreen.kt`): opciones funcionales Â«Eliminar amigoÂ» (`removeFriend`) y Â«Bloquear usuarioÂ» (`blockUser`) con diÃ¡logos de confirmaciÃ³n y salida reactiva.
+  - Robustez y prevenciÃ³n de crash en perfil: soluciÃ³n a `NullPointerException` en `verdictCache` (`ConcurrentHashMap`) ante recuerdos con 0 votos o empate mediante enum `CachedVerdict`.
+  - **76 tests unitarios superados con Ã©xito** (`gradlew testDebugUnitTest`).
 
 ---
 
@@ -100,6 +102,7 @@ Revisando el árbol de código de `caprichometro_ios` (`Caprichometro/Domain`, `
 - [x] Reutilizar la lista compartida de amigos aceptados/no bloqueados para abrir el modo visitante, sin otra escucha. La ruta se retira si desaparece la amistad.
 - [x] Abrir el **Perfil de un amigo** desde su fila, «Ver perfil» en el menú o `@nickname` del feed/detalle (también abierto desde un aviso), con diseño Android, flecha de vuelta y controles privados ocultos. Su ViewModel y sus recuerdos son independientes del perfil propio; los detalles identifican al autor. Guardado en `2839f81`; comprobación manual a cargo del usuario.
 - [x] Mostrar carga inicial, error diferenciado por perfil ausente, reintento y actualización manual; descartar respuestas canceladas, antiguas o de otra cuenta.
+- [ ] AÃ±adir menÃº de opciones de amigo (3 puntos verticales / context menu) en la cabecera de `FriendProfileView`: permitir Â«Eliminar amigoÂ» y Â«Bloquear usuarioÂ» con alerta de confirmaciÃ³n nativa, cerrando la vista al completar (paridad con Android `ProfileScreen`).
 
 ### Tarea 3: 📊 Pestaña de Estadísticas (`DecisionDonutChart` y Categorías)
 - Dentro de `ProfileView`, añadir la pestaña **Estadísticas**:
@@ -108,6 +111,7 @@ Revisando el árbol de código de `caprichometro_ios` (`Caprichometro/Domain`, `
 
 ### Tarea 4: 🏁 Pantalla de Veredicto / Resultados (`ResultView`)
 - Implementar la vista de veredicto final que muestra la pregunta, la foto del capricho, las barras porcentuales de cada opción calculadas mediante la estrategia de veredicto y el botón para volver al inicio.
+- [ ] Cabecera con avatar e inicial del autor y tÃ­tulo clicables para navegar a `FriendProfileView` (paridad con Android `ResultScreen`).
 
 ### Tarea 5: ⚙️ Hoja de Ajustes, Desbloqueo de Usuarios y Borrado de Cuenta
 - [x] Hoja inferior oscura con diseño Android: **Amigos** (con contador), **Notificaciones**, **Privacidad** y **Cerrar sesión** en rojo.
