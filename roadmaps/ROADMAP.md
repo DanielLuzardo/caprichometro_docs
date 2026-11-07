@@ -30,7 +30,7 @@ Estado contrastado directamente con el código de ambos repositorios el **7 de n
 | **Biografía persistida y visible al visitar perfiles** | ⚠️ Solo `remember`, sin campo en el modelo | ✅ `users/{uid}.bio`, edición propia y lectura de amigos | 🟡 **Falta persistencia en Android** |
 | **Hoja de Ajustes: Amigos, Notificaciones y Cerrar sesión** | ✅ `ProfileScreen` | ✅ `ProfileSettingsView`, con diseño Android | 🟢 **Implementado en ambos** |
 | **Listar y desbloquear usuarios desde Privacidad** | ✅ `GetBlockedUsersUseCase` + `UnblockUserUseCase` | ✅ Mismos casos de uso y ruta de datos | 🟢 **Implementado en ambos** |
-| **Borrado de cuenta, perfil/reserva de username y amistades** | ✅ `DeleteAccountUseCase` | ✅ `DeleteAccountUseCase`, con reautenticación previa | 🟢 **Implementado en ambos; no elimina caprichos/votos/bloqueos** |
+| **Borrado de cuenta (Cascada: perfil, username, amistades, caprichos y bloqueos)** | âœ… DeleteAccountUseCase (limpieza total en cascada) | âš ï¸ Limpia amistades y perfil; pendiente caprichos/bloqueos | ðŸŸ¢ **Android completo (GDPR)** |
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 | **Patrones de Dominio (`Chain of Responsibility` + `Builder` + `State` + `Strategy`)** | ✅ `CapriceValidators` + `Builder` + `PollState` + `VerdictStrategy` | ⚠️ Validación en ViewModel | 🔵 **Falta en iOS** |
 | **Votaciones Reales Persistidas en Firestore** | ✅ Completado (`feature/voting`) | ⏳ Pendiente | 🔵 **Falta en iOS** |
