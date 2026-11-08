@@ -122,8 +122,8 @@ CaprichometroTests/
 - `ProfileSettingsView` añade en Privacidad el botón rojo y la confirmación. Mientras se borra, muestra progreso, bloquea acciones y evita cerrar la hoja por deslizamiento. La contraseña no se persiste ni se registra. El engranaje propio también está disponible si falta el perfil, para poder reintentar una eliminación parcial o borrar una cuenta social sin perfil.
 - La limpieza consulta el servidor: caprichos por `userId` en páginas de hasta 450, y votos, bloqueos salientes y amistades en lotes repetidos de hasta 450. No reutiliza la consulta de los 50 recuerdos. Conserva cada capricho hasta confirmar el borrado de sus votos y después elimina ese padre individualmente, sin agrupar documentos con fotos Base64 grandes en un lote. Las reservas se buscan por `uid` y se comprueba su propietario dentro de la transacción que borra el perfil. Auth y Firestore no son atómicos; los errores indican limpieza incompleta o cuenta de Auth todavía activa y permiten reintentar. No borra votos propios en caprichos ajenos ni bloqueos creados por otras cuentas. Consulta el contrato y el roadmap para el alcance y sus limitaciones; no afirmes que elimina todos los datos del usuario. La ampliación compila con SDK 27.2 y supera 76 comprobaciones temporales de lógica con repositorios ficticios; el borrado real y los permisos de Firebase quedan pendientes de prueba con una cuenta de prueba.
 
-- `ProfileBiographyEditor` conserva un `draft` separado y espera un guardado asíncrono. `ProfileViewModel.saveBiography` solo permite el UID del perfil propio, evita duplicados, publica tras el éxito y mantiene error/reintento en el editor. Una versión de biografía impide que una lectura anterior sobrescriba el guardado; se descartan cancelación y cambio de cuenta. El modelo visible es la fuente del texto, sin copia local independiente de la bio.
-- `UpdateUserBiographyUseCase` utiliza `UserProfileRepository.updateBiography`; el adaptador verifica el UID de Auth y ejecuta `updateData(["bio": biography])`. `UserProfile` mantiene el inicializador anterior con `bio: ""` por defecto. Lecturas por UID y username admiten `bio` ausente o no cadena como vacío; un campo opcional roto no invalida el perfil. No se migra ni rellena texto de ejemplo. Android ya persiste `bio`; consulta el contrato para las diferencias del editor y las comprobaciones pendientes.
+- `ProfileBiographyEditor` conserva un `draft` separado y espera un guardado asíncrono. `ProfileViewModel.saveBiography` solo permite el UID del perfil propio, evita duplicados, publica tras el éxito y mantiene error/reintento en el editor. Una versión de biografía impide que una lectura anterior sobrescriba el guardado; se descartan cancelación y cambio de cuenta. El modelo visible es la fuente del texto, sin copia local independiente de la bio. Guardar con el campo vacío utiliza el mismo flujo y escribe `bio: ""`; el editor se cierra tras el éxito. Cancelar no guarda.
+- `UpdateUserBiographyUseCase` valida el UID y admite texto vacío para borrar la bio; utiliza `UserProfileRepository.updateBiography`; el adaptador verifica el UID de Auth y ejecuta `updateData(["bio": biography])`. `UserProfile` mantiene el inicializador anterior con `bio: ""` por defecto. Lecturas por UID y username admiten `bio` ausente o no cadena como vacío; un campo opcional roto no invalida el perfil. No se migra ni rellena texto de ejemplo. Android ya persiste `bio`; consulta el contrato para las diferencias del editor y las comprobaciones pendientes.
 
 - `ProfileStatisticsView` reproduce las tarjetas Android: dona de 92 puntos con trazo de 11 y cuatro categorías en círculos de 54, con colores compartidos. `ProfileView` mantiene el selector en `@State`; la flecha propia vuelve a recuerdos y el menú de estadísticas abre ajustes. El visitante conserva la vuelta a su origen.
 - `Domain/UserProfile/ProfileStatistics.swift` define categorías y resumen de decisiones; `Domain/Voting` incorpora `Vote` y un `VoteRepository` con lectura puntual, voto propio, guardado y observación. `GetProfileStatisticsUseCase` consulta concurrentemente votos de dudas cerradas; `Infrastructure/Voting/FirestoreVoteRepository` usa `getDocuments(source: .server)`. La composición se añade a `makeProfileViewModel`; la preview utiliza un repositorio ficticio de votos, sin ejecutarla.
@@ -145,6 +145,8 @@ CaprichometroTests/
 - Resultados, barras y distintivos de Recuerdos están implementados; el patrón completo `PollState` sigue pendiente. El ocultamiento previo al voto es de UI, sin nuevas reglas de servidor.
 
 ## 6. Validación, pruebas y ejecución
+
+Daniel confirmó el **8 de noviembre de 2026** que ha realizado las comprobaciones manuales de todos los flujos iOS ya implementados. Las notas históricas de esta guía que los dejaban pendientes de revisión manual quedan resueltas por esa confirmación; no representan trabajo abierto.
 
 La base iOS revisada contiene estas validaciones:
 
@@ -211,6 +213,8 @@ El 8 de noviembre de 2026 compiló `ResultView` con SDK 27.2 para iOS Simulator 
 
 El 8 de noviembre de 2026 compilaron los distintivos de Recuerdos con SDK 27.2 para iOS Simulator arm64, sin simulador/Canvas. Pasaron 69 comprobaciones temporales con repositorios ficticios (42 de regresión de Estadísticas y 27 de resultados por capricho, carga compartida, visitante, cierre, límite 50 y errores/sesión/cancelación). No se ejecutaron suites XCTest ni se consultó Firebase real. Pendiente en iPhone: aspecto de los indicadores con/sin foto, apertura del resultado, cierre de una duda y alternancia de pestañas sin recarga extra.
 
+El 8 de noviembre de 2026 compiló el borrado de biografía directamente en `develop` con SDK 27.2, sin simulador/Canvas. Pasaron 30 comprobaciones con repositorios ficticios sobre guardado vacío, lectura posterior, metadatos, errores/reintento, cancelación y sesión. No se ejecutaron suites XCTest ni se escribió en Firebase real. Pendiente revisar en iPhone Guardar vacío, Cancelar y reabrir el perfil.
+
 ## 7. Seguridad y tratamiento de datos
 
 - `AppDelegate` ejecuta `FirebaseApp.configure()` y `CaprichometroApp` lo conecta mediante `@UIApplicationDelegateAdaptor`. Conserva una única inicialización.
@@ -236,6 +240,8 @@ El 8 de noviembre de 2026 compilaron los distintivos de Recuerdos con SDK 27.2 p
 - Para diagnosticar solicitudes, revisa el error registrado por `FriendRequestsViewModel`. Los mensajes informativos de Analytics o StoreKit no identifican por sí solos el fallo de ese flujo.
 
 ## 8. Documentación y entrega de cambios
+
+- Cuando Daniel confirme que continuamos con otra tarea («perfecto», «seguimos» o equivalente), toma el bloque anterior como aceptado funcionalmente por él y no añadas pendientes genéricos de pruebas manuales. Registra los fallos concretos si aparecen. Distingue esa aceptación de los tests automáticos o compilaciones ejecutados por el agente, que solo se atribuyen cuando se han realizado.
 
 - Mantén el README iOS alineado con el código. La creación actual usa pregunta y dos opciones; no la describas como el formulario anterior de nombre y precio.
 - El historial iOS anterior procede de `develop-ios` del monorepo. El proyecto actual está en el repositorio separado; consulta el flujo de Git compartido para su integración.
