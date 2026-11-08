@@ -174,7 +174,9 @@ La consulta omite perfiles ausentes o mal formados y propaga errores reales de r
 
 `UserProfileComposition.makeProfileSettingsViewModel()` inyecta los dos casos de uso y el UID de Firebase Auth. Cerrar la hoja cancela sus tareas y limpia el estado. Los resultados antiguos o de otra cuenta se descartan. Amigos no abre una nueva escucha; Cerrar sesión conserva la alerta y el reinicio de observación si falla. Idioma no forma parte de esta entrega; la edición local de bio se incorpora en 1.9. El borrado de cuenta se incorpora en 1.8.
 
-### 1.8 Eliminar cuenta iOS — 7 de noviembre de 2026
+### 1.8 Eliminar cuenta iOS — etapa inicial del 7 de noviembre de 2026
+
+Esta etapa inicial se amplía con la limpieza de caprichos, votos y bloqueos salientes de 1.12; se conserva como historial.
 
 ```text
 [ Perfil propio > Ajustes > Privacidad > Eliminar cuenta permanentemente ]
@@ -272,6 +274,56 @@ La tarjeta conserva «Hice caso» como Android, pero explica que el porcentaje r
 
 Las lecturas se realizan al entrar en Estadísticas, refrescar, reintentar o cambiar el conjunto de ID cerrados. El reloj no repite consultas por cada minuto si el conjunto no cambia. El ViewModel conserva el último resultado para esos ID y descarta peticiones de otra carga/cuenta/perfil. Los fallos reales se muestran con reintento, conservando un resultado anterior cuando existe. No se añaden escrituras, listeners de votos, campos, índices o reglas. La emisión de votos, el poll/resultados y los distintivos de veredicto de los recuerdos continúan pendientes.
 
+### 1.12 Borrado ampliado de cuenta iOS — 7 de noviembre de 2026
+
+```text
+[ Perfil > Ajustes > Privacidad > Eliminar cuenta ]
+       │
+       ▼
+[ DeleteAccountUseCase — mismo UID en todas las etapas; propaga errores ]
+       ├── 1. Reautenticar por contraseña o Google, antes de borrar documentos
+       ├── 2. CapriceRepository.deleteCaprices(for: uid)
+       │       └── FirestoreCapriceRepository
+       │             ├── GET servidor: caprices where userId == uid, hasta 450
+       │             ├── Por cada capricho: borrar votes en lotes repetidos de hasta 450
+       │             ├── Tras limpiar los votos de cada capricho: borrar ese padre individualmente
+       │             └── Repetir hasta no encontrar caprichos propios
+       ├── 3. FriendshipRepository.deleteBlocks(for: uid)
+       │       └── GET servidor + lotes: userBlocks/{uid}/blockedUsers
+       ├── 4. FriendshipRepository.deleteFriendships(for: uid)
+       ├── 5. UserProfileRepository.deleteProfile(for: uid)
+       └── 6. AuthRepository.deleteAccount(userID: uid)
+```
+
+Los dos puertos nuevos son obligatorios y `UserProfileComposition` conecta sus implementaciones reales. La consulta de borrado no usa el límite de 50 de los recuerdos. Cada capricho se conserva mientras se borran sus votos: si falla una consulta o un commit, el reintento todavía puede encontrar ese padre. Después se borra individualmente para no agrupar muchos documentos con fotos Base64 grandes en una escritura. Las lecturas de borrado usan servidor, no una caché vacía como prueba de limpieza. Se comprueba la sesión antes y después de las consultas y antes de seguir con las etapas restantes.
+
+El alcance coincide con Android `851d2dc`: todos los votos dentro de los caprichos propios y los bloqueos creados por la cuenta, además de la limpieza previa. No incluye votos propios en caprichos ajenos ni bloqueos creados por otros. Las fotos Base64 desaparecen con el documento del capricho; no hay una operación adicional de Storage. La confirmación enumera el alcance. Si falla una limpieza, no se llama a Auth y se avisa de que parte de los datos puede haberse borrado; si falla Auth al final, se indica que la cuenta sigue activa. Ambos casos permiten reintentar. La operación completa no es una transacción global entre Firestore y Auth ni un bloqueo frente a escrituras concurrentes.
+
+Compilación verificada con SDK 27.2 para iOS Simulator arm64, sin arrancar simulador ni Canvas. Un ejecutable temporal superó 76 comprobaciones de lógica con repositorios ficticios: orden, UID, fallos de las etapas nuevas, interrupción antes de Auth, reintento, cancelación, progreso y duplicados, además de la regresión de ajustes. No ejecuta Firebase ni suites XCTest. El borrado real y los permisos se comprueban después con una cuenta de prueba; no se han borrado cuentas reales. No cambian campos, reglas ni dependencias.
+
+### 1.13 Eliminar y bloquear desde el perfil visitante iOS — 8 de noviembre de 2026
+
+```text
+[ Perfil de un amigo — tres puntos de ProfileView ]
+       │
+       ▼
+[ FriendProfileView > FriendProfileOptionsView — hoja con @username y dos acciones ]
+       │ seleccionar acción, cerrar hoja y confirmar
+       ▼
+[ Tarea SwiftUI + FriendRequestsViewModel compartido — progreso y exclusión de duplicados ]
+       ├── Eliminar: RemoveFriendUseCase > removeFriendship (transacción existente)
+       └── Bloquear: BlockUserUseCase > blockUser (bloqueo y retirada de amistad existentes)
+                    │
+                    ├── Éxito: actualiza la lista compartida y vuelve atrás
+                    └── Error: conserva el perfil y muestra un mensaje; se puede reintentar
+```
+
+La hoja reproduce la composición de Android `057fad1` (colores, username, filas, separador y esquinas de 28). No modifica el perfil propio ni las pantallas de recuerdos/estadísticas. `ProfileView` recibe un callback opcional para abrir las opciones; sus llamadas anteriores conservan valores por defecto. El archivo Swift nuevo entra en el target de aplicación por la carpeta sincronizada de Xcode; no requiere paquetes ni cambios del proyecto.
+
+La vista usa la misma instancia por entorno de `FriendRequestsViewModel`; no abre una segunda observación. Tras volver de una operación asíncrona, eliminar/bloquear comprueban cancelación y UID antes de modificar listas o publicar errores. Las rutas ya existentes retiran el perfil si el UID desaparece de amigos. Cuando se abre desde el buscador, sus callbacks restablecen el estado de solicitud tras eliminar y marcan el resultado como bloqueado tras bloquear. El borrado de amistad y el bloqueo conservan sus operaciones de dominio/Firebase anteriores, sin campos, reglas o colecciones nuevas.
+
+Compilación verificada con SDK 27.2 para iOS Simulator arm64 y 41 comprobaciones temporales con repositorios ficticios, sin Firebase ni suites XCTest. La hoja nativa, confirmaciones, cancelación, vuelta atrás desde cada acceso y operaciones reales se prueban después en iPhone; no se han abierto simuladores ni Canvas.
+
 ## 2. Guía Rápida de Clases (¿Qué hace cada archivo?)
 
 ### A. Submódulo de Autenticación (`auth/`)
@@ -316,7 +368,7 @@ Las lecturas se realizan al entrar en Estadísticas, refrescar, reintentar o cam
 | --- | --- | --- |
 | `GetUserProfileUseCase.kt` | Application | Obtiene los datos públicos de `users/{uid}` (propios o de un amigo al visitar su perfil). |
 | `UpdateUserProfileUseCase.kt` | Application | Permite cambiar nombre visible, biografía o `@username` liberando el antiguo en Firestore. |
-| `DeleteAccountUseCase.kt` / `.swift` | Application | Borra amistades, perfil/reserva de username y cuenta de Auth; iOS reautentica antes de limpiar. |
+| `DeleteAccountUseCase.kt` / `.swift` | Application | Coordina caprichos propios y sus votos, bloqueos salientes, amistades, perfil/reserva de username y Auth; iOS reautentica antes de limpiar y detiene el flujo ante errores. |
 | `ProfileViewModel.kt` | UI / Presentation | Combina perfil, nº de amigos y caprichos del usuario en `ProfileUiState` y calcula estadísticas. |
 | `ProfileScreen.kt` | UI / Presentation | Dibuja cabecera de perfil, cuadrícula 3x3 de *Recuerdos*, gráfico `DecisionDonutChart` (*Estadísticas*) y *Ajustes*. |
 
