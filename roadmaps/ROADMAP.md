@@ -6,6 +6,8 @@ Actualización de perfiles del **8 de noviembre de 2026**: Android `develop`/`fe
 
 ---
 
+Actualización de votaciones del **8 de noviembre de 2026**: iOS incorpora `ResultView`, `CalculateVerdictUseCase` y `StandardVerdictStrategy` sobre `5af86f8`, contrastados con Android `057fad1`. Abre resultados al vencer y directamente para caprichos cerrados, con ganador/empate/cero votos y acceso al perfil del autor amigo. Compilación y 17 comprobaciones de cálculo más 46 de integración verificadas; navegación/diseño y Firebase real pendientes de prueba en iPhone. Los distintivos de recuerdos siguen pendientes.
+
 ## 📊 1. Matriz Real de Paridad (Verificada en Código)
 
 | Funcionalidad / Módulo | Android (Adrián) | iOS (Daniel) | Estado Real |
@@ -29,15 +31,15 @@ Actualización de perfiles del **8 de noviembre de 2026**: Android `develop`/`fe
 | **Pestaña de Estadísticas (dona + 4 categorías)** | ✅ Canvas y votos de dudas cerradas | ✅ `ProfileStatisticsView` + `GetProfileStatisticsUseCase`, con lectura puntual de votos | 🟢 **Implementado en ambos; revisión manual iOS pendiente** |
 | **Ver Perfil de un Amigo desde la lista (Modo visitante)** | ✅ `ProfileScreen` | ✅ `FriendProfileView` + `ProfileView` | 🟢 **Implementado en ambos** |
 | **Eliminar o bloquear desde el perfil visitante** | ✅ `ModalBottomSheet` con confirmaciones y aislamiento (`44cf30a` / `1cf4bc1`) | ✅ Tres puntos, hoja, confirmaciones y acciones compartidas; prueba en iPhone pendiente | 🟢 **Implementado en ambos** |
-| **Abrir perfil del autor desde feed, detalle y resultados** | ✅ Nickname/avatar en `HomeScreen`, `ActivePollScreen` y `ResultScreen` | ⚠️ Nickname del feed/detalle, también desde un aviso; `ResultView` pendiente | 🟡 **Falta el acceso desde resultados en iOS** |
-| **Pantalla de Veredicto / Resultados (`ResultScreen`)** | ✅ Interactiva y con veredicto real | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
+| **Abrir perfil del autor desde feed, detalle y resultados** | ✅ Nickname/avatar en `HomeScreen`, `ActivePollScreen` y `ResultScreen` | ✅ Nickname en feed/detalle y título/avatar en resultados, también desde avisos | 🟢 **Implementado en ambos; navegación iOS pendiente de prueba manual** |
+| **Pantalla de Veredicto / Resultados (`ResultScreen`)** | ✅ Interactiva y con veredicto real | ✅ `ResultView`, ganador/empate/cero votos, apertura automática y directa si cerrado | 🟢 **Implementado en ambos; revisión manual iOS pendiente** |
 | **Biografía persistida y visible al visitar perfiles** | ✅ `UserProfile.bio` + `UpdateBioUseCase`, escritura parcial | ✅ `users/{uid}.bio`, edición propia y lectura de amigos | 🟢 **Campo compartido implementado; pruebas entre cuentas pendientes** |
 | **Hoja de Ajustes: Amigos, Notificaciones y Cerrar sesión** | ✅ `ProfileScreen` | ✅ `ProfileSettingsView`, con diseño Android | 🟢 **Implementado en ambos** |
 | **Listar y desbloquear usuarios desde Privacidad** | ✅ `GetBlockedUsersUseCase` + `UnblockUserUseCase` | ✅ Mismos casos de uso y ruta de datos | 🟢 **Implementado en ambos** |
 | **Borrado de cuenta y limpieza asociada** | ⚠️ Añade caprichos propios, sus votos y bloqueos salientes; no comprueba todos los errores de limpieza | ✅ Mismo alcance, reautenticación, lotes de 450, errores y reintento; prueba real pendiente | 🟡 **Alcance alineado; robustez del borrado Android pendiente** |
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
-| **Patrones de Dominio (`Chain of Responsibility` + `Builder` + `State` + `Strategy`)** | ✅ `CapriceValidators` + `Builder` + `PollState` + `VerdictStrategy` | ⚠️ Validación en ViewModel | 🔵 **Falta en iOS** |
-| **Votaciones Reales Persistidas en Firestore** | ✅ Completado (`feature/voting`) | ✅ Guardado, voto propio, escucha, recuentos y barras en vivo; prueba real pendiente | 🟢 **Base interactiva implementada en ambos; resultados iOS pendientes** |
+| **Patrones de Dominio (`Chain of Responsibility` + `Builder` + `State` + `Strategy`)** | ✅ `CapriceValidators` + `Builder` + `PollState` + `VerdictStrategy` | ⚠️ `VerdictStrategy` implementado; validación en ViewModel y `PollState` pendiente | 🟡 **Faltan Chain, Builder y State en iOS** |
+| **Votaciones Reales Persistidas en Firestore** | ✅ Completado (`feature/voting`) | ✅ Guardado, voto propio, escucha, recuentos y barras en vivo; prueba real pendiente | 🟢 **Guardado, escucha y resultados implementados en ambos; pruebas reales pendientes** |
 
 ---
 
@@ -48,7 +50,7 @@ Actualización de perfiles del **8 de noviembre de 2026**: Android `develop`/`fe
 [ Fase 2: Amistades y Bloqueos (feature/friendships) ] ──────────► ✅ Completada (en iOS falta Share Sheet)
 [ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► Base disponible en ambos; visor de fotos con zoom pendiente en iOS
 [ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► Perfil, bio y estadísticas en ambos; menú visitante disponible en ambos; distintivos de veredicto pendientes en iOS
-[ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► Android completo; iOS guarda y escucha, resultados pendientes
+[ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► Guardado, escucha y resultados en ambos; distintivos de recuerdos iOS y pruebas reales pendientes
 ```
 
 ---
@@ -63,7 +65,7 @@ Android `851d2dc` incluye las funciones descritas a continuación. El estado se 
 - **Fase 5 (`feature/voting`):**
   - Subcolección Firestore `caprices/{capriceId}/votes/{voterId}` con protección contra voto duplicado.
   - Patrón Estado (`PollState`: `Active`, `Voted`, `Author`, `Expired`) en el ciclo de vida del capricho.
-  - Patrón Estrategia (`VerdictStrategy`: `Majority`, `Tie`, `NoQuorum`) para el cálculo del veredicto final.
+  - Patrón Estrategia (`VerdictStrategy` con una `StandardVerdictStrategy` para mayoría, empate y cero votos), según el código real `057fad1`. Los tres nombres separados del diseño inicial no son clases implementadas.
   - Interacción táctil en `ActivePollScreen.kt` con barras animadas de porcentaje en tiempo real y recuento de votos reales.
   - Pantalla de veredicto final `ResultScreen.kt` vinculada al resultado real de la votación con avatar y título clicables hacia el perfil del autor en modo visitante.
   - Opciones del perfil visitante: Android conecta `removeFriend` y `blockUser` desde los tres puntos a una hoja inferior con confirmaciones en `44cf30a` / `1cf4bc1`. Al completar la acción vuelve atrás. Contrastado en `057fad1`; los métodos y su composición ya existían.
@@ -119,12 +121,14 @@ Revisando el árbol de código de `caprichometro_ios` (`Caprichometro/Domain`, `
 - [x] Cargar «Hice caso» al entrar al perfil propio o de un amigo, tras leer el perfil y sus recuerdos. Abrir Estadísticas reutiliza la consulta en marcha o su resultado, sin otra lectura por cambiar de pestaña. Con dudas cerradas sin votos da `0 %`; sin dudas cerradas muestra `—`. Los votos Android existentes cuentan y los errores no se convierten en cero. Compilación con SDK 27.2 y 42 comprobaciones locales verificadas el 8 de noviembre de 2026; revisión real en iPhone pendiente.
 - [ ] Comprobar diseño, navegación y lectura real de votos Android en iPhone. Compila con SDK 27.2 y supera 32 comprobaciones temporales con repositorios ficticios; no se ejecutaron suites XCTest, simulador o Canvas. Implementado en `7ab995b`; pendiente de comprobación manual en iPhone.
 
-Los distintivos de veredicto en recuerdos, la emisión de votos desde iOS y la pantalla de resultados siguen pendientes. «Ver todas» continúa como texto visual, igual que Android.
+Los distintivos de veredicto en recuerdos siguen pendientes. La emisión de votos y la pantalla de resultados están implementadas en `feature/voting`, con comprobaciones locales y prueba real en iPhone pendiente. «Ver todas» continúa como texto visual, igual que Android.
 
 ### Tarea 4: 🏁 Pantalla de Veredicto / Resultados (`ResultView`)
-- Implementar la vista de veredicto final que muestra la pregunta, la foto del capricho, las barras porcentuales de cada opción calculadas mediante la estrategia de veredicto y el botón para volver al inicio.
-- [ ] Cabecera con avatar e inicial del autor y título clicables para navegar a `FriendProfileView` (paridad con Android `ResultScreen`).
-- [ ] Abrir resultados al terminar la cuenta atrás; Android ya realiza la transición tras unos 1,2 segundos de mostrar el cierre.
+- [x] `ResultView` con pregunta, foto opcional, barras/cantidades, trofeo al ganador y mensajes propios de empate o ausencia de votos. `CalculateVerdictUseCase`/`StandardVerdictStrategy` reutilizan los votos confirmados del poll; no persisten campos ni abren otro listener.
+- [x] Cabecera con inicial del autor y título/avatar clicables hacia `FriendProfileView` si sigue siendo un amigo accesible.
+- [x] Abrir resultados unos 1,2 segundos después del cierre, como Android, y directamente si el capricho ya está cerrado. Segundo plano cancela la espera; al volver comprueba el plazo original.
+- [x] Flecha y botón de vuelta: desde Crear limpia la ruta y selecciona Inicio; desde feed/recuerdos/avisos vuelve al origen. La cabecera del resultado no se duplica con la barra nativa.
+- [ ] Comprobar en iPhone diseño, cierre y reapertura desde cada origen, regreso, foto y perfil. Compila con SDK 27.2 y supera 17 comprobaciones de cálculo y 46 de integración con datos ficticios; no acredita navegación real ni Firebase.
 
 ### Tarea 5: ⚙️ Hoja de Ajustes, Desbloqueo de Usuarios y Borrado de Cuenta
 - [x] Hoja inferior oscura con diseño Android: **Amigos** (con contador), **Notificaciones**, **Privacidad** y **Cerrar sesión** en rojo.
@@ -143,7 +147,8 @@ La hoja y el desbloqueo están en `b001eec`. La eliminación de cuenta compila c
 
 ### Tarea 7: 🏛️ Patrones de Diseño en Dominio (`Chain of Responsibility` + `Builder` + `State` + `Strategy`)
 - Desacoplar las validaciones de creación de capricho en una cadena `Validator` en la capa `Domain` y añadir el patrón `Caprice.Builder`.
-- Adoptar la arquitectura del Patrón Estado (`PollState`) y Patrón Estrategia (`VerdictStrategy`) documentada en `shared-docs/architecture/modules/voting.md`.
+- [ ] Adoptar el patrón completo `PollState`; los estados actuales de UI no se dan por esa implementación.
+- [x] `VerdictStrategy` con una implementación estándar y `CalculateVerdictUseCase`, siguiendo el código real Android. Los textos del veredicto permanecen en la vista iOS. Véase [votaciones, apartado 7](../architecture/modules/voting.md).
 
 ### Tarea 8: 🗳️ Votaciones en Tiempo Real en Firestore (`feature/voting`)
 - [x] Ampliar `VoteRepository`/`FirestoreVoteRepository` para emitir y recuperar el voto propio en `caprices/{capriceId}/votes/{voterId}`, conservando `option: 1 | 2`, `voterId` y `timestamp` numérico en ms.
@@ -152,4 +157,5 @@ La hoja y el desbloqueo están en `b001eec`. La eliminación de cuenta compila c
 - [ ] Probar guardado/restauración, permisos, plazo y concurrencia reales entre cuentas iOS/Android. Compila con SDK 27.2 y supera 40 comprobaciones locales de votación más 42 de regresión de Estadísticas, sin Firebase ni suites XCTest.
 - [x] Escuchar votos en tiempo real mediante `ObserveVotesUseCase`/`AsyncThrowingStream` y mostrar recuentos y barras como Android. Porcentajes para autor, votantes y cerrados; total visible antes de votar. Tarjetas con borde interior y margen lateral para evitar recortes del `Form`. La primera lista debe estar confirmada por servidor. Tarea cancelable por sesión/acceso/segundo plano y reintento sin duplicar listeners.
 - [ ] Comprobar la actualización en vivo entre iOS/Android, permisos, metadata del SDK y animaciones en iPhone. Compilación con SDK 27.2 y 39 comprobaciones temporales de escucha verificadas; se conservan 40 de guardado y 42 de Estadísticas, sin Firebase real ni suites XCTest.
-- [ ] Integrar resultados y veredictos de recuerdos con los votos reales (relacionado con Tarea 4).
+- [x] Integrar resultados con el flujo de votos y el cálculo de veredicto (Tarea 4), esperando el primer snapshot confirmado y conservando datos previos ante errores.
+- [ ] Integrar los distintivos de veredicto en las tarjetas de recuerdos; no se incluyen en esta etapa.

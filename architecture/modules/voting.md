@@ -165,7 +165,7 @@ El ID por UID garantiza una ruta única; no garantiza por sí solo un voto inmut
 
 ## 🍎 6. Estado iOS — votos y porcentajes en tiempo real (8 de noviembre de 2026)
 
-Implementado sobre el paso anterior, contrastado con `ActivePollScreen`/`ActivePollViewModel` de Android `057fad1`.
+Esta etapa se conserva como historial y se amplía con los resultados del apartado 7. Implementado sobre el paso anterior, contrastado con `ActivePollScreen`/`ActivePollViewModel` de Android `057fad1`.
 
 ```text
 ActivePollView .task(id: UID + acceso + segundo plano + reintento)
@@ -189,3 +189,45 @@ Android e iOS muestran porcentajes para el autor, para quien ya votó y en capri
 Verificación: compilación con SDK 27.2 para iOS Simulator arm64 y 39 comprobaciones temporales de escucha con flujos ficticios, más las 40 de guardado y 42 de Estadísticas. Sin simuladores/Canvas, suites XCTest ni Firebase real. Quedan pendientes permisos, metadata del SDK, animaciones y prueba de actualización iOS/Android con dos cuentas/dispositivos.
 
 Pendiente del módulo iOS: pantalla de resultados, estrategias/veredicto, transición al cerrar y distintivos de los recuerdos. No se dan por implementados en este paso.
+
+
+## 🍎 7. Estado iOS — pantalla de resultados y veredicto (8 de noviembre de 2026)
+
+Implementado en `feature/voting` sobre `5af86f8`; referencia contrastada con Android `develop`/`feature/voting` `057fad1`, `VerdictStrategy.kt`, `CalculateVerdictUseCase.kt`, `ResultScreen.kt` y su navegación. Los apartados 5 y 6 describen etapas anteriores. Los apartados 3 y 4 contienen el diseño general: la implementación real Android usa **una sola `StandardVerdictStrategy`** para mayoría, empate y cero votos, no tres clases separadas; iOS sigue esa estructura. El patrón completo `PollState` todavía no está portado.
+
+```text
+FirestoreVoteRepository.observeVotes (flujo existente)
+    └── ActivePollViewModel: votos confirmados + hasLoadedVotes
+        └── verdict: nil antes del primer snapshot confirmado
+            └── CalculateVerdictUseCase.execute(caprice, votes)
+                ├── Filtrar por caprice.id > VoteSummary
+                └── VerdictStrategy > StandardVerdictStrategy
+                    ├── total == 0: noVotes
+                    ├── cantidades iguales (> 0): tie
+                    └── mayor cantidad: winner(option: 1/2)
+                        └── VerdictResult(outcome, summary)
+                            └── ResultView: mensajes + opciones + vuelta
+```
+
+### Capas y datos
+
+- **Dominio:** `VerdictResult` contiene un `VerdictOutcome` y `VoteSummary`; `winningOption` es opcional. `VerdictStrategy` es un protocolo sustituible; `StandardVerdictStrategy` comprueba cero antes de igualdad. Son tipos puros, sin Firebase ni textos de interfaz.
+- **Aplicación:** `CalculateVerdictUseCase` recibe capricho/votos y delega el cálculo. Ignora votos de otro capricho; `VoteSummary` cuenta solo opciones 1/2 y evita división por cero. Porcentajes decimales en barras y enteros truncados en las etiquetas, igual que Android.
+- **Presentación:** `ActivePollViewModel.verdict` reutiliza los votos existentes. No se calcula una falsa ausencia de respuestas antes de cargar. Un fallo inicial muestra error/reintento; si ya había datos, se conserva el último resultado con un aviso. Al perder acceso se oculta y limpia el recuento mediante el flujo existente.
+- `ResultView` no crea otro ViewModel, repositorio o listener. `ActivePollView` conserva la observación y el control de cancelación: como máximo una escucha activa, con espera antes de reemplazarla. Cambiar la composición de SwiftUI puede reiniciar la tarea; no se asume que la suscripción permanezca idéntica durante toda la transición.
+
+### Cierre y navegación
+
+`ActivePollView` sigue siendo la entrada común desde creación, feed, recuerdos y notificaciones. Inicializa la fase de resultado si `Date` ya supera `timestamp + 300_000`. Si se abre activo, una tarea espera el plazo restante y unos 1,2 segundos de cierre antes de sustituir el formulario por el resultado en la misma ruta. No añade otra pantalla a la pila ni reinicia cinco minutos. Se cancela en segundo plano; al regresar comprueba la fecha original y muestra directamente resultados si venció. Son fechas del cliente, sin una nueva garantía de reloj de servidor.
+
+La vista mantiene la escucha después de cerrar para recibir votos confirmados y corregir un recuento atrasado; no congela una copia ni persiste un resultado. Las comprobaciones existentes siguen impidiendo votar desde el cliente al vencer. Abrir ya cerrado omite la lectura puntual inicial del voto propio; la observación sigue activa para cargar el resumen.
+
+`ResultView` reproduce Android: cabecera «El veredicto», inicial del autor, fondo `#0F0F0F`, acento `#D4FF00`, etiqueta «VOTACIÓN CERRADA», foto opcional de 200 puntos, pregunta y dos `PollOptionCard`. La ganadora tiene trofeo, borde lima y porcentajes/cantidades. Empate positivo muestra «¡Empate técnico (50/50)!»; cero votos muestra «Sin respuestas». Título/avatar abren `FriendProfileView` solo para el autor amigo con acceso actual.
+
+Flecha y «Volver con mis amigos» usan el cierre de la ruta. Desde Crear, `CreateCapriceView` limpia su `createdCaprice` y un callback selecciona Inicio en `LoggedInView`; desde feed/recuerdos se vuelve al origen y desde un aviso se cierra su presentación. `ActivePollView` oculta su barra nativa en resultados y el destino de recuerdos deja de forzarla visible, para evitar dos cabeceras.
+
+### Verificación y límites
+
+Compilación correcta para iOS Simulator arm64 con SDK 27.2, sin abrir simulador/Canvas. **17 comprobaciones temporales del cálculo** verifican mayorías, empates, cero votos, cantidades/porcentajes, opciones inválidas, filtrado por capricho, estrategia sustituible y determinismo. **46 comprobaciones de integración** con flujos ficticios incluyen las 39 de escucha anteriores y siete de veredicto: ausencia antes de cargar, vacío confirmado, empate, ganador, error con datos, pérdida de acceso y error inicial sin resultado inventado. Son ejecutables fuera del repo; no suites XCTest ni consultas a Firebase real.
+
+Pendiente en iPhone: transición al vencer, apertura de un capricho ya cerrado desde cada origen, regreso, foto y navegación al perfil; permisos y datos reales entre iOS/Android. Siguen pendientes los distintivos de veredicto de recuerdos, el visor de fotos con zoom y el patrón completo `PollState`. Este paso no añade campos, colecciones, reglas o dependencias.
