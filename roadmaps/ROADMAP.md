@@ -37,7 +37,7 @@ Actualización de perfiles del **8 de noviembre de 2026**: Android `develop`/`fe
 | **Borrado de cuenta y limpieza asociada** | ⚠️ Añade caprichos propios, sus votos y bloqueos salientes; no comprueba todos los errores de limpieza | ✅ Mismo alcance, reautenticación, lotes de 450, errores y reintento; prueba real pendiente | 🟡 **Alcance alineado; robustez del borrado Android pendiente** |
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 | **Patrones de Dominio (`Chain of Responsibility` + `Builder` + `State` + `Strategy`)** | ✅ `CapriceValidators` + `Builder` + `PollState` + `VerdictStrategy` | ⚠️ Validación en ViewModel | 🔵 **Falta en iOS** |
-| **Votaciones Reales Persistidas en Firestore** | ✅ Completado (`feature/voting`) | ⚠️ Emisión y recuperación del voto propio, más lectura de estadísticas; prueba real pendiente | 🔵 **Escucha en vivo, barras y resultados pendientes en iOS** |
+| **Votaciones Reales Persistidas en Firestore** | ✅ Completado (`feature/voting`) | ✅ Guardado, voto propio, escucha, recuentos y barras en vivo; prueba real pendiente | 🟢 **Base interactiva implementada en ambos; resultados iOS pendientes** |
 
 ---
 
@@ -48,7 +48,7 @@ Actualización de perfiles del **8 de noviembre de 2026**: Android `develop`/`fe
 [ Fase 2: Amistades y Bloqueos (feature/friendships) ] ──────────► ✅ Completada (en iOS falta Share Sheet)
 [ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► Base disponible en ambos; visor de fotos con zoom pendiente en iOS
 [ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► Perfil, bio y estadísticas en ambos; menú visitante disponible en ambos; distintivos de veredicto pendientes en iOS
-[ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► 🚀 Android al 100% / Pendiente en iOS
+[ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► Android completo; iOS guarda y escucha, resultados pendientes
 ```
 
 ---
@@ -150,5 +150,6 @@ La hoja y el desbloqueo están en `b001eec`. La eliminación de cuenta compila c
 - [x] Conectar A/B en `ActivePollView` con `ActivePollViewModel` y `CastVoteUseCase`. Recupera el voto al reabrir, marca la opción, impide repetidos/autor/expirados y muestra progreso/error/reintento.
 - [x] Guardado iOS mediante transacción, conservando un voto previo y comprobando capricho, amistad aceptada y bloqueos antes de crear. Compatible en datos con Android `057fad1`, cuyo adaptador usa `set`; no se cambian reglas.
 - [ ] Probar guardado/restauración, permisos, plazo y concurrencia reales entre cuentas iOS/Android. Compila con SDK 27.2 y supera 40 comprobaciones locales de votación más 42 de regresión de Estadísticas, sin Firebase ni suites XCTest.
-- [ ] Escuchar votos en tiempo real y mostrar recuentos/barras animadas para autor y amigos que hayan votado.
+- [x] Escuchar votos en tiempo real mediante `ObserveVotesUseCase`/`AsyncThrowingStream` y mostrar recuentos y barras como Android. Porcentajes para autor, votantes y cerrados; total visible antes de votar. Tarjetas con borde interior y margen lateral para evitar recortes del `Form`. La primera lista debe estar confirmada por servidor. Tarea cancelable por sesión/acceso/segundo plano y reintento sin duplicar listeners.
+- [ ] Comprobar la actualización en vivo entre iOS/Android, permisos, metadata del SDK y animaciones en iPhone. Compilación con SDK 27.2 y 39 comprobaciones temporales de escucha verificadas; se conservan 40 de guardado y 42 de Estadísticas, sin Firebase real ni suites XCTest.
 - [ ] Integrar resultados y veredictos de recuerdos con los votos reales (relacionado con Tarea 4).

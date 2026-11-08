@@ -131,6 +131,8 @@ classDiagram
 
 ## 🍎 5. Estado iOS — primer paso: guardar el voto (8 de noviembre de 2026)
 
+Esta etapa se conserva como historial; se amplía con la escucha del apartado 6.
+
 Implementado en `feature/voting`, contrastado con Android `057fad1`. El estado anterior de este documento describe el módulo completo y la referencia Android; iOS solo incorpora aquí persistencia y recuperación, además de la lectura previa de Estadísticas.
 
 ```text
@@ -159,3 +161,31 @@ El ID por UID garantiza una ruta única; no garantiza por sí solo un voto inmut
 **Verificado:** compilación con SDK 27.2 para iOS Simulator arm64; 40 comprobaciones temporales de caso de uso/ViewModel y 42 de regresión de Estadísticas con repositorios ficticios. Sin simulador/Canvas, suites XCTest ni Firebase real. **Pendiente:** prueba real de transacciones, permisos, concurrencia, voto entre iOS/Android y restauración al reabrir con cuentas de prueba.
 
 **Siguientes pasos:** observar votos en tiempo real, porcentajes/barras del poll, pantalla de resultados y veredictos de recuerdos. No se dan por implementados `PollState`, `ObserveVotesUseCase`, `CalculateVerdictUseCase` ni las estrategias de veredicto en iOS.
+
+
+## 🍎 6. Estado iOS — votos y porcentajes en tiempo real (8 de noviembre de 2026)
+
+Implementado sobre el paso anterior, contrastado con `ActivePollScreen`/`ActivePollViewModel` de Android `057fad1`.
+
+```text
+ActivePollView .task(id: UID + acceso + segundo plano + reintento)
+    └── ActivePollViewModel.observeVotes (espera/cancela la observación anterior)
+        └── ObserveVotesUseCase > VoteRepository.observeVotes
+            └── FirestoreVoteRepository: caprices/{capriceID}/votes
+                query.snapshots(includeMetadataChanges: true)
+                    └── AsyncThrowingStream<[Vote], Error> (solo último snapshot)
+                        └── VoteSummary: cantidades por opción, total y porcentajes
+                            └── PollOptionCard: barra animada + porcentaje + selección
+```
+
+El adaptador comparte el decodificador de `getVotes`, filtra snapshots de caché o con escrituras pendientes y espera la confirmación del servidor. Hasta la primera respuesta muestra carga; una lista vacía confirmada muestra cero. Al cancelar el flujo, se cancela la tarea del adaptador y el SDK retira su listener. No se consulta Firestore desde el reloj.
+
+La observación pertenece a la vista mediante una tarea que permanece esperando el flujo. El ViewModel tiene una sola tarea interna, la cancela/espera antes de reemplazarla y usa versiones/UID para descartar datos antiguos. Cambiar de cuenta o perder acceso elimina las cifras; segundo plano conserva el último recuento y cancela la escucha, que se retoma al volver. Abrir perfiles/hojas no se trata mediante un `onDisappear` manual. Un error mantiene el recuento conocido y ofrece reintento; no se transforma en una lista vacía. Si la escucha confirma el voto mientras termina su envío, no se muestra un fallo de guardado engañoso.
+
+Android e iOS muestran porcentajes para el autor, para quien ya votó y en caprichos cerrados. Un amigo sin votar ve el total y el mensaje para votar, con los porcentajes ocultos. El flujo también detecta el voto propio emitido desde otro dispositivo y bloquea otro envío; una lectura puntual antigua no borra la selección recibida en vivo. La cuenta atrás continúa desactivando votos al llegar a cero. El detalle conserva el recuento; no abre todavía una pantalla final ni añade un trofeo/veredicto.
+
+`VoteSummary` cuenta opciones 1/2 y calcula el porcentaje decimal sin divisiones por cero. Las etiquetas truncan a entero como Android (2 de 3 produce 66 %), y la barra usa la proporción decimal. `PollOptionCard` usa fondo `#1A1A1D`, lima `#D4FF00`, borde `#2C2C30`, esquinas de 14, círculo de 28 y animación de 0,3 s. El borde se dibuja hacia dentro con `strokeBorder`; la fila del `Form` deja 2 puntos laterales para que no se recorte el contorno. Los archivos nuevos pertenecen al target por la carpeta sincronizada; previews con flujos ficticios. No se añaden campos, paquetes, reglas o inicializaciones de Firebase. El ocultamiento previo al voto es de presentación, sin protección nueva de servidor.
+
+Verificación: compilación con SDK 27.2 para iOS Simulator arm64 y 39 comprobaciones temporales de escucha con flujos ficticios, más las 40 de guardado y 42 de Estadísticas. Sin simuladores/Canvas, suites XCTest ni Firebase real. Quedan pendientes permisos, metadata del SDK, animaciones y prueba de actualización iOS/Android con dos cuentas/dispositivos.
+
+Pendiente del módulo iOS: pantalla de resultados, estrategias/veredicto, transición al cerrar y distintivos de los recuerdos. No se dan por implementados en este paso.

@@ -71,7 +71,7 @@ caprices/{documentID}/votes/{voterId}
 
 ## Votaciones en Tiempo Real (feature/voting)
 
-- iOS tiene lectura puntual para Estadísticas mediante `VoteRepository.getVotes`, recuperación del voto propio con `getUserVote` y emisión con `castVote` desde `ActivePollView`. Estadísticas consulta en servidor los caprichos cerrados del perfil y no realiza escrituras. La escucha en tiempo real aún no está implementada en iOS. No modifica el esquema. Omite opciones distintas de 1/2 y propaga errores de consulta; para compatibilidad con Android, un `voterId` ausente usa el ID del documento y un timestamp ausente usa 0.
+- iOS tiene lectura puntual para Estadísticas mediante `VoteRepository.getVotes`, recuperación del voto propio con `getUserVote` y emisión con `castVote` desde `ActivePollView`. Estadísticas consulta en servidor los caprichos cerrados del perfil y no realiza escrituras. El detalle ya escucha la misma subcolección con `observeVotes` para mostrar recuentos y porcentajes en vivo. El adaptador espera snapshots confirmados por servidor antes de publicar las cifras; Estadísticas conserva sus lecturas puntuales. No modifica el esquema. Omite opciones distintas de 1/2 y propaga errores de consulta; para compatibilidad con Android, un `voterId` ausente usa el ID del documento y un timestamp ausente usa 0.
 - El indicador de perfil llamado «Hice caso» en Android e iOS calcula victorias de la primera opción entre todas las dudas cerradas cargadas (hasta 50). Empates y dudas sin votos no suman victorias; no se persiste una confirmación de que el usuario siguió la decisión.
 
 - Los votos se guardan en la subcolección `caprices/{documentID}/votes/{voterId}`.
@@ -80,6 +80,7 @@ caprices/{documentID}/votes/{voterId}
 - iOS guarda mediante transacción: conserva un voto existente y devuelve su opción; antes de crear valida el capricho actual, autor, plazo, amistad aceptada, ambos bloqueos y sesión. Android `057fad1` utiliza `set` en la misma ruta y puede sobrescribir ese único documento si se vuelve a invocar; el ID por UID evita documentos duplicados, pero no impide por sí solo cambiar la opción. No se añaden campos o reglas. La comprobación entre clientes y la concurrencia real siguen pendientes.
 - Solo los amigos aceptados y no bloqueados pueden emitir votos y mientras la encuesta esté activa (`timestamp_actual < timestamp + 300_000`).
 - El autor del capricho no puede emitir votos sobre su propia duda (`voterId != caprice.userId`).
+- Android e iOS muestran porcentajes al autor, a quien ya votó y al cerrar; el contador total se ve también antes de votar. iOS calcula el resumen en memoria, sin campos de totales/porcentajes en Firestore. Cancela la observación al salir, ir a segundo plano o perder acceso; conserva el último recuento ante errores con reintento. Son comportamientos de cliente: no se han desplegado reglas nuevas ni confirmado todavía las pruebas en dispositivos entre ambas plataformas.
 
 ## Bloqueos
 
