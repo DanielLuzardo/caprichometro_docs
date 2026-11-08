@@ -249,6 +249,8 @@ No se rellena la biografía de ejemplo de la fase local. La lectura no es en tie
 
 ### 1.11 Estadísticas iOS — 7 de noviembre de 2026
 
+Esta etapa se conserva como historial; los resultados por recuerdo y el reloj compartido se incorporan en 1.14.
+
 ```text
 [ ProfileView — Alterna Recuerdos / Estadísticas con indicador lima ]
        │
@@ -325,6 +327,29 @@ La hoja reproduce la composición de Android `057fad1` (colores, username, filas
 La vista usa la misma instancia por entorno de `FriendRequestsViewModel`; no abre una segunda observación. Tras volver de una operación asíncrona, eliminar/bloquear comprueban cancelación y UID antes de modificar listas o publicar errores. Las rutas ya existentes retiran el perfil si el UID desaparece de amigos. Cuando se abre desde el buscador, sus callbacks restablecen el estado de solicitud tras eliminar y marcan el resultado como bloqueado tras bloquear. El borrado de amistad y el bloqueo conservan sus operaciones de dominio/Firebase anteriores, sin campos, reglas o colecciones nuevas.
 
 Compilación verificada con SDK 27.2 para iOS Simulator arm64 y 41 comprobaciones temporales con repositorios ficticios, sin Firebase ni suites XCTest. La hoja nativa, confirmaciones, cancelación, vuelta atrás desde cada acceso y operaciones reales se prueban después en iPhone; no se han abierto simuladores ni Canvas.
+
+### 1.14 Veredictos en Recuerdos iOS — 8 de noviembre de 2026
+
+Implementado sobre iOS `f712ad1`, contrastado con `ProfileScreen` y `ProfileViewModel` de Android `057fad1`. Se conserva su diseño: círculo inferior izquierdo de 26 puntos, reloj activo, check verde `#9EE03A` para mayoría de `answer1` y cruz roja `#E5484D` para mayoría de `answer2`. Empate positivo y cero votos no llevan marca; el estado sin cargar tampoco inventa una. La etiqueta de accesibilidad informa del resultado.
+
+```text
+ProfileViewModel.load / ProfileView: reloj común y reintento
+    └── loadStatistics: caché por ID cerrados + versión/sesión/perfil
+        └── GetProfileStatisticsUseCase (hasta 50 caprichos del perfil)
+            └── VoteRepository.getVotes por capricho cerrado, en paralelo
+                └── CalculateVerdictUseCase > StandardVerdictStrategy
+                    └── ProfileDecisionStatistics.verdicts: [ID: VerdictResult]
+                        ├── firstOptionWins / closedCount > Hice caso
+                        └── ProfileMemoryCard > reloj / check / cruz / sin marca
+```
+
+El caso de uso ya consultaba esos votos para Estadísticas; ahora devuelve también el resultado por ID y reutiliza el cálculo del poll. Las tarjetas reciben `outcome`, sin acceder a repositorios ni Firebase. El resumen conserva el inicializador anterior con un diccionario vacío por defecto; las lecturas reales rellenan el mapa. No añade campos o colecciones.
+
+`ProfileView` coordina un solo reloj y las tareas de carga/reintento fuera del selector de pestañas. La clave contiene perfil, conjunto de ID cerrados y carga de recuerdos; no incluye el minuto ni la sección seleccionada. El ViewModel evita repetir consultas ya cargadas o en marcha. Cuando se detecta otra duda cerrada, vuelve a cargar el conjunto; si no cambia, no consulta cada minuto. `ProfileStatisticsView` dibuja sus tarjetas y comunica el reintento mediante un callback. Recuerdos muestra también carga/error/reintento, conservando el diseño de la cuadrícula.
+
+Los resultados puntuales mantienen las protecciones existentes de cancelación, versión, propietario y sesión. Un fallo no se convierte en cero votos; se conserva el resumen previo para el mismo conjunto o se muestra sin datos. No se añaden listeners por recuerdo: refrescar el perfil o reintentar recoge votos confirmados después de esa lectura. Al pulsar un recuerdo cerrado, la ruta existente abre `ResultView` con su escucha en vivo.
+
+Verificado: compilación con SDK 27.2 para iOS Simulator arm64 y **69 comprobaciones temporales** con repositorios ficticios (42 anteriores y 27 nuevas de resultados por capricho, caché compartida, mayorías/empate/sin votos, visitante, cierre, límite 50, errores/reintento, cancelación y sesión). Sin suites XCTest, simulador/Canvas ni Firebase real. Pendiente comprobar en iPhone el diseño con/sin foto, el cambio de pestañas, la actualización al cerrar y la navegación al resultado.
 
 ## 2. Guía Rápida de Clases (¿Qué hace cada archivo?)
 

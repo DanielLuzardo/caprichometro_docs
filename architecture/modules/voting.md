@@ -230,4 +230,15 @@ Flecha y «Volver con mis amigos» usan el cierre de la ruta. Desde Crear, `Crea
 
 Compilación correcta para iOS Simulator arm64 con SDK 27.2, sin abrir simulador/Canvas. **17 comprobaciones temporales del cálculo** verifican mayorías, empates, cero votos, cantidades/porcentajes, opciones inválidas, filtrado por capricho, estrategia sustituible y determinismo. **46 comprobaciones de integración** con flujos ficticios incluyen las 39 de escucha anteriores y siete de veredicto: ausencia antes de cargar, vacío confirmado, empate, ganador, error con datos, pérdida de acceso y error inicial sin resultado inventado. Son ejecutables fuera del repo; no suites XCTest ni consultas a Firebase real.
 
-Pendiente en iPhone: transición al vencer, apertura de un capricho ya cerrado desde cada origen, regreso, foto y navegación al perfil; permisos y datos reales entre iOS/Android. Siguen pendientes los distintivos de veredicto de recuerdos, el visor de fotos con zoom y el patrón completo `PollState`. Este paso no añade campos, colecciones, reglas o dependencias.
+Pendiente en iPhone: transición al vencer, apertura de un capricho ya cerrado desde cada origen, regreso, foto y navegación al perfil; permisos y datos reales entre iOS/Android. Los distintivos de recuerdos se incorporan en el apartado 8; el visor de fotos con zoom y el patrón completo `PollState` siguen pendientes. Este paso no añade campos, colecciones, reglas o dependencias.
+
+
+## 🍎 8. Estado iOS — resultado en las tarjetas de Recuerdos (8 de noviembre de 2026)
+
+`GetProfileStatisticsUseCase` reutiliza sus lecturas de votos cerrados y aplica `CalculateVerdictUseCase` por capricho. `ProfileDecisionStatistics` conserva los veredictos por ID en memoria; el mismo mapa calcula «Hice caso» y alimenta `ProfileMemoryCard`, tanto en perfiles propios como visitantes. No crea un caso de lectura o listener por tarjeta.
+
+Como Android `057fad1`, una duda activa tiene reloj; una cerrada muestra check verde para mayoría de la primera opción o cruz roja para la segunda. Empate y cero votos no muestran ganador. Una carga fallida o todavía pendiente tampoco produce una marca falsa. La ruta ya existente permite abrir el veredicto completo pulsando el recuerdo.
+
+El reloj y las tareas comunes están en `ProfileView`, fuera de Recuerdos/Estadísticas: cambiar de sección no cancela ni repite la carga. El ViewModel reutiliza el resultado o petición en marcha para los mismos ID cerrados; al cambiar el conjunto o refrescar se vuelve a consultar. Recuerdos tiene progreso y error/reintento. Son lecturas puntuales, sin garantía de actualización continua de cada badge; refrescar/reintentar recupera confirmaciones posteriores.
+
+Compilación con SDK 27.2 y 69 comprobaciones locales verificadas (42 de regresión y 27 de resultados por ID, carga compartida, cierre, visitante, errores y sesión). Sin simulador/Canvas, suites XCTest ni Firebase real. Pendiente verificar indicadores y navegación en iPhone. El patrón completo `PollState` sigue pendiente; no se añaden campos, reglas o paquetes.

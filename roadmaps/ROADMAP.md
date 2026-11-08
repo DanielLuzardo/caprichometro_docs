@@ -6,7 +6,9 @@ Actualización de perfiles del **8 de noviembre de 2026**: Android `develop`/`fe
 
 ---
 
-Actualización de votaciones del **8 de noviembre de 2026**: iOS incorpora `ResultView`, `CalculateVerdictUseCase` y `StandardVerdictStrategy` sobre `5af86f8`, contrastados con Android `057fad1`. Abre resultados al vencer y directamente para caprichos cerrados, con ganador/empate/cero votos y acceso al perfil del autor amigo. Compilación y 17 comprobaciones de cálculo más 46 de integración verificadas; navegación/diseño y Firebase real pendientes de prueba en iPhone. Los distintivos de recuerdos siguen pendientes.
+Actualización de votaciones del **8 de noviembre de 2026**: iOS incorpora `ResultView`, `CalculateVerdictUseCase` y `StandardVerdictStrategy` sobre `5af86f8`, contrastados con Android `057fad1`. Abre resultados al vencer y directamente para caprichos cerrados, con ganador/empate/cero votos y acceso al perfil del autor amigo. Compilación y 17 comprobaciones de cálculo más 46 de integración verificadas; navegación/diseño y Firebase real pendientes de prueba en iPhone. En esa etapa, los distintivos de recuerdos seguían pendientes; se añaden en la ampliación siguiente.
+
+Actualización de Recuerdos del **8 de noviembre de 2026**: iOS incorpora los distintivos de ganador sobre `f712ad1`, contrastados con Android `057fad1`. Reutiliza la lectura de Estadísticas y el cálculo del poll; reloj para activos, check verde para primera opción, cruz roja para segunda y sin marca de ganador para empate/cero votos. Compilación y 69 comprobaciones locales verificadas; diseño y lectura real en iPhone pendientes.
 
 ## 📊 1. Matriz Real de Paridad (Verificada en Código)
 
@@ -27,7 +29,8 @@ Actualización de votaciones del **8 de noviembre de 2026**: iOS incorpora `Resu
 | **Abrir el capricho exacto por `capriceId` al pulsar cualquier notificación** | ✅ `GetNotificationCapriceUseCase` + `FirestoreCapriceDetailsRepository` | ✅ `CapriceNotificationRouter` + `GetNotificationCapriceUseCase` | 🟢 Paridad total |
 | **Etiquetas de minutos restantes / hora de cierre en Feed y Detalle** | ✅ `Quedan X min` / `Cerró hace X min` + hora cierre | ✅ `Quedan X min` / `Cerró hace X min` + hora cierre | 🟢 Paridad total |
 | **Optimización de consultas Firestore sin bloqueo de índice compuesto** | ✅ Query simple `whereEqualTo` + sort en memoria | ⚠️ Query con `.order(by: "timestamp")` sin índice + bucle secuencial | 🔵 **Falta optimizar en iOS** |
-| **Pestaña y Pantalla de Perfil + Cuadrícula de Recuerdos (3 columnas)** | ✅ `ProfileScreen` + `ProfileViewModel` | ✅ Perfil propio y cuadrícula con estado Activa/Cerrada | 🟢 **Interfaz y lectura disponibles** |
+| **Pestaña y Pantalla de Perfil + Cuadrícula de Recuerdos (3 columnas)** | ✅ `ProfileScreen` + `ProfileViewModel` | ✅ Perfil propio y cuadrícula con reloj/veredicto y apertura de resultados | 🟢 **Interfaz y lectura disponibles; revisión manual iOS pendiente** |
+| **Distintivos de veredicto en Recuerdos** | ✅ Check/cruz por mayoría y reloj activo | ✅ Mismos estados y colores, usando la carga compartida de Estadísticas | 🟢 **Implementado en ambos; prueba real iOS pendiente** |
 | **Pestaña de Estadísticas (dona + 4 categorías)** | ✅ Canvas y votos de dudas cerradas | ✅ `ProfileStatisticsView` + `GetProfileStatisticsUseCase`, con lectura puntual de votos | 🟢 **Implementado en ambos; revisión manual iOS pendiente** |
 | **Ver Perfil de un Amigo desde la lista (Modo visitante)** | ✅ `ProfileScreen` | ✅ `FriendProfileView` + `ProfileView` | 🟢 **Implementado en ambos** |
 | **Eliminar o bloquear desde el perfil visitante** | ✅ `ModalBottomSheet` con confirmaciones y aislamiento (`44cf30a` / `1cf4bc1`) | ✅ Tres puntos, hoja, confirmaciones y acciones compartidas; prueba en iPhone pendiente | 🟢 **Implementado en ambos** |
@@ -49,8 +52,8 @@ Actualización de votaciones del **8 de noviembre de 2026**: iOS incorpora `Resu
 [ Fase 1: Autenticación y Cuentas (feature/authentication) ] ────► ✅ 100% Completada en Android e iOS
 [ Fase 2: Amistades y Bloqueos (feature/friendships) ] ──────────► ✅ Completada (en iOS falta Share Sheet)
 [ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► Base disponible en ambos; visor de fotos con zoom pendiente en iOS
-[ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► Perfil, bio y estadísticas en ambos; menú visitante disponible en ambos; distintivos de veredicto pendientes en iOS
-[ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► Guardado, escucha y resultados en ambos; distintivos de recuerdos iOS y pruebas reales pendientes
+[ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► Perfil, bio y estadísticas en ambos; menú visitante y distintivos de veredicto en ambos; comprobaciones reales pendientes
+[ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► Guardado, escucha, resultados y distintivos de recuerdos en ambos; pruebas reales pendientes
 ```
 
 ---
@@ -104,8 +107,8 @@ Revisando el árbol de código de `caprichometro_ios` (`Caprichometro/Domain`, `
 ### Tarea 2: 👤 Pantalla de Perfil e Historial de Recuerdos (`ProfileView` + `ProfileViewModel`)
 - [x] Añadir la tercera pestaña **Perfil** en `LoggedInView` y cargar el `UserProfile` propio por UID mediante `GetUserProfileUseCase`, con avatar de inicial y `@username` (`75d8a0a`).
 - [x] Cargar los últimos 50 caprichos propios mediante `GetCapricesUseCase`, con progreso y error independientes del perfil (`7a9d1f4`).
-- [x] Implementar la **Cuadrícula de Recuerdos (3 columnas)** con foto opcional recortada o fondo temático, pregunta, estado Activa/Cerrada y apertura del detalle existente. Los distintivos de veredicto dependen de los votos pendientes.
-- [x] Ajustar exclusivamente el perfil iOS al aspecto Android: colores, avatar, márgenes, nombre, selector y degradados de recuerdos. Los distintivos de veredicto de recuerdos siguen pendientes; estadísticas se incorpora en Tarea 3; no se muestran porcentajes ficticios.
+- [x] Implementar la **Cuadrícula de Recuerdos (3 columnas)** con foto opcional recortada o fondo temático, pregunta, estado Activa/Cerrada y apertura del detalle existente. Los distintivos de veredicto ya reutilizan los votos de Estadísticas, sin consultas adicionales por tarjeta.
+- [x] Ajustar exclusivamente el perfil iOS al aspecto Android: colores, avatar, márgenes, nombre, selector y degradados de recuerdos. Los distintivos de veredicto de recuerdos ya están incorporados; estadísticas se incorpora en Tarea 3; no se muestran porcentajes ficticios.
 - [x] Reutilizar la lista compartida de amigos aceptados/no bloqueados para abrir el modo visitante, sin otra escucha. La ruta se retira si desaparece la amistad.
 - [x] Abrir el **Perfil de un amigo** desde su fila, «Ver perfil» en el menú o `@nickname` del feed/detalle (también abierto desde un aviso), con diseño Android, flecha de vuelta y controles privados ocultos. Su ViewModel y sus recuerdos son independientes del perfil propio; los detalles identifican al autor. Guardado en `2839f81`; comprobación manual a cargo del usuario.
 - [x] Mostrar carga inicial, error diferenciado por perfil ausente, reintento y actualización manual; descartar respuestas canceladas, antiguas o de otra cuenta.
@@ -121,7 +124,7 @@ Revisando el árbol de código de `caprichometro_ios` (`Caprichometro/Domain`, `
 - [x] Cargar «Hice caso» al entrar al perfil propio o de un amigo, tras leer el perfil y sus recuerdos. Abrir Estadísticas reutiliza la consulta en marcha o su resultado, sin otra lectura por cambiar de pestaña. Con dudas cerradas sin votos da `0 %`; sin dudas cerradas muestra `—`. Los votos Android existentes cuentan y los errores no se convierten en cero. Compilación con SDK 27.2 y 42 comprobaciones locales verificadas el 8 de noviembre de 2026; revisión real en iPhone pendiente.
 - [ ] Comprobar diseño, navegación y lectura real de votos Android en iPhone. Compila con SDK 27.2 y supera 32 comprobaciones temporales con repositorios ficticios; no se ejecutaron suites XCTest, simulador o Canvas. Implementado en `7ab995b`; pendiente de comprobación manual en iPhone.
 
-Los distintivos de veredicto en recuerdos siguen pendientes. La emisión de votos y la pantalla de resultados están implementadas en `feature/voting`, con comprobaciones locales y prueba real en iPhone pendiente. «Ver todas» continúa como texto visual, igual que Android.
+Los distintivos de veredicto en recuerdos, la emisión de votos y la pantalla de resultados están implementados en `feature/voting`, con comprobaciones locales y prueba real en iPhone pendiente. «Ver todas» continúa como texto visual, igual que Android.
 
 ### Tarea 4: 🏁 Pantalla de Veredicto / Resultados (`ResultView`)
 - [x] `ResultView` con pregunta, foto opcional, barras/cantidades, trofeo al ganador y mensajes propios de empate o ausencia de votos. `CalculateVerdictUseCase`/`StandardVerdictStrategy` reutilizan los votos confirmados del poll; no persisten campos ni abren otro listener.
@@ -158,4 +161,6 @@ La hoja y el desbloqueo están en `b001eec`. La eliminación de cuenta compila c
 - [x] Escuchar votos en tiempo real mediante `ObserveVotesUseCase`/`AsyncThrowingStream` y mostrar recuentos y barras como Android. Porcentajes para autor, votantes y cerrados; total visible antes de votar. Tarjetas con borde interior y margen lateral para evitar recortes del `Form`. La primera lista debe estar confirmada por servidor. Tarea cancelable por sesión/acceso/segundo plano y reintento sin duplicar listeners.
 - [ ] Comprobar la actualización en vivo entre iOS/Android, permisos, metadata del SDK y animaciones en iPhone. Compilación con SDK 27.2 y 39 comprobaciones temporales de escucha verificadas; se conservan 40 de guardado y 42 de Estadísticas, sin Firebase real ni suites XCTest.
 - [x] Integrar resultados con el flujo de votos y el cálculo de veredicto (Tarea 4), esperando el primer snapshot confirmado y conservando datos previos ante errores.
-- [ ] Integrar los distintivos de veredicto en las tarjetas de recuerdos; no se incluyen en esta etapa.
+- [x] Integrar los distintivos de veredicto de Recuerdos propios y de amigos. `ProfileDecisionStatistics.verdicts` conserva el resultado por ID; `GetProfileStatisticsUseCase` reutiliza las consultas existentes y `CalculateVerdictUseCase`. Reloj activo, check verde para primera opción, cruz roja para segunda; empate/cero votos sin marca.
+- [x] Compartir reloj y tareas de carga/reintento en `ProfileView`, fuera del selector Recuerdos/Estadísticas. Caché por ID cerrados, carga/error/reintento en Recuerdos y sin listeners por tarjeta. Un cambio de pestaña no repite las consultas.
+- [ ] Comprobar en iPhone el diseño con/sin foto, el cierre, el cambio de pestañas y la apertura de resultados. Compilación con SDK 27.2 y 69 comprobaciones locales con repositorios ficticios verificadas; no prueban Firebase ni navegación real.
