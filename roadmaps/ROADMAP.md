@@ -37,7 +37,7 @@ Actualización de perfiles del **8 de noviembre de 2026**: Android `develop`/`fe
 | **Borrado de cuenta y limpieza asociada** | ⚠️ Añade caprichos propios, sus votos y bloqueos salientes; no comprueba todos los errores de limpieza | ✅ Mismo alcance, reautenticación, lotes de 450, errores y reintento; prueba real pendiente | 🟡 **Alcance alineado; robustez del borrado Android pendiente** |
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 | **Patrones de Dominio (`Chain of Responsibility` + `Builder` + `State` + `Strategy`)** | ✅ `CapriceValidators` + `Builder` + `PollState` + `VerdictStrategy` | ⚠️ Validación en ViewModel | 🔵 **Falta en iOS** |
-| **Votaciones Reales Persistidas en Firestore** | ✅ Completado (`feature/voting`) | ⚠️ Solo lectura puntual para estadísticas | 🔵 **Emisión, escucha y poll interactivo pendientes en iOS** |
+| **Votaciones Reales Persistidas en Firestore** | ✅ Completado (`feature/voting`) | ⚠️ Emisión y recuperación del voto propio, más lectura de estadísticas; prueba real pendiente | 🔵 **Escucha en vivo, barras y resultados pendientes en iOS** |
 
 ---
 
@@ -146,7 +146,9 @@ La hoja y el desbloqueo están en `b001eec`. La eliminación de cuenta compila c
 - Adoptar la arquitectura del Patrón Estado (`PollState`) y Patrón Estrategia (`VerdictStrategy`) documentada en `shared-docs/architecture/modules/voting.md`.
 
 ### Tarea 8: 🗳️ Votaciones en Tiempo Real en Firestore (`feature/voting`)
-- `Vote`, `VoteRepository.getVotes` y `FirestoreVoteRepository` ya existen para las estadísticas del perfil. Ampliarlos para la votación interactiva:
-  - Escribir votos en la subcolección `caprices/{capriceId}/votes/{voterId}` con `option: 1 | 2`, `voterId` y `timestamp`.
-  - Escuchar cambios en tiempo real con `addSnapshotListener` sobre la subcolección `votes`.
-- Conectar la pantalla activa (`ActivePollView.swift`) para permitir votar pulsando en la opción A o B, mostrar las barras de porcentaje animadas en tiempo real una vez votado y bloquear votos cuando expire la cuenta atrás de 5 minutos.
+- [x] Ampliar `VoteRepository`/`FirestoreVoteRepository` para emitir y recuperar el voto propio en `caprices/{capriceId}/votes/{voterId}`, conservando `option: 1 | 2`, `voterId` y `timestamp` numérico en ms.
+- [x] Conectar A/B en `ActivePollView` con `ActivePollViewModel` y `CastVoteUseCase`. Recupera el voto al reabrir, marca la opción, impide repetidos/autor/expirados y muestra progreso/error/reintento.
+- [x] Guardado iOS mediante transacción, conservando un voto previo y comprobando capricho, amistad aceptada y bloqueos antes de crear. Compatible en datos con Android `057fad1`, cuyo adaptador usa `set`; no se cambian reglas.
+- [ ] Probar guardado/restauración, permisos, plazo y concurrencia reales entre cuentas iOS/Android. Compila con SDK 27.2 y supera 40 comprobaciones locales de votación más 42 de regresión de Estadísticas, sin Firebase ni suites XCTest.
+- [ ] Escuchar votos en tiempo real y mostrar recuentos/barras animadas para autor y amigos que hayan votado.
+- [ ] Integrar resultados y veredictos de recuerdos con los votos reales (relacionado con Tarea 4).

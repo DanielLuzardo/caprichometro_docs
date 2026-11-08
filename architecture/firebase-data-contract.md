@@ -71,12 +71,13 @@ caprices/{documentID}/votes/{voterId}
 
 ## Votaciones en Tiempo Real (feature/voting)
 
-- iOS ya tiene lectura puntual para Estadísticas mediante `VoteRepository.getVotes`: consulta en servidor únicamente los caprichos cerrados del perfil, sin emitir votos ni abrir listeners. No modifica el esquema. Omite opciones distintas de 1/2 y propaga errores de consulta; para compatibilidad con Android, un `voterId` ausente usa el ID del documento y un timestamp ausente usa 0.
+- iOS tiene lectura puntual para Estadísticas mediante `VoteRepository.getVotes`, recuperación del voto propio con `getUserVote` y emisión con `castVote` desde `ActivePollView`. Estadísticas consulta en servidor los caprichos cerrados del perfil y no realiza escrituras. La escucha en tiempo real aún no está implementada en iOS. No modifica el esquema. Omite opciones distintas de 1/2 y propaga errores de consulta; para compatibilidad con Android, un `voterId` ausente usa el ID del documento y un timestamp ausente usa 0.
 - El indicador de perfil llamado «Hice caso» en Android e iOS calcula victorias de la primera opción entre todas las dudas cerradas cargadas (hasta 50). Empates y dudas sin votos no suman victorias; no se persiste una confirmación de que el usuario siguió la decisión.
 
 - Los votos se guardan en la subcolección `caprices/{documentID}/votes/{voterId}`.
 - El ID del documento de voto es obligatoriamente el `voterId` (UID de Firebase Auth). Esto hace que cada amigo solo pueda tener 1 voto activo por capricho de forma idempotente.
 - El campo `option` toma el valor numérico `1` para `answer1` y `2` para `answer2`.
+- iOS guarda mediante transacción: conserva un voto existente y devuelve su opción; antes de crear valida el capricho actual, autor, plazo, amistad aceptada, ambos bloqueos y sesión. Android `057fad1` utiliza `set` en la misma ruta y puede sobrescribir ese único documento si se vuelve a invocar; el ID por UID evita documentos duplicados, pero no impide por sí solo cambiar la opción. No se añaden campos o reglas. La comprobación entre clientes y la concurrencia real siguen pendientes.
 - Solo los amigos aceptados y no bloqueados pueden emitir votos y mientras la encuesta esté activa (`timestamp_actual < timestamp + 300_000`).
 - El autor del capricho no puede emitir votos sobre su propia duda (`voterId != caprice.userId`).
 

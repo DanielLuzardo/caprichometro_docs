@@ -127,3 +127,35 @@ classDiagram
 - **`ActivePollViewModel`:** Gestiona el estado de la pantalla activa escuchando votos en vivo y actualizando el `PollState`. Soporta reseteo de sesión y reconexión atómica.
 - **`ActivePollScreen` / `ActivePollView`:** Vistas declarativas que reaccionan a los cambios de estado. Muestra porcentajes congelados y badge de ganador cuando la encuesta expira.
 - **`ResultScreen` / `ResultView`:** Pantalla de veredicto definitivo con desglose numérico, barras animadas y trofeo al ganador.
+
+
+## 🍎 5. Estado iOS — primer paso: guardar el voto (8 de noviembre de 2026)
+
+Implementado en `feature/voting`, contrastado con Android `057fad1`. El estado anterior de este documento describe el módulo completo y la referencia Android; iOS solo incorpora aquí persistencia y recuperación, además de la lectura previa de Estadísticas.
+
+```text
+ActivePollView: comprueba el voto propio al entrar
+    └── ActivePollViewModel.loadVote > VoteRepository.getUserVote (servidor)
+        ├── Existente: marcar su opción y desactivar botones
+        ├── Ausente: habilitar para un amigo mientras esté abierto
+        └── Error: mantener desactivado y ofrecer reintento
+
+Pulsar opción 1 o 2
+    └── ActivePollViewModel.castVote > CastVoteUseCase.execute
+        └── FirestoreVoteRepository.castVote (transacción)
+            ├── Leer capricho actual y voto propio
+            ├── Si ya existe: devolver el voto guardado sin modificarlo
+            ├── Si es nuevo: comprobar amistad aceptada, ambos bloqueos, autor y plazo
+            └── Escribir caprices/{capriceID}/votes/{UID}
+                option: Int (1/2), voterId: String, timestamp: Int64 (ms)
+```
+
+`CastVoteUseCase` comprueba identificadores, opción, autor y vencimiento antes de delegar. La transacción revalida el documento del capricho y la elegibilidad con las lecturas anteriores a la escritura; revalida sesión/hora antes de guardar y no modifica estado de UI dentro del callback. El repositorio devuelve el voto confirmado para que otra pestaña/dispositivo o un reintento no hagan marcar una opción distinta a la que ya estaba guardada. `getUserVote` valida 1/2; admite `voterId` ausente usando el UID del documento y timestamp ausente como 0, igual que la lectura compatible existente.
+
+La vista mantiene pregunta, foto, perfil del autor y cuenta atrás. Muestra comprobación/guardado/error y permite reintentar; bloquea acciones repetidas y descarta respuestas canceladas o de otra cuenta. `CapriceComposition` conecta el nuevo ViewModel. Las previews reciben repositorios ficticios. No se añaden paquetes, inicializaciones de Firebase ni cambios en el proyecto Xcode.
+
+El ID por UID garantiza una ruta única; no garantiza por sí solo un voto inmutable. iOS conserva el primero mediante transacción; Android `057fad1` usa `set`, que puede sobrescribir el documento. No se han desplegado reglas nuevas: estas comprobaciones no representan protección global frente a todos los clientes y utilizan el reloj del dispositivo.
+
+**Verificado:** compilación con SDK 27.2 para iOS Simulator arm64; 40 comprobaciones temporales de caso de uso/ViewModel y 42 de regresión de Estadísticas con repositorios ficticios. Sin simulador/Canvas, suites XCTest ni Firebase real. **Pendiente:** prueba real de transacciones, permisos, concurrencia, voto entre iOS/Android y restauración al reabrir con cuentas de prueba.
+
+**Siguientes pasos:** observar votos en tiempo real, porcentajes/barras del poll, pantalla de resultados y veredictos de recuerdos. No se dan por implementados `PollState`, `ObserveVotesUseCase`, `CalculateVerdictUseCase` ni las estrategias de veredicto en iOS.
