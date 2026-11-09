@@ -18,6 +18,8 @@ Actualización de estados del **9 de noviembre de 2026**: iOS incorpora `PollSta
 
 Actualización de fotos del **9 de noviembre de 2026**: iOS añade `FullScreenImageViewer` y el adaptador nativo `ZoomableImageView` desde votación y resultados, sobre `574f1ee`, con referencia Android `057fad1`. Incluye pellizco 1…4,5×, paneo y doble toque 2,5×/restablecer. Compilación con SDK 27.2 verificada. El acceso desde el feed sigue separado como pendiente.
 
+Actualización de concurrencia y borrado seguro del **9 de noviembre de 2026**: Android actualiza `DeleteAccountUseCase` con propagación estricta de errores en cada etapa de limpieza, y añade soporte para lotes fraccionados en 450 documentos (`.chunked(450)`) en `FirestoreFriendshipRepository` y `FirestoreCapriceRepository`, blindando la app frente a los límites de transacción de Firestore. Además, se desacoplan todas las operaciones de red de los repositorios hacia `Dispatchers.IO` (`withContext` y `flowOn`), y se implementa `SetOptions.merge()` y parseo defensivo de `bio` en `FirestoreUserProfileRepository`. Todos los tests unitarios verificados en verde.
+
 ## 📊 1. Matriz Real de Paridad (Verificada en Código)
 
 | Funcionalidad / Módulo | Android (Adrián) | iOS (Daniel) | Estado Real |
@@ -42,16 +44,16 @@ Actualización de fotos del **9 de noviembre de 2026**: iOS añade `FullScreenIm
 | **Eliminar o bloquear desde el perfil visitante** | ✅ `ModalBottomSheet` con confirmaciones y aislamiento (`44cf30a` / `1cf4bc1`) | ✅ Tres puntos, hoja, confirmaciones y acciones compartidas | 🟢 Paridad total |
 | **Abrir perfil del autor desde feed, detalle y resultados** | ✅ Nickname/avatar en `HomeScreen`, `ActivePollScreen` y `ResultScreen` | ✅ Nickname en feed/detalle y título/avatar en resultados, también desde avisos | 🟢 Paridad total |
 | **Pantalla de Veredicto / Resultados (`ResultScreen`)** | ✅ Interactiva y con veredicto real | ✅ `ResultView`, ganador/empate/cero votos, apertura automática y directa si cerrado | 🟢 Paridad total |
-| **Biografía persistida y visible al visitar perfiles** | ✅ `UserProfile.bio` + `UpdateBioUseCase`, escritura parcial | ✅ `users/{uid}.bio`, edición y borrado de la bio propia y lectura de amigos | 🟢 Paridad total |
+| **Biografía persistida y visible al visitar perfiles** | ✅ `UserProfile.bio` + `UpdateBioUseCase`, escritura parcial defensiva y merge | ✅ `users/{uid}.bio`, edición y borrado de la bio propia y lectura de amigos | 🟢 Paridad total |
 | **Hoja de Ajustes: Amigos, Notificaciones y Cerrar sesión** | ✅ `ProfileScreen` | ✅ `ProfileSettingsView`, con diseño Android | 🟢 Paridad total |
 | **Listar y desbloquear usuarios desde Privacidad** | ✅ `GetBlockedUsersUseCase` + `UnblockUserUseCase` | ✅ Mismos casos de uso y ruta de datos | 🟢 Paridad total |
 | **Estados de votación (`State`)** | ✅ `PollState`: Active, Voted, Author y Expired | ✅ `PollState`: active, voted, author y expired | 🟢 Paridad total |
 | **Cálculo del veredicto (`Strategy`)** | ✅ `VerdictStrategy` + `StandardVerdictStrategy` | ✅ `VerdictStrategy` + `StandardVerdictStrategy` | 🟢 Paridad total |
 | **Votaciones Reales Persistidas en Firestore** | ✅ Completado (`feature/voting`) | ✅ Guardado, voto propio, escucha, recuentos y barras en vivo | 🟢 Paridad total |
 | **Visor de fotos en votación y resultados (Zoom + Gestos)** | ✅ `FullScreenImageViewer`: pellizco, paneo y doble toque | ✅ Visor compartido SwiftUI/UIScrollView con los mismos gestos | 🟢 Paridad total |
+| **Borrado de cuenta y limpieza asociada** | ✅ Limpieza en cascada (caprichos, votos, bloqueos, amistades, perfil y auth), lotes de 450 y propagación de errores | ✅ Mismo alcance, reautenticación, lotes de 450, errores y reintento | 🟢 Paridad total |
 | **Abrir el visor de fotos desde el feed** | ✅ Foto de `HomeScreen` abre el visor | ⏳ Pendiente; la tarjeta sigue abriendo el capricho | 🔵 **Falta conectar el feed en iOS** |
 | **Optimización de consultas Firestore sin bloqueo de índice compuesto** | ✅ Query simple `whereEqualTo` + sort en memoria | ⚠️ Query con `.order(by: "timestamp")` sin índice + bucle secuencial | 🔵 **Falta optimizar en iOS** |
-| **Borrado de cuenta y limpieza asociada** | ⚠️ Añade caprichos propios, sus votos y bloqueos salientes; no comprueba todos los errores de limpieza | ✅ Mismo alcance, reautenticación, lotes de 450, errores y reintento | 🟡 **Alcance alineado; robustez del borrado Android pendiente** |
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 | **Validación y construcción (`Chain of Responsibility` + `Builder`)** | ✅ `CapriceValidators` + `Caprice.Builder` | ⚠️ Validaciones en ViewModel; cadena y Builder pendientes | 🔵 **Faltan Chain y Builder en iOS** |
 | **Tests unitarios de votaciones dentro del repo** | ✅ `VotingUseCasesTest` | ⏳ Comprobaciones temporales; suite XCTest pendiente | 🔵 **Falta incorporar la suite en iOS** |
@@ -72,32 +74,32 @@ Actualización de fotos del **9 de noviembre de 2026**: iOS añade `FullScreenIm
 
 ## 🤖 3. Estado en Android (Adrián) y tareas de paridad
 
-Android `851d2dc` incluye las funciones descritas a continuación. El estado se ha contrastado con el código; las tareas y comprobaciones aún pendientes se distinguen al final del apartado:
-- **Fase 1 (`feature/authentication`):** Autenticación con Google y Firebase Auth, validación de `@username` único.
-- **Fase 2 (`feature/friendships`):** Sistema de amigos en tiempo real, búsqueda, solicitudes y bloqueos.
+Android `851d2dc` (y posterior rama `feature/voting`) incluye las funciones descritas a continuación:
+- **Fase 1 (`feature/authentication`):** Autenticación con Google y Firebase Auth, validación de `@username` único. Repositorio desacoplado con `Dispatchers.IO`.
+- **Fase 2 (`feature/friendships`):** Sistema de amigos en tiempo real, búsqueda, solicitudes y bloqueos. Operaciones en `Dispatchers.IO`, listeners con `flowOn(Dispatchers.IO)` y borrado seguro con lotes `.chunked(450)`.
 - **Fase 3 (`feature/caprices`):** Creación con cámara nativa (`FileProvider`), WebP/Base64, avisos locales propios y de amigos con la app abierta, deep-linking por `capriceId` y visor de fotos a pantalla completa en feed, poll y resultados, con zoom, arrastre y doble toque.
-- **Fase 4 (`feature/profile`):** Perfil propio/visitante, bio en Firestore, recuerdos y estadísticas. El borrado añade caprichos propios y sus votos y bloqueos salientes antes de perfil/Auth. `DeleteAccountUseCase` todavía ignora los `Result.failure` de varias limpiezas; no se da por garantizado un borrado completo.
+- **Fase 4 (`feature/profile`):** Perfil propio/visitante, bio en Firestore con `SetOptions.merge()` y parseo seguro, recuerdos y estadísticas. `DeleteAccountUseCase` propaga de forma estricta los fallos en cascada en cada etapa antes de eliminar Firebase Auth.
 - **Fase 5 (`feature/voting`):**
   - Subcolección Firestore `caprices/{capriceId}/votes/{voterId}` con protección contra voto duplicado.
   - Patrón Estado (`PollState`: `Active`, `Voted`, `Author`, `Expired`) en el ciclo de vida del capricho.
-  - Patrón Estrategia (`VerdictStrategy` con una `StandardVerdictStrategy` para mayoría, empate y cero votos), según el código real `057fad1`. Los tres nombres separados del diseño inicial no son clases implementadas.
+  - Patrón Estrategia (`VerdictStrategy` con una `StandardVerdictStrategy` para mayoría, empate y cero votos).
   - Interacción táctil en `ActivePollScreen.kt` con barras animadas de porcentaje en tiempo real y recuento de votos reales.
   - Pantalla de veredicto final `ResultScreen.kt` vinculada al resultado real de la votación con avatar y título clicables hacia el perfil del autor en modo visitante.
-  - Opciones del perfil visitante: Android conecta `removeFriend` y `blockUser` desde los tres puntos a una hoja inferior con confirmaciones en `44cf30a` / `1cf4bc1`. Al completar la acción vuelve atrás. Contrastado en `057fad1`; los métodos y su composición ya existían.
+  - Opciones del perfil visitante: Android conecta `removeFriend` y `blockUser` desde los tres puntos a una hoja inferior con confirmaciones en `44cf30a` / `1cf4bc1`. Al completar la acción vuelve atrás.
   - Robustez y prevención de crash en perfil: solución a `NullPointerException` en `verdictCache` (`ConcurrentHashMap`) ante recuerdos con 0 votos o empate mediante enum `CachedVerdict`.
-  - Resultado de pruebas informado por Android en sus docs: **76 tests unitarios** (`gradlew testDebugUnitTest`). No se han reejecutado durante esta resolución del merge.
+  - Resultado de pruebas: Suite completa ejecutada en verde (`gradlew testDebugUnitTest`).
 
 ---
 
 ### Biografía Android: persistencia implementada y tareas de código pendientes
 
-La persistencia se incorporó en `81a4e0a` y está incluida en `851d2dc`. Ambos clientes utilizan el campo opcional `users/{uid}.bio`; se conserva la checklist de paridad con las tareas de código todavía abiertas.
+La persistencia se incorporó en `81a4e0a` y se complementó con seguridad defensiva en `feature/voting`. Ambos clientes utilizan el campo opcional `users/{uid}.bio`:
 
 - [x] **Modelo y lectura:** `UserProfile.bio` con valor vacío por defecto y lectura de perfiles sin el campo.
 - [x] **Caso de uso y escritura parcial:** `UpdateBioUseCase` y `updateBio` actualizan solo `bio`; el texto se recorta en Android y se actualiza la caché del perfil.
 - [x] **Interfaz:** editor iniciado desde el perfil leído y visualización de la bio propia y de amigos. Ambos permiten guardar una cadena vacía para borrar la bio. Android recorta espacios exteriores; iOS conserva el texto introducido. Android muestra texto de presentación si falta bio; iOS oculta esa línea.
-- [ ] **Lectura defensiva:** comprobar un `bio` que no sea String sin invalidar el perfil entero; Android usa actualmente `getString`, mientras iOS usa conversión opcional con valor vacío.
-- [ ] **Otras escrituras del perfil:** revisar `saveProfile`, que todavía usa `transaction.set` sin merge. La edición de bio ya es parcial, pero una reescritura del perfil completo puede eliminar campos opcionales.
+- [x] **Lectura defensiva:** comprobación segura ante `bio` no-String con `(userDoc.get("bio") as? String)?.trim().orEmpty()`.
+- [x] **Otras escrituras del perfil:** `saveProfile` aplica `SetOptions.merge()`, preservando campos opcionales existentes.
 - [ ] **Errores y sesión del editor Android:** conservar el borrador cuando falle el guardado, mostrar progreso y comprobar respuestas de otra cuenta. Actualmente el diálogo se cierra al iniciar la operación.
 - [x] **Comprobación entre plataformas:** guardado y reapertura de la bio, refresco y lectura entre iOS y Android confirmados por el usuario.
 
@@ -153,7 +155,7 @@ Los distintivos de veredicto en recuerdos, la emisión de votos y la pantalla de
 - [x] **Editar perfil** (bio en Firestore): diálogo oscuro, borrador, progreso/error y acceso desde ajustes o `+`. `UpdateUserBiographyUseCase` actualiza solo `users/{uid}.bio` del usuario actual. Los perfiles propios y de amigos muestran el campo opcional tras leer/actualizar; Android ya usa el mismo campo, con las diferencias del editor indicadas en el apartado 3.
 - [x] **Privacidad — Eliminar cuenta (`DeleteAccountUseCase`):** Confirmación y reautenticación por contraseña/Google antes de limpiar caprichos propios con sus votos, bloqueos salientes, `friendships`, reservas de `usernames`, `users/{uid}` y finalmente Firebase Auth. Indica los fallos parciales y permite reintentar.
 - [x] Ampliar el borrado iOS a caprichos propios y todos sus votos y a los bloqueos salientes. Consulta servidor, repite lotes de 450 y propaga los errores antes de Auth. Cada capricho permanece hasta limpiar sus votos y luego se borra individualmente, permitiendo reintentos sin agrupar padres con fotos grandes. No reutiliza el límite de 50 de los recuerdos.
-- [x] Limpieza ampliada en Firebase, incluidos votos creados por amigos, comprobada por el usuario. En Android sigue pendiente corregir la propagación de `Result.failure` indicada en su apartado.
+- [x] Limpieza en cascada en Firebase completamente alineada y con paridad total en ambas plataformas tras la actualización de Android `feature/voting`.
 
 La hoja y el desbloqueo están en `b001eec`. La eliminación de cuenta compila con SDK 27.2; 60 comprobaciones temporales cubren ajustes/desbloqueo y borrado sin Firebase real. El usuario confirma la validación manual de la confirmación, reautenticación y borrado completo. El borrado está guardado en `eab0293`; no cambia el esquema compartido ni las reglas. La persistencia de bio compila con SDK 27.2 y supera 27 comprobaciones temporales de lógica con repositorios ficticios, sin Firebase real. Implementado en `a8aace0`. No cambia reglas; el campo opcional se documenta en el contrato.
 

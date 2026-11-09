@@ -397,7 +397,7 @@ Verificado: compilación con SDK 27.2 para iOS Simulator arm64 y **69 comprobaci
 | --- | --- | --- |
 | `GetUserProfileUseCase.kt` | Application | Obtiene los datos públicos de `users/{uid}` (propios o de un amigo al visitar su perfil). |
 | `UpdateUserProfileUseCase.kt` | Application | Permite cambiar nombre visible, biografía o `@username` liberando el antiguo en Firestore. |
-| `DeleteAccountUseCase.kt` / `.swift` | Application | Coordina caprichos propios y sus votos, bloqueos salientes, amistades, perfil/reserva de username y Auth; iOS reautentica antes de limpiar y detiene el flujo ante errores. |
+| `DeleteAccountUseCase.kt` / `.swift` | Application | Coordina caprichos propios y sus votos, bloqueos salientes, amistades, perfil/reserva de username y Auth; ambas plataformas detienen el flujo ante errores y ejecutan limpiezas en lotes de 450 items. |
 | `ProfileViewModel.kt` | UI / Presentation | Combina perfil, nº de amigos y caprichos del usuario en `ProfileUiState` y calcula estadísticas. |
 | `ProfileScreen.kt` | UI / Presentation | Dibuja cabecera de perfil, cuadrícula 3x3 de *Recuerdos*, gráfico `DecisionDonutChart` (*Estadísticas*) y *Ajustes*. |
 
