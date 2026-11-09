@@ -99,3 +99,26 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
 2. **Builder (`Caprice.Builder`):** Construye la entidad inmutable `Caprice` garantizando que todos los invariantes obligatorios se cumplen antes de instanciarla.
 3. **UDF / Estado Reactivo (`StateFlow<CapriceState>` / `@Published`):** El ViewModel expone interruptores claros (`isFeedLoading` para la carga del feed de amigos, `isLoading` para el botón de publicar) evitando mezclar estados entre pantallas.
 4. **Caché de Imágenes en Memoria (`LruCache`):** Evita decodificar el texto Base64 en cada segundo de la cuenta atrás de `ActivePollScreen` o al hacer scroll en `HomeScreen`.
+
+
+## 4. Visor de fotos iOS — votación y resultados (9 de noviembre de 2026)
+
+Implementado sobre iOS `feature/voting` `574f1ee`, contrastado con `FullScreenImageViewer.kt` de Android `057fad1`. El alcance incluye `ActivePollView` y `ResultView`; el feed se conectará después.
+
+```text
+Foto del poll / ResultView.onOpenPhoto
+    └── ActivePollView.showsPhoto > fullScreenCover
+        └── FullScreenImageViewer (SwiftUI: fondo, cierre, ayuda)
+            └── CapriceImageView (lector existente Base64/HTTPS)
+                └── ZoomableImageView (UIViewRepresentable)
+                    └── ImageZoomScrollView + UIImageView
+                        ├── Pellizco y paneo de UIKit
+                        ├── Escala 1…4,5 y doble toque 2,5/restablecer
+                        └── Coordinator > escala SwiftUI, fuera del layout
+```
+
+Se reutiliza la decodificación y sus errores/cancelación; no hay otro lector Base64 ni consultas a Firestore. Los nuevos parámetros de `CapriceImageView` son opcionales para conservar creación, feed y miniaturas. La presentación pertenece al contenedor estable del capricho y el resultado usa un callback; abrir/cerrar la imagen no reinicia los cinco minutos.
+
+El scroll ajusta la proporción a su área, centra mediante insets y recalcula el ajuste si cambia de tamaño. Una actualización con la misma `UIImage` no reinicia el zoom. El doble toque calcula el rectángulo en coordenadas de la imagen; un toque simple cierra cuando está sin ampliar. SwiftUI añade cierre circular, fondo oscuro y ayuda. El coordinador desactiva su publicación al desmontar para no actualizar una presentación cerrada.
+
+Compilación con SDK 27.2 para iOS Simulator arm64 y revisión de fuentes/accesos/ciclo de vida. No se arrancó simulador/Canvas ni se ejecutaron gestos, suites XCTest o Firebase real. Los archivos entran en el target por la carpeta sincronizada, sin dependencias ni cambios del proyecto Xcode.

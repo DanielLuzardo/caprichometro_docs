@@ -230,7 +230,7 @@ Flecha y «Volver con mis amigos» usan el cierre de la ruta. Desde Crear, `Crea
 
 Compilación correcta para iOS Simulator arm64 con SDK 27.2, sin abrir simulador/Canvas. **17 comprobaciones temporales del cálculo** verifican mayorías, empates, cero votos, cantidades/porcentajes, opciones inválidas, filtrado por capricho, estrategia sustituible y determinismo. **46 comprobaciones de integración** con flujos ficticios incluyen las 39 de escucha anteriores y siete de veredicto: ausencia antes de cargar, vacío confirmado, empate, ganador, error con datos, pérdida de acceso y error inicial sin resultado inventado. Son ejecutables fuera del repo; no suites XCTest ni consultas a Firebase real.
 
-La validación manual de estos flujos fue confirmada por Daniel el 8 de noviembre de 2026. Los distintivos de recuerdos se incorporan en el apartado 8 y `PollState`, en el 9; el visor de fotos con zoom sigue pendiente. Este paso no añade campos, colecciones, reglas o dependencias.
+La validación manual de estos flujos fue confirmada por Daniel el 8 de noviembre de 2026. Los distintivos de recuerdos se incorporan en el apartado 8 y `PollState`, en el 9; el visor de fotos se incorpora en el apartado 10 para poll/resultados; su acceso desde el feed sigue pendiente. Este paso no añade campos, colecciones, reglas o dependencias.
 
 
 ## 🍎 8. Estado iOS — resultado en las tarjetas de Recuerdos (8 de noviembre de 2026)
@@ -268,6 +268,15 @@ iOS conserva su distinción entre carga y cero votos: `summary` y `verdict` son 
 
 `ActivePollViewModel` deriva la fase cuando recibe la fecha del reloj existente, sin otro estado almacenado que pueda quedar desincronizado y sin nuevo ticker. `canVote` combina la fase activa con los bloqueos de carga/guardado; la vista mantiene el acceso por amistad. El contador total antes de votar sigue leyendo los votos confirmados, igual que Android. `ActivePollView` utiliza el estado para los mensajes, la opción elegida, barras y tiempo. `ResultView` obtiene el resultado desde `expired`; la demora visual de 1,2 segundos y `showsResult` coordinan la navegación existente, sin añadir otra fase de dominio.
 
-No cambia el repositorio, el contrato persistido, los listeners, las dependencias o el proyecto Xcode. El archivo nuevo pertenece al target por la carpeta sincronizada. Compilación correcta con SDK 27.2 para iOS Simulator arm64 y **76 comprobaciones temporales** con flujos ficticios: 46 de regresión y 30 de estados/observación/cierre, selección, datos pendientes, errores, sesión y listener único. Sin simulador/Canvas, suites XCTest ni Firebase real. La suite de votaciones dentro del repo y el visor de fotos permanecen como tareas independientes.
+No cambia el repositorio, el contrato persistido, los listeners, las dependencias o el proyecto Xcode. El archivo nuevo pertenece al target por la carpeta sincronizada. Compilación correcta con SDK 27.2 para iOS Simulator arm64 y **76 comprobaciones temporales** con flujos ficticios: 46 de regresión y 30 de estados/observación/cierre, selección, datos pendientes, errores, sesión y listener único. Sin simulador/Canvas, suites XCTest ni Firebase real. La suite de votaciones dentro del repo sigue como tarea independiente; el visor de poll/resultados se incorpora en el apartado 10.
 
 Corrección de observación en esta misma integración: `loadedUserID` es estado observable del ViewModel. `pollState(at:)` lo consulta antes de `hasLoadedVotes`; con `@ObservationIgnored`, la evaluación inicial del resultado cerrado no registraba una dependencia que cambiara con el primer snapshot. La reproducción mostró un ganador calculado pero 0 invalidaciones de vista. Tras retirar esa exclusión, recibe 1 invalidación y puede presentar el resultado. El caso está incluido entre las 76 comprobaciones mediante `withObservationTracking`, sin Firebase real.
+
+
+## 🍎 10. Estado iOS — ampliar fotos en votación y resultados (9 de noviembre de 2026)
+
+Ambas pantallas abren `FullScreenImageViewer` al pulsar su foto. La presentación se mantiene una sola vez en `ActivePollView`; `ResultView` comunica la acción con `onOpenPhoto`. El contenedor raíz estable conserva ese punto de presentación al cambiar de fase. El plazo sigue calculándose desde la fecha original y no se alteran votos, listeners ni `PollState`.
+
+El visor reutiliza `CapriceImageView` para Base64/HTTPS y un adaptador `UIScrollView` para pellizco, arrastre y doble toque. Tiene la escala 1…4,5× de Android, doble toque 2,5×/restablecer, foto ajustada completa, fondo negro y cierre circular. Detalles y ciclo de vida en [caprichos, visor iOS](caprices.md).
+
+Compilación con SDK 27.2 para iOS Simulator arm64; revisión de accesos, reutilización de imagen y desmontaje. Sin simulador/Canvas, gestos en dispositivo, suites XCTest o Firebase real. La ampliación desde el feed sigue como tarea separada y no se da por implementada aquí.

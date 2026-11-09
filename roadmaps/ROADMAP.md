@@ -16,6 +16,8 @@ Actualización de biografía del **8 de noviembre de 2026**: iOS permite vaciar 
 
 Actualización de estados del **9 de noviembre de 2026**: iOS incorpora `PollState` en `feature/voting` sobre `cde8ac8`, con las mismas cuatro fases de Android `057fad1` y consumo desde el ViewModel y las vistas. Compilación y 76 comprobaciones locales verificadas, incluida la invalidación de la vista al llegar los votos de un capricho ya cerrado. La matriz mantiene el formato de cuatro columnas: filas completas primero con **Paridad total** y filas parciales o pendientes al final.
 
+Actualización de fotos del **9 de noviembre de 2026**: iOS añade `FullScreenImageViewer` y el adaptador nativo `ZoomableImageView` desde votación y resultados, sobre `574f1ee`, con referencia Android `057fad1`. Incluye pellizco 1…4,5×, paneo y doble toque 2,5×/restablecer. Compilación con SDK 27.2 verificada. El acceso desde el feed sigue separado como pendiente.
+
 ## 📊 1. Matriz Real de Paridad (Verificada en Código)
 
 | Funcionalidad / Módulo | Android (Adrián) | iOS (Daniel) | Estado Real |
@@ -46,7 +48,8 @@ Actualización de estados del **9 de noviembre de 2026**: iOS incorpora `PollSta
 | **Estados de votación (`State`)** | ✅ `PollState`: Active, Voted, Author y Expired | ✅ `PollState`: active, voted, author y expired | 🟢 Paridad total |
 | **Cálculo del veredicto (`Strategy`)** | ✅ `VerdictStrategy` + `StandardVerdictStrategy` | ✅ `VerdictStrategy` + `StandardVerdictStrategy` | 🟢 Paridad total |
 | **Votaciones Reales Persistidas en Firestore** | ✅ Completado (`feature/voting`) | ✅ Guardado, voto propio, escucha, recuentos y barras en vivo | 🟢 Paridad total |
-| **Visor de imagen a pantalla completa (Zoom Modal + Gestos)** | ✅ `FullScreenImageViewer` (Feed, Detalle y Resultados con pinch-to-zoom) | ⏳ Pendiente | 🔵 **Falta en iOS** |
+| **Visor de fotos en votación y resultados (Zoom + Gestos)** | ✅ `FullScreenImageViewer`: pellizco, paneo y doble toque | ✅ Visor compartido SwiftUI/UIScrollView con los mismos gestos | 🟢 Paridad total |
+| **Abrir el visor de fotos desde el feed** | ✅ Foto de `HomeScreen` abre el visor | ⏳ Pendiente; la tarjeta sigue abriendo el capricho | 🔵 **Falta conectar el feed en iOS** |
 | **Optimización de consultas Firestore sin bloqueo de índice compuesto** | ✅ Query simple `whereEqualTo` + sort en memoria | ⚠️ Query con `.order(by: "timestamp")` sin índice + bucle secuencial | 🔵 **Falta optimizar en iOS** |
 | **Borrado de cuenta y limpieza asociada** | ⚠️ Añade caprichos propios, sus votos y bloqueos salientes; no comprueba todos los errores de limpieza | ✅ Mismo alcance, reautenticación, lotes de 450, errores y reintento | 🟡 **Alcance alineado; robustez del borrado Android pendiente** |
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
@@ -60,7 +63,7 @@ Actualización de estados del **9 de noviembre de 2026**: iOS incorpora `PollSta
 ```text
 [ Fase 1: Autenticación y Cuentas (feature/authentication) ] ────► ✅ 100% Completada en Android e iOS
 [ Fase 2: Amistades y Bloqueos (feature/friendships) ] ──────────► ✅ Completada (en iOS falta Share Sheet)
-[ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► Base disponible en ambos; visor de fotos con zoom pendiente en iOS
+[ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► Base y visor de poll/resultados en ambos; conectar el visor desde el feed pendiente en iOS
 [ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► Perfil, bio y estadísticas en ambos; menú visitante y distintivos de veredicto en ambos
 [ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► Guardado, escucha, resultados, recuerdos y PollState en ambos
 ```
