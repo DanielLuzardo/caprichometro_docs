@@ -193,7 +193,7 @@ Pendiente del módulo iOS: pantalla de resultados, estrategias/veredicto, transi
 
 ## 🍎 7. Estado iOS — pantalla de resultados y veredicto (8 de noviembre de 2026)
 
-Implementado en `feature/voting` sobre `5af86f8`; referencia contrastada con Android `develop`/`feature/voting` `057fad1`, `VerdictStrategy.kt`, `CalculateVerdictUseCase.kt`, `ResultScreen.kt` y su navegación. Los apartados 5 y 6 describen etapas anteriores. Los apartados 3 y 4 contienen el diseño general: la implementación real Android usa **una sola `StandardVerdictStrategy`** para mayoría, empate y cero votos, no tres clases separadas; iOS sigue esa estructura. El patrón completo `PollState` todavía no está portado.
+Implementado en `feature/voting` sobre `5af86f8`; referencia contrastada con Android `develop`/`feature/voting` `057fad1`, `VerdictStrategy.kt`, `CalculateVerdictUseCase.kt`, `ResultScreen.kt` y su navegación. Los apartados 5 y 6 describen etapas anteriores. Los apartados 3 y 4 contienen el diseño general: la implementación real Android usa **una sola `StandardVerdictStrategy`** para mayoría, empate y cero votos, no tres clases separadas; iOS sigue esa estructura. En esa etapa `PollState` todavía no estaba portado; se incorpora en el apartado 9.
 
 ```text
 FirestoreVoteRepository.observeVotes (flujo existente)
@@ -230,7 +230,7 @@ Flecha y «Volver con mis amigos» usan el cierre de la ruta. Desde Crear, `Crea
 
 Compilación correcta para iOS Simulator arm64 con SDK 27.2, sin abrir simulador/Canvas. **17 comprobaciones temporales del cálculo** verifican mayorías, empates, cero votos, cantidades/porcentajes, opciones inválidas, filtrado por capricho, estrategia sustituible y determinismo. **46 comprobaciones de integración** con flujos ficticios incluyen las 39 de escucha anteriores y siete de veredicto: ausencia antes de cargar, vacío confirmado, empate, ganador, error con datos, pérdida de acceso y error inicial sin resultado inventado. Son ejecutables fuera del repo; no suites XCTest ni consultas a Firebase real.
 
-Pendiente en iPhone: transición al vencer, apertura de un capricho ya cerrado desde cada origen, regreso, foto y navegación al perfil; permisos y datos reales entre iOS/Android. Los distintivos de recuerdos se incorporan en el apartado 8; el visor de fotos con zoom y el patrón completo `PollState` siguen pendientes. Este paso no añade campos, colecciones, reglas o dependencias.
+La validación manual de estos flujos fue confirmada por Daniel el 8 de noviembre de 2026. Los distintivos de recuerdos se incorporan en el apartado 8 y `PollState`, en el 9; el visor de fotos con zoom sigue pendiente. Este paso no añade campos, colecciones, reglas o dependencias.
 
 
 ## 🍎 8. Estado iOS — resultado en las tarjetas de Recuerdos (8 de noviembre de 2026)
@@ -241,4 +241,33 @@ Como Android `057fad1`, una duda activa tiene reloj; una cerrada muestra check v
 
 El reloj y las tareas comunes están en `ProfileView`, fuera de Recuerdos/Estadísticas: cambiar de sección no cancela ni repite la carga. El ViewModel reutiliza el resultado o petición en marcha para los mismos ID cerrados; al cambiar el conjunto o refrescar se vuelve a consultar. Recuerdos tiene progreso y error/reintento. Son lecturas puntuales, sin garantía de actualización continua de cada badge; refrescar/reintentar recupera confirmaciones posteriores.
 
-Compilación con SDK 27.2 y 69 comprobaciones locales verificadas (42 de regresión y 27 de resultados por ID, carga compartida, cierre, visitante, errores y sesión). Sin simulador/Canvas, suites XCTest ni Firebase real. Pendiente verificar indicadores y navegación en iPhone. El patrón completo `PollState` sigue pendiente; no se añaden campos, reglas o paquetes.
+Compilación con SDK 27.2 y 69 comprobaciones locales verificadas (42 de regresión y 27 de resultados por ID, carga compartida, cierre, visitante, errores y sesión). Sin simulador/Canvas, suites XCTest ni Firebase real. Daniel confirmó la validación manual de los indicadores y la navegación el 8 de noviembre de 2026. `PollState` se incorpora en el apartado 9; no se añaden campos, reglas o paquetes.
+
+
+## 🍎 9. Estado iOS — `PollState` (9 de noviembre de 2026)
+
+Implementado en `feature/voting` sobre `cde8ac8`, contrastado con `PollState.kt` y `ActivePollViewModel.resolveCurrentPollState` de Android `057fad1`.
+
+```text
+Votos + voto propio + UID + fecha original
+    └── ActivePollViewModel.pollState(at: Date)
+        ├── Sin sesión: nil
+        ├── Plazo vencido: expired(verdict: VerdictResult?)
+        ├── Autor: author(remainingMillis, summary: VoteSummary?)
+        ├── Falta comprobar voto propio: nil
+        ├── Voto confirmado: voted(selectedOption, remainingMillis, summary: VoteSummary?)
+        └── Sin voto: active(remainingMillis)
+            ├── canVote / canShowPercentages
+            ├── ActivePollView: mensaje, selección, porcentajes y tiempo
+            └── ResultView: veredicto del caso expired
+```
+
+El enum puro `Domain/Voting/PollState.swift` es `Equatable` y `Sendable`. Reproduce las cuatro fases Android con valores asociados Swift; expone `remainingMillis`, `selectedOption`, `summary`, `verdict`, `allowsVoting` y `allowsPercentages`. La decisión de cerrar tiene prioridad sobre el rol de autor o un voto previo. La fecha se calcula siempre desde `timestamp + 300_000`, sin reiniciar el plazo.
+
+iOS conserva su distinción entre carga y cero votos: `summary` y `verdict` son opcionales hasta tener datos confirmados de la sesión actual. Una lectura fallida inicial no se convierte en `noVotes`; un error tras recibir datos conserva el último recuento. Sin comprobar el voto propio no se habilita activa/votada. El estado no sustituye los indicadores de carga, errores o la comprobación de amistad/bloqueo.
+
+`ActivePollViewModel` deriva la fase cuando recibe la fecha del reloj existente, sin otro estado almacenado que pueda quedar desincronizado y sin nuevo ticker. `canVote` combina la fase activa con los bloqueos de carga/guardado; la vista mantiene el acceso por amistad. El contador total antes de votar sigue leyendo los votos confirmados, igual que Android. `ActivePollView` utiliza el estado para los mensajes, la opción elegida, barras y tiempo. `ResultView` obtiene el resultado desde `expired`; la demora visual de 1,2 segundos y `showsResult` coordinan la navegación existente, sin añadir otra fase de dominio.
+
+No cambia el repositorio, el contrato persistido, los listeners, las dependencias o el proyecto Xcode. El archivo nuevo pertenece al target por la carpeta sincronizada. Compilación correcta con SDK 27.2 para iOS Simulator arm64 y **76 comprobaciones temporales** con flujos ficticios: 46 de regresión y 30 de estados/observación/cierre, selección, datos pendientes, errores, sesión y listener único. Sin simulador/Canvas, suites XCTest ni Firebase real. La suite de votaciones dentro del repo y el visor de fotos permanecen como tareas independientes.
+
+Corrección de observación en esta misma integración: `loadedUserID` es estado observable del ViewModel. `pollState(at:)` lo consulta antes de `hasLoadedVotes`; con `@ObservationIgnored`, la evaluación inicial del resultado cerrado no registraba una dependencia que cambiara con el primer snapshot. La reproducción mostró un ganador calculado pero 0 invalidaciones de vista. Tras retirar esa exclusión, recibe 1 invalidación y puede presentar el resultado. El caso está incluido entre las 76 comprobaciones mediante `withObservationTracking`, sin Firebase real.

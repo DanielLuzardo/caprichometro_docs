@@ -14,6 +14,8 @@ Actualización de Recuerdos del **8 de noviembre de 2026**: iOS incorpora los di
 
 Actualización de biografía del **8 de noviembre de 2026**: iOS permite vaciar `bio` al guardar desde el editor, directamente en `develop` por petición del usuario; Android `057fad1` ya lo admite. Compilación con SDK 27.2 y 30 comprobaciones locales de biografía verificadas. Los avances de votaciones continúan en `feature/voting`, todavía sin integrar en ese `develop`.
 
+Actualización de estados del **9 de noviembre de 2026**: iOS incorpora `PollState` en `feature/voting` sobre `cde8ac8`, con las mismas cuatro fases de Android `057fad1` y consumo desde el ViewModel y las vistas. Compilación y 76 comprobaciones locales verificadas, incluida la invalidación de la vista al llegar los votos de un capricho ya cerrado. La matriz mantiene el formato de cuatro columnas: filas completas primero con **Paridad total** y filas parciales o pendientes al final.
+
 ## 📊 1. Matriz Real de Paridad (Verificada en Código)
 
 | Funcionalidad / Módulo | Android (Adrián) | iOS (Daniel) | Estado Real |
@@ -24,7 +26,6 @@ Actualización de biografía del **8 de noviembre de 2026**: iOS permite vaciar 
 | **Compresión local WebP (800 px / 75%)** | ✅ `ImageCompressor` | ✅ `CapriceImageProcessor` | 🟢 Paridad total |
 | **Almacenamiento Base64 a 0€ (`imageUrl` en Firestore)** | ✅ `Base64ImageStorageRepository` | ✅ `Base64ImageStorageRepository` | 🟢 Paridad total |
 | **Renderizado sin parpadeo (Anti-flicker)** | ✅ `ImageModelHelper` (`LruCache`) | ✅ `CapriceImageView` estable | 🟢 Paridad total |
-| **Visor de imagen a pantalla completa (Zoom Modal + Gestos)** | ✅ `FullScreenImageViewer` (Feed, Detalle y Resultados con pinch-to-zoom) | ⏳ Pendiente | 🔵 **Falta en iOS** |
 | **Feed Social de Inicio (20 dudas recientes de amigos)** | ✅ `HomeScreen` (Asíncrono en IO y tolerante a fallos) | ✅ `CapriceFeedView` | 🟢 Paridad total |
 | **Avisos locales de duda propia (Inicio + Cierre a 5 min con app cerrada)** | ✅ `AlarmManager` + `BroadcastReceiver` | ✅ `UNTimeIntervalNotificationTrigger` | 🟢 Paridad total |
 | **Cámara Nativa (Disparo directo al crear duda)** | ✅ `TakePicture` + `FileProvider` + Galería | ✅ `CapriceCameraPicker` + Galería | 🟢 Paridad total |
@@ -32,21 +33,25 @@ Actualización de biografía del **8 de noviembre de 2026**: iOS permite vaciar 
 | **Recuperación al abrir la app del último capricho pendiente por amigo + Historial local** | ✅ `NotifyFriendCapriceUseCase` + `SharedPreferences` | ✅ `NotifyFriendCapriceUseCase` + `UserDefaults` | 🟢 Paridad total |
 | **Abrir el capricho exacto por `capriceId` al pulsar cualquier notificación** | ✅ `GetNotificationCapriceUseCase` + `FirestoreCapriceDetailsRepository` | ✅ `CapriceNotificationRouter` + `GetNotificationCapriceUseCase` | 🟢 Paridad total |
 | **Etiquetas de minutos restantes / hora de cierre en Feed y Detalle** | ✅ `Quedan X min` / `Cerró hace X min` + hora cierre | ✅ `Quedan X min` / `Cerró hace X min` + hora cierre | 🟢 Paridad total |
+| **Pestaña y Pantalla de Perfil + Cuadrícula de Recuerdos (3 columnas)** | ✅ `ProfileScreen` + `ProfileViewModel` | ✅ Perfil propio y cuadrícula con reloj/veredicto y apertura de resultados | 🟢 Paridad total |
+| **Distintivos de veredicto en Recuerdos** | ✅ Check/cruz por mayoría y reloj activo | ✅ Mismos estados y colores, usando la carga compartida de Estadísticas | 🟢 Paridad total |
+| **Pestaña de Estadísticas (dona + 4 categorías)** | ✅ Canvas y votos de dudas cerradas | ✅ `ProfileStatisticsView` + `GetProfileStatisticsUseCase`, con lectura puntual de votos | 🟢 Paridad total |
+| **Ver Perfil de un Amigo desde la lista (Modo visitante)** | ✅ `ProfileScreen` | ✅ `FriendProfileView` + `ProfileView` | 🟢 Paridad total |
+| **Eliminar o bloquear desde el perfil visitante** | ✅ `ModalBottomSheet` con confirmaciones y aislamiento (`44cf30a` / `1cf4bc1`) | ✅ Tres puntos, hoja, confirmaciones y acciones compartidas | 🟢 Paridad total |
+| **Abrir perfil del autor desde feed, detalle y resultados** | ✅ Nickname/avatar en `HomeScreen`, `ActivePollScreen` y `ResultScreen` | ✅ Nickname en feed/detalle y título/avatar en resultados, también desde avisos | 🟢 Paridad total |
+| **Pantalla de Veredicto / Resultados (`ResultScreen`)** | ✅ Interactiva y con veredicto real | ✅ `ResultView`, ganador/empate/cero votos, apertura automática y directa si cerrado | 🟢 Paridad total |
+| **Biografía persistida y visible al visitar perfiles** | ✅ `UserProfile.bio` + `UpdateBioUseCase`, escritura parcial | ✅ `users/{uid}.bio`, edición y borrado de la bio propia y lectura de amigos | 🟢 Paridad total |
+| **Hoja de Ajustes: Amigos, Notificaciones y Cerrar sesión** | ✅ `ProfileScreen` | ✅ `ProfileSettingsView`, con diseño Android | 🟢 Paridad total |
+| **Listar y desbloquear usuarios desde Privacidad** | ✅ `GetBlockedUsersUseCase` + `UnblockUserUseCase` | ✅ Mismos casos de uso y ruta de datos | 🟢 Paridad total |
+| **Estados de votación (`State`)** | ✅ `PollState`: Active, Voted, Author y Expired | ✅ `PollState`: active, voted, author y expired | 🟢 Paridad total |
+| **Cálculo del veredicto (`Strategy`)** | ✅ `VerdictStrategy` + `StandardVerdictStrategy` | ✅ `VerdictStrategy` + `StandardVerdictStrategy` | 🟢 Paridad total |
+| **Votaciones Reales Persistidas en Firestore** | ✅ Completado (`feature/voting`) | ✅ Guardado, voto propio, escucha, recuentos y barras en vivo | 🟢 Paridad total |
+| **Visor de imagen a pantalla completa (Zoom Modal + Gestos)** | ✅ `FullScreenImageViewer` (Feed, Detalle y Resultados con pinch-to-zoom) | ⏳ Pendiente | 🔵 **Falta en iOS** |
 | **Optimización de consultas Firestore sin bloqueo de índice compuesto** | ✅ Query simple `whereEqualTo` + sort en memoria | ⚠️ Query con `.order(by: "timestamp")` sin índice + bucle secuencial | 🔵 **Falta optimizar en iOS** |
-| **Pestaña y Pantalla de Perfil + Cuadrícula de Recuerdos (3 columnas)** | ✅ `ProfileScreen` + `ProfileViewModel` | ✅ Perfil propio y cuadrícula con reloj/veredicto y apertura de resultados | 🟢 **Interfaz y lectura disponibles** |
-| **Distintivos de veredicto en Recuerdos** | ✅ Check/cruz por mayoría y reloj activo | ✅ Mismos estados y colores, usando la carga compartida de Estadísticas | 🟢 **Implementado en ambos** |
-| **Pestaña de Estadísticas (dona + 4 categorías)** | ✅ Canvas y votos de dudas cerradas | ✅ `ProfileStatisticsView` + `GetProfileStatisticsUseCase`, con lectura puntual de votos | 🟢 **Implementado en ambos** |
-| **Ver Perfil de un Amigo desde la lista (Modo visitante)** | ✅ `ProfileScreen` | ✅ `FriendProfileView` + `ProfileView` | 🟢 **Implementado en ambos** |
-| **Eliminar o bloquear desde el perfil visitante** | ✅ `ModalBottomSheet` con confirmaciones y aislamiento (`44cf30a` / `1cf4bc1`) | ✅ Tres puntos, hoja, confirmaciones y acciones compartidas | 🟢 **Implementado en ambos** |
-| **Abrir perfil del autor desde feed, detalle y resultados** | ✅ Nickname/avatar en `HomeScreen`, `ActivePollScreen` y `ResultScreen` | ✅ Nickname en feed/detalle y título/avatar en resultados, también desde avisos | 🟢 **Implementado en ambos** |
-| **Pantalla de Veredicto / Resultados (`ResultScreen`)** | ✅ Interactiva y con veredicto real | ✅ `ResultView`, ganador/empate/cero votos, apertura automática y directa si cerrado | 🟢 **Implementado en ambos** |
-| **Biografía persistida y visible al visitar perfiles** | ✅ `UserProfile.bio` + `UpdateBioUseCase`, escritura parcial | ✅ `users/{uid}.bio`, edición y borrado de la bio propia y lectura de amigos | 🟢 **Campo compartido implementado** |
-| **Hoja de Ajustes: Amigos, Notificaciones y Cerrar sesión** | ✅ `ProfileScreen` | ✅ `ProfileSettingsView`, con diseño Android | 🟢 **Implementado en ambos** |
-| **Listar y desbloquear usuarios desde Privacidad** | ✅ `GetBlockedUsersUseCase` + `UnblockUserUseCase` | ✅ Mismos casos de uso y ruta de datos | 🟢 **Implementado en ambos** |
 | **Borrado de cuenta y limpieza asociada** | ⚠️ Añade caprichos propios, sus votos y bloqueos salientes; no comprueba todos los errores de limpieza | ✅ Mismo alcance, reautenticación, lotes de 450, errores y reintento | 🟡 **Alcance alineado; robustez del borrado Android pendiente** |
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
-| **Patrones de Dominio (`Chain of Responsibility` + `Builder` + `State` + `Strategy`)** | ✅ `CapriceValidators` + `Builder` + `PollState` + `VerdictStrategy` | ⚠️ `VerdictStrategy` implementado; validación en ViewModel y `PollState` pendiente | 🟡 **Faltan Chain, Builder y State en iOS** |
-| **Votaciones Reales Persistidas en Firestore** | ✅ Completado (`feature/voting`) | ✅ Guardado, voto propio, escucha, recuentos y barras en vivo | 🟢 **Guardado, escucha y resultados implementados en ambos** |
+| **Validación y construcción (`Chain of Responsibility` + `Builder`)** | ✅ `CapriceValidators` + `Caprice.Builder` | ⚠️ Validaciones en ViewModel; cadena y Builder pendientes | 🔵 **Faltan Chain y Builder en iOS** |
+| **Tests unitarios de votaciones dentro del repo** | ✅ `VotingUseCasesTest` | ⏳ Comprobaciones temporales; suite XCTest pendiente | 🔵 **Falta incorporar la suite en iOS** |
 
 ---
 
@@ -57,7 +62,7 @@ Actualización de biografía del **8 de noviembre de 2026**: iOS permite vaciar 
 [ Fase 2: Amistades y Bloqueos (feature/friendships) ] ──────────► ✅ Completada (en iOS falta Share Sheet)
 [ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► Base disponible en ambos; visor de fotos con zoom pendiente en iOS
 [ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► Perfil, bio y estadísticas en ambos; menú visitante y distintivos de veredicto en ambos
-[ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► Guardado, escucha, resultados y distintivos de recuerdos en ambos
+[ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► Guardado, escucha, resultados, recuerdos y PollState en ambos
 ```
 
 ---
@@ -154,7 +159,7 @@ La hoja y el desbloqueo están en `b001eec`. La eliminación de cuenta compila c
 
 ### Tarea 7: 🏛️ Patrones de Diseño en Dominio (`Chain of Responsibility` + `Builder` + `State` + `Strategy`)
 - Desacoplar las validaciones de creación de capricho en una cadena `Validator` en la capa `Domain` y añadir el patrón `Caprice.Builder`.
-- [ ] Adoptar el patrón completo `PollState`; los estados actuales de UI no se dan por esa implementación.
+- [x] Incorporar `PollState` con activa, votada, autor y cerrada, resuelto en el ViewModel y consumido por el poll/resultados. Mantiene la distinción entre carga y datos confirmados; no añade temporizadores o listeners.
 - [x] `VerdictStrategy` con una implementación estándar y `CalculateVerdictUseCase`, siguiendo el código real Android. Los textos del veredicto permanecen en la vista iOS. Véase [votaciones, apartado 7](../architecture/modules/voting.md).
 
 ### Tarea 8: 🗳️ Votaciones en Tiempo Real en Firestore (`feature/voting`)
