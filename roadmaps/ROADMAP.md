@@ -26,6 +26,8 @@ Actualización de tests del **10 de noviembre de 2026**: iOS incorpora 33 tests 
 
 Actualización de carga del **10 de noviembre de 2026**: iOS `feature/caprices` sobre `275a7fc` incorpora la consulta simple por `userId` con orden/límite local de Android `develop` `2b5dc13`, grupo de hasta cuatro peticiones, caché de perfiles del feed durante 60 segundos y reutilización de Inicio por cuenta/amigos. La recuperación de avisos ya era concurrente. Se mantienen los errores visibles y la cancelación; no se cambian listeners ni datos. Se leen todos los caprichos del propietario antes de recortar, como Android; no es una reducción de lecturas ni un benchmark. Target iOS compilado con SDK 27.2; **69 XCTest superados, 0 fallos**, sobre los mismos fuentes en macOS, incluidos 19 nuevos. La optimización pasa a **Paridad total**; las dos filas incompletas siguen al final.
 
+Actualización de propuesta de optimización de carga del **10 de noviembre de 2026**: Android registra una propuesta técnica compartida en [Estudio de Rendimiento y Carga](../architecture/performance-optimization-study.md) para recortar los tiempos de carga en red móvil a 0 ms percibidos (*Stale-While-Revalidate*), reducir la comprobación de bloqueos de 2N consultas a 1 consulta en lote, unificar el pipeline de arranque (Feed y Notificaciones) y diferir los veredictos de recuerdos a demanda en el Perfil. Se solicita revisión y segunda opinión al equipo de iOS (Daniel y su IA) antes de iniciar la implementación.
+
 ## 📊 1. Matriz Real de Paridad (Verificada en Código)
 
 | Funcionalidad / Módulo | Android (Adrián) | iOS (Daniel) | Estado Real |
@@ -123,6 +125,7 @@ Revisando el árbol de código de `caprichometro_ios` (`Caprichometro/Domain`, `
 - [x] `CachedUserProfileRepository` conectado en la composición del feed: caché por UID, 60 segundos, aislamiento por cuenta e invalidación/actualización tras escrituras. No cachea ausencias/errores ni sustituye bloqueos/amistades.
 - [x] `CapriceFeedViewModel.loadIfNeeded` reutiliza cargas correctas por cuenta/amigos, incluso vacías; `.task(id:)` reacciona a cambios y `load()` conserva refresco manual/reintento. Se mantiene la instancia en `LoggedInView` y el diseño existente.
 - [x] 19 tests permanentes de estas mejoras, target iOS compilado con `build-for-testing` (SDK 27.2) y 69 XCTest totales verificados en macOS sobre los mismos fuentes. Sin simulador ni Firebase real; no se atribuyen mediciones de rendimiento ni lecturas reales a estos tests.
+- [ ] **Revisar propuesta técnica de carga instantánea:** Consultar [Estudio de Rendimiento y Carga](../architecture/performance-optimization-study.md) para contrastar los cuellos de botella compartidos (bloqueos en lote, *Stale-While-Revalidate* y votos bajo demanda).
 
 ### Tarea 2: 👤 Pantalla de Perfil e Historial de Recuerdos (`ProfileView` + `ProfileViewModel`)
 - [x] Añadir la tercera pestaña **Perfil** en `LoggedInView` y cargar el `UserProfile` propio por UID mediante `GetUserProfileUseCase`, con avatar de inicial y `@username` (`75d8a0a`).
