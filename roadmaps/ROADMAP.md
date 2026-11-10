@@ -24,6 +24,8 @@ Actualización del feed del **10 de noviembre de 2026**: iOS conecta las fotos d
 
 Actualización de tests del **10 de noviembre de 2026**: iOS incorpora 33 tests XCTest permanentes sobre `883a765`, tomando los siete escenarios de `VotingUseCasesTest` de Android `develop` `2b5dc13` y añadiendo estados, errores, sesión, escucha y la regresión de veredictos cerrados. El target iOS compila con `build-for-testing` (SDK 27.2); los mismos fuentes superan **50 XCTest, 0 fallos**, en un runner temporal macOS, incluidos 17 tests anteriores. No se arrancó simulador ni se consultó Firebase. Los tests quedan dentro del proyecto; esta fila pasa a **Paridad total** y las tres tareas todavía incompletas permanecen al final de la matriz.
 
+Actualización de carga del **10 de noviembre de 2026**: iOS `feature/caprices` sobre `275a7fc` incorpora la consulta simple por `userId` con orden/límite local de Android `develop` `2b5dc13`, grupo de hasta cuatro peticiones, caché de perfiles del feed durante 60 segundos y reutilización de Inicio por cuenta/amigos. La recuperación de avisos ya era concurrente. Se mantienen los errores visibles y la cancelación; no se cambian listeners ni datos. Se leen todos los caprichos del propietario antes de recortar, como Android; no es una reducción de lecturas ni un benchmark. Target iOS compilado con SDK 27.2; **69 XCTest superados, 0 fallos**, sobre los mismos fuentes en macOS, incluidos 19 nuevos. La optimización pasa a **Paridad total**; las dos filas incompletas siguen al final.
+
 ## 📊 1. Matriz Real de Paridad (Verificada en Código)
 
 | Funcionalidad / Módulo | Android (Adrián) | iOS (Daniel) | Estado Real |
@@ -58,7 +60,7 @@ Actualización de tests del **10 de noviembre de 2026**: iOS incorpora 33 tests 
 | **Borrado de cuenta y limpieza asociada** | ✅ Limpieza en cascada (caprichos, votos, bloqueos, amistades, perfil y auth), lotes de 450 y propagación de errores | ✅ Mismo alcance, reautenticación, lotes de 450, errores y reintento | 🟢 Paridad total |
 | **Abrir el visor de fotos desde el feed** | ✅ Foto de `HomeScreen` abre el visor | ✅ Foto independiente con `PhotoRoute` abre el mismo visor; perfil y capricho conservan su ruta | 🟢 Paridad total |
 | **Tests unitarios de votaciones dentro del repo** | ✅ `VotingUseCasesTest` | ✅ `VotingUseCasesTests` (18) y `ActivePollViewModelTests` (15), dobles y reloj fijo | 🟢 Paridad total |
-| **Optimización de consultas Firestore sin bloqueo de índice compuesto** | ✅ Query simple `whereEqualTo` + sort en memoria | ⚠️ Query con `.order(by: "timestamp")` sin índice + bucle secuencial | 🔵 **Falta optimizar en iOS** |
+| **Optimización de consultas Firestore sin bloqueo de índice compuesto** | ✅ Query simple, orden local, consultas concurrentes, caché de perfiles y feed reutilizado | ✅ Mismo enfoque, hasta cuatro peticiones, caché 60 s y reutilización por cuenta/amigos | 🟢 Paridad total |
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 | **Validación y construcción (`Chain of Responsibility` + `Builder`)** | ✅ `CapriceValidators` + `Caprice.Builder` | ⚠️ Validaciones en ViewModel; cadena y Builder pendientes | 🔵 **Faltan Chain y Builder en iOS** |
 
@@ -116,11 +118,11 @@ Referencia: [Contrato de Firebase — Usuarios](../architecture/firebase-data-co
 Revisando el árbol de código de `caprichometro_ios` (`Caprichometro/Domain`, `Application`, `Infrastructure`), estos son los módulos y mejoras pendientes en iOS:
 
 ### Tarea 1: ⚡ Optimización de consultas Firestore, concurrencia y caché de perfiles
-- **Mejoras clave a aplicar en iOS (ya optimizadas en Android):**
-  1. **Eliminar orden compuesto en Firestore (`FirebaseCapriceRepository.swift`):** La consulta usa `.whereField("userId", isEqualTo: userID).order(by: "timestamp", descending: true)`. Sin índice compuesto en Firebase Console para `(userId, timestamp)`, la consulta falla con `failedPrecondition` o añade latencia. Se debe consultar solo por `userId` y ordenar en memoria con Swift (como ya hace `GetFriendsCapricesUseCase`).
-  2. **Descarga concurrente con `withThrowingTaskGroup` (`GetFriendsCapricesUseCase.swift` y `NotifyFriendCapriceUseCase`):** La carga de caprichos itera con un bucle `for friend in friends` de forma **secuencial**. Con múltiples amigos genera N peticiones síncronas en serie. Debe paralelizarse con `withThrowingTaskGroup` para ejecutar todas las consultas simultáneamente en background.
-  3. **Caché en memoria de perfiles (`UserProfile`):** Implementar una caché en memoria (diccionario concurrente o `NSCache`) para `getUserById(userID)` en `FirestoreUserProfileRepository`. Evita realizar peticiones a `users/{uid}` repetidas en cada refresco de feed o lista de amigos (tiempo de respuesta de 0 ms tras la primera carga).
-  4. **Evitar recargas innecesarias al alternar pestañas (`LoggedInView.swift`):** No disparar la recarga de red del feed si ya hay datos en memoria (`items.isEmpty`), dejando el refresco manual para el botón o pull-to-refresh.
+- [x] Android e iOS filtran lecturas puntuales por `userId`, ordenan por fecha en memoria y aplican después el límite. No necesitan índice compuesto para ese camino; descargan todos los caprichos del propietario. Se conservan las consultas de los listeners.
+- [x] `GetFriendsCapricesUseCase` iOS usa `withThrowingTaskGroup`, hasta cuatro peticiones, orden/límite global y cancelación. La recuperación de avisos en `FriendCapriceNotificationsViewModel` ya consultaba amigos concurrentemente; no se duplica.
+- [x] `CachedUserProfileRepository` conectado en la composición del feed: caché por UID, 60 segundos, aislamiento por cuenta e invalidación/actualización tras escrituras. No cachea ausencias/errores ni sustituye bloqueos/amistades.
+- [x] `CapriceFeedViewModel.loadIfNeeded` reutiliza cargas correctas por cuenta/amigos, incluso vacías; `.task(id:)` reacciona a cambios y `load()` conserva refresco manual/reintento. Se mantiene la instancia en `LoggedInView` y el diseño existente.
+- [x] 19 tests permanentes de estas mejoras, target iOS compilado con `build-for-testing` (SDK 27.2) y 69 XCTest totales verificados en macOS sobre los mismos fuentes. Sin simulador ni Firebase real; no se atribuyen mediciones de rendimiento ni lecturas reales a estos tests.
 
 ### Tarea 2: 👤 Pantalla de Perfil e Historial de Recuerdos (`ProfileView` + `ProfileViewModel`)
 - [x] Añadir la tercera pestaña **Perfil** en `LoggedInView` y cargar el `UserProfile` propio por UID mediante `GetUserProfileUseCase`, con avatar de inicial y `@username` (`75d8a0a`).

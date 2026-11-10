@@ -41,13 +41,13 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
 ```text
 [ 🏠 HomeScreen.kt / CapriceFeedView.swift — Pestaña Inicio; recalcula cada 60s "Ahora/Xm/Xh" ]
        │
-       ▼ (1. Al entrar en Inicio o pulsar el botón 'Actualizar')
+       ▼ (1. Primera entrada, cambios de cuenta/amigos o refresco manual; al volver se reutiliza el feed)
 [ ⚙️ CapriceViewModel.kt / CapriceFeedViewModel.swift — Pone isFeedLoading = true (ruedita de carga) ]
        │
        ▼ (2. Ejecuta el caso de uso del feed social)
 [ 🧠 GetFriendsCapricesUseCase — Descarga y combina las dudas de tus amigos ]
        ├── 1º Pide a GetAcceptedFriendsUseCase los amigos aceptados y sin bloqueo
-       ├── 2º Consulta en paralelo a FirestoreCapriceRepository (Source.SERVER) hasta 20 dudas por amigo
+       ├── 2º Consulta caprichos por userId y ordena/recorta localmente; en iOS, hasta cuatro peticiones en vuelo
        ├── 3º Une cada duda con el perfil de su autor en CapriceFeedItem (Caprice + UserProfile)
        └── 4º Ordena por fecha descendente y devuelve las 20 dudas más recientes globales
        │
@@ -79,7 +79,7 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
 | `GetCapricesUseCase.kt` / `.swift` | Application | Obtiene las dudas de un usuario concreto ordenadas de más reciente a más antigua. |
 | `GetFriendsCapricesUseCase.kt` / `.swift` | Application | Cruza tus amigos aceptados con sus dudas en paralelo y devuelve las 20 más recientes del grupo. |
 | `UploadCapriceImageUseCase.kt` / `.swift` | Application | Envía la imagen ya comprimida en WebP al adaptador de almacenamiento y devuelve el `imageUrl`. |
-| `FirestoreCapriceRepository.kt` / `.swift` | Infrastructure | Lee y escribe en la colección raíz `caprices` de Firestore (con prioridad `Source.SERVER` y fallback sin índice). |
+| `FirestoreCapriceRepository.kt` / `.swift` | Infrastructure | Lee y escribe `caprices`; lectura puntual por `userId`, orden y límite locales sin índice compuesto de usuario/fecha. |
 | `Base64ImageStorageRepository.kt` / `.swift` | Infrastructure | Convierte los bytes WebP en un Data URI `data:image/webp;base64,...` sin coste (0€ / plan Spark). |
 | `FirebaseImageStorageRepository.kt` | Infrastructure | Adaptador alternativo para subir imágenes a Firebase Cloud Storage cuando se dispone de plan Blaze. |
 | `ImageCompressor.kt` / `CapriceImageProcessor.swift` | Infrastructure | Redimensiona fotos de cámara/galería a máx. 800 px corrigiendo rotación EXIF y comprime a WebP (75%). |
@@ -142,3 +142,19 @@ Tipo/pregunta/opciones/tiempo > selectedPoll > ActivePollView
 La ruta conserva una copia del ID y la fuente de imagen pulsada. El presentador pertenece al feed, fuera de `ForEach` y del reloj de cada tarjeta; un refresco no cambia la foto ya abierta. Se conservan la carga puntual, los límites y la navegación existente. No cambia el visor, el lector Base64/HTTPS, los repositorios ni el contrato de Firebase.
 
 Verificado: compilación con SDK 27.2 para iOS Simulator arm64, revisión de las rutas y de botones/presentador. Sin simulador/Canvas, interacciones, suites XCTest o Firebase real.
+
+
+## 6. Optimización iOS de consultas y feed (10 de noviembre de 2026)
+
+Referencia: Android `develop` `2b5dc13` (`FirestoreCapriceRepository`, `GetFriendsCapricesUseCase`, `FirestoreUserProfileRepository` y `HomeScreen`); iOS `feature/caprices` sobre `275a7fc`.
+
+1. **Lectura puntual sin orden compuesto.** `FirestoreCapriceRepository.getCaprices` filtra solo por `userId`, mapea, ordena por `timestamp` descendente y después toma el límite (20 feed, 50 Recuerdos, 1 recuperación de aviso). Empates por ID para orden estable. Se conserva el origen de lectura y el formato compartido. No se cambian las consultas de escucha, las reglas o índices.
+2. **Consultas concurrentes.** `GetFriendsCapricesUseCase` inicia hasta cuatro peticiones con `withThrowingTaskGroup`; cuando una termina programa otro amigo. Une y ordena el conjunto para devolver las 20 más recientes. `Sendable` identifica los tres modelos inmutables usados en el intercambio. La red asíncrona cede el actor principal; no equivale a ejecutar código de UI en hilos sin control. Cancelar la tarea cancela el grupo. Los errores continúan propagándose a la presentación.
+3. **Caché de perfiles del feed.** `CachedUserProfileRepository` decora el puerto existente, conectado desde `CapriceComposition`. Guarda valores por UID durante 60 segundos y se limpia al cambiar de cuenta. No guarda ausencia ni error. El reloj es inyectable; las escrituras delegadas invalidan/actualizan y una revisión impide que lecturas previas repueblen una entrada invalidada. Los adaptadores de amistades/bloqueos siguen verificando acceso.
+4. **Reutilización de Inicio.** `loadIfNeeded(friendIDs:)` no repite cargas correctas para la misma cuenta/amigos, incluso con resultado vacío. La tarea SwiftUI depende de esas identidades y fuerza nueva carga al cambiar. `load()` sigue siendo refresco manual/Reintentar; las versiones y cancelación impiden publicar respuestas antiguas. El diseño se conserva. La recuperación de avisos ya tenía un grupo de tareas y no se modifica.
+
+**Diferencias deliberadas del mecanismo:** Android lanza una petición por amigo y mantiene su caché de perfiles sin expiración explícita; iOS limita a cuatro y usa 60 segundos. Android silencia algunos errores devolviendo listas vacías; iOS conserva sus errores visibles. La paridad corresponde a la consulta simple, concurrencia, reutilización de perfiles y ausencia de recargas al volver a Inicio.
+
+**Coste:** ambos enfoques leen todos los documentos del propietario antes de ordenar/limitar localmente. No afirmar que se descargan solo 20/50/1 documentos, ni que reduce lecturas o que será más rápido para cualquier historial. Un historial grande requerirá valorar índices y paginación en otra tarea.
+
+**Verificación:** 19 tests XCTest permanentes en `GetFriendsCapricesUseCaseTests` (5), `CapriceFeedViewModelTests` (7) y `CachedUserProfileRepositoryTests` (7); dobles en `CapriceLoadingTestDoubles.swift`. Se verifica inicio de cuatro peticiones antes de esperar, quinto tras un hueco, orden/límite global, cancelación de hijas, propagación de errores, reutilización, vacío confirmado, refresco, cambio de amigos/cuenta, expiración y coherencia de caché. Target real compilado con `build-for-testing` para iOS Simulator arm64/SDK 27.2; **69 XCTest superados, 0 fallos**, sobre los mismos fuentes en macOS mediante runner temporal, más el ejemplo de Swift Testing. Sin simulador/Canvas ni Firebase real. La forma de la consulta SDK se revisó en código; no se midió latencia de red.
