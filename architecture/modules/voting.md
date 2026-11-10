@@ -230,7 +230,7 @@ Flecha y «Volver con mis amigos» usan el cierre de la ruta. Desde Crear, `Crea
 
 Compilación correcta para iOS Simulator arm64 con SDK 27.2, sin abrir simulador/Canvas. **17 comprobaciones temporales del cálculo** verifican mayorías, empates, cero votos, cantidades/porcentajes, opciones inválidas, filtrado por capricho, estrategia sustituible y determinismo. **46 comprobaciones de integración** con flujos ficticios incluyen las 39 de escucha anteriores y siete de veredicto: ausencia antes de cargar, vacío confirmado, empate, ganador, error con datos, pérdida de acceso y error inicial sin resultado inventado. Son ejecutables fuera del repo; no suites XCTest ni consultas a Firebase real.
 
-La validación manual de estos flujos fue confirmada por Daniel el 8 de noviembre de 2026. Los distintivos de recuerdos se incorporan en el apartado 8 y `PollState`, en el 9; el visor de fotos se incorpora en el apartado 10 para poll/resultados; su acceso desde el feed sigue pendiente. Este paso no añade campos, colecciones, reglas o dependencias.
+La validación manual de estos flujos fue confirmada por Daniel el 8 de noviembre de 2026. Los distintivos de recuerdos se incorporan en el apartado 8 y `PollState`, en el 9; el visor de fotos se incorpora en el apartado 10 para poll/resultados; su acceso desde el feed se incorpora en el apartado 5 del módulo de caprichos. Este paso no añade campos, colecciones, reglas o dependencias.
 
 
 ## 🍎 8. Estado iOS — resultado en las tarjetas de Recuerdos (8 de noviembre de 2026)
@@ -279,4 +279,6 @@ Ambas pantallas abren `FullScreenImageViewer` al pulsar su foto. La presentació
 
 El visor reutiliza `CapriceImageView` para Base64/HTTPS y un adaptador `UIScrollView` para pellizco, arrastre y doble toque. Tiene la escala 1…4,5× de Android, doble toque 2,5×/restablecer, foto ajustada completa, fondo negro y cierre circular. Detalles y ciclo de vida en [caprichos, visor iOS](caprices.md).
 
-Compilación con SDK 27.2 para iOS Simulator arm64; revisión de accesos, reutilización de imagen y desmontaje. Sin simulador/Canvas, gestos en dispositivo, suites XCTest o Firebase real. La ampliación desde el feed sigue como tarea separada y no se da por implementada aquí.
+Compilación con SDK 27.2 para iOS Simulator arm64; revisión de accesos, reutilización de imagen y desmontaje. Sin simulador/Canvas, gestos en dispositivo, suites XCTest o Firebase real. Esta etapa describe poll/resultados; el acceso desde el feed se incorpora el 10 de noviembre en el apartado 5 del módulo de caprichos.
+
+Actualización del 10 de noviembre de 2026: `CapriceFeedView` ya abre este mismo visor con una ruta de foto independiente del perfil y del poll. Compilación con SDK 27.2 verificada; el flujo de votación no cambia. Detalles en [caprichos, apartado 5](caprices.md).

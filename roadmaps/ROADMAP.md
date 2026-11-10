@@ -20,6 +20,8 @@ Actualización de fotos del **9 de noviembre de 2026**: iOS añade `FullScreenIm
 
 Actualización de concurrencia y borrado seguro del **9 de noviembre de 2026**: Android actualiza `DeleteAccountUseCase` con propagación estricta de errores en cada etapa de limpieza, y añade soporte para lotes fraccionados en 450 documentos (`.chunked(450)`) en `FirestoreFriendshipRepository` y `FirestoreCapriceRepository`, blindando la app frente a los límites de transacción de Firestore. Además, se desacoplan todas las operaciones de red de los repositorios hacia `Dispatchers.IO` (`withContext` y `flowOn`), y se implementa `SetOptions.merge()` y parseo defensivo de `bio` en `FirestoreUserProfileRepository`. Todos los tests unitarios verificados en verde.
 
+Actualización del feed del **10 de noviembre de 2026**: iOS conecta las fotos de `CapriceFeedView` al visor existente mediante `PhotoRoute` y un presentador único. Foto, perfil y capricho tienen botones independientes. Contrastado con `HomeScreen` de Android `develop` `2b5dc13`; compilación con SDK 27.2 verificada. El acceso desde el feed queda con **Paridad total**, sin alterar las optimizaciones o el resto de tareas abiertas.
+
 ## 📊 1. Matriz Real de Paridad (Verificada en Código)
 
 | Funcionalidad / Módulo | Android (Adrián) | iOS (Daniel) | Estado Real |
@@ -52,7 +54,7 @@ Actualización de concurrencia y borrado seguro del **9 de noviembre de 2026**: 
 | **Votaciones Reales Persistidas en Firestore** | ✅ Completado (`feature/voting`) | ✅ Guardado, voto propio, escucha, recuentos y barras en vivo | 🟢 Paridad total |
 | **Visor de fotos en votación y resultados (Zoom + Gestos)** | ✅ `FullScreenImageViewer`: pellizco, paneo y doble toque | ✅ Visor compartido SwiftUI/UIScrollView con los mismos gestos | 🟢 Paridad total |
 | **Borrado de cuenta y limpieza asociada** | ✅ Limpieza en cascada (caprichos, votos, bloqueos, amistades, perfil y auth), lotes de 450 y propagación de errores | ✅ Mismo alcance, reautenticación, lotes de 450, errores y reintento | 🟢 Paridad total |
-| **Abrir el visor de fotos desde el feed** | ✅ Foto de `HomeScreen` abre el visor | ⏳ Pendiente; la tarjeta sigue abriendo el capricho | 🔵 **Falta conectar el feed en iOS** |
+| **Abrir el visor de fotos desde el feed** | ✅ Foto de `HomeScreen` abre el visor | ✅ Foto independiente con `PhotoRoute` abre el mismo visor; perfil y capricho conservan su ruta | 🟢 Paridad total |
 | **Optimización de consultas Firestore sin bloqueo de índice compuesto** | ✅ Query simple `whereEqualTo` + sort en memoria | ⚠️ Query con `.order(by: "timestamp")` sin índice + bucle secuencial | 🔵 **Falta optimizar en iOS** |
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 | **Validación y construcción (`Chain of Responsibility` + `Builder`)** | ✅ `CapriceValidators` + `Caprice.Builder` | ⚠️ Validaciones en ViewModel; cadena y Builder pendientes | 🔵 **Faltan Chain y Builder en iOS** |
@@ -65,7 +67,7 @@ Actualización de concurrencia y borrado seguro del **9 de noviembre de 2026**: 
 ```text
 [ Fase 1: Autenticación y Cuentas (feature/authentication) ] ────► ✅ 100% Completada en Android e iOS
 [ Fase 2: Amistades y Bloqueos (feature/friendships) ] ──────────► ✅ Completada (en iOS falta Share Sheet)
-[ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► Base y visor de poll/resultados en ambos; conectar el visor desde el feed pendiente en iOS
+[ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► Base y visor de fotos en feed/poll/resultados en ambos
 [ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► Perfil, bio y estadísticas en ambos; menú visitante y distintivos de veredicto en ambos
 [ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► Guardado, escucha, resultados, recuerdos y PollState en ambos
 ```

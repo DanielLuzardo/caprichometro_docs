@@ -103,7 +103,7 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
 
 ## 4. Visor de fotos iOS — votación y resultados (9 de noviembre de 2026)
 
-Implementado sobre iOS `feature/voting` `574f1ee`, contrastado con `FullScreenImageViewer.kt` de Android `057fad1`. El alcance incluye `ActivePollView` y `ResultView`; el feed se conectará después.
+Implementado sobre iOS `feature/voting` `574f1ee`, contrastado con `FullScreenImageViewer.kt` de Android `057fad1`. Esta etapa incluye `ActivePollView` y `ResultView`; la extensión al feed se incorpora en el apartado 5.
 
 ```text
 Foto del poll / ResultView.onOpenPhoto
@@ -122,3 +122,23 @@ Se reutiliza la decodificación y sus errores/cancelación; no hay otro lector B
 El scroll ajusta la proporción a su área, centra mediante insets y recalcula el ajuste si cambia de tamaño. Una actualización con la misma `UIImage` no reinicia el zoom. El doble toque calcula el rectángulo en coordenadas de la imagen; un toque simple cierra cuando está sin ampliar. SwiftUI añade cierre circular, fondo oscuro y ayuda. El coordinador desactiva su publicación al desmontar para no actualizar una presentación cerrada.
 
 Compilación con SDK 27.2 para iOS Simulator arm64 y revisión de fuentes/accesos/ciclo de vida. No se arrancó simulador/Canvas ni se ejecutaron gestos, suites XCTest o Firebase real. Los archivos entran en el target por la carpeta sincronizada, sin dependencias ni cambios del proyecto Xcode.
+
+
+## 5. Abrir el visor desde el feed iOS (10 de noviembre de 2026)
+
+Implementado sobre iOS `feature/voting` `abdc8d0`, contrastado con `HomeScreen.CapriceFeedCard` de Android `develop` `2b5dc13`, donde `onImageClick` abre `FullScreenImageViewer`.
+
+`CapriceFeedView` separa los controles de cada tarjeta: nickname al perfil; foto al visor; tipo, pregunta, opciones y tiempo al capricho. Todos son botones hermanos con estilo plano. La foto sale del botón que antes contenía la pregunta y el resto del contenido, evitando que su pulsación navegue también al poll.
+
+```text
+Foto del feed > selectedPhoto = PhotoRoute(id, imageURL)
+    └── fullScreenCover(item:) en la raíz del feed
+        └── FullScreenImageViewer existente
+
+@nickname > selectedFriendID > FriendProfileView
+Tipo/pregunta/opciones/tiempo > selectedPoll > ActivePollView
+```
+
+La ruta conserva una copia del ID y la fuente de imagen pulsada. El presentador pertenece al feed, fuera de `ForEach` y del reloj de cada tarjeta; un refresco no cambia la foto ya abierta. Se conservan la carga puntual, los límites y la navegación existente. No cambia el visor, el lector Base64/HTTPS, los repositorios ni el contrato de Firebase.
+
+Verificado: compilación con SDK 27.2 para iOS Simulator arm64, revisión de las rutas y de botones/presentador. Sin simulador/Canvas, interacciones, suites XCTest o Firebase real.
