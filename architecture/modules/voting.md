@@ -268,7 +268,7 @@ iOS conserva su distinción entre carga y cero votos: `summary` y `verdict` son 
 
 `ActivePollViewModel` deriva la fase cuando recibe la fecha del reloj existente, sin otro estado almacenado que pueda quedar desincronizado y sin nuevo ticker. `canVote` combina la fase activa con los bloqueos de carga/guardado; la vista mantiene el acceso por amistad. El contador total antes de votar sigue leyendo los votos confirmados, igual que Android. `ActivePollView` utiliza el estado para los mensajes, la opción elegida, barras y tiempo. `ResultView` obtiene el resultado desde `expired`; la demora visual de 1,2 segundos y `showsResult` coordinan la navegación existente, sin añadir otra fase de dominio.
 
-No cambia el repositorio, el contrato persistido, los listeners, las dependencias o el proyecto Xcode. El archivo nuevo pertenece al target por la carpeta sincronizada. Compilación correcta con SDK 27.2 para iOS Simulator arm64 y **76 comprobaciones temporales** con flujos ficticios: 46 de regresión y 30 de estados/observación/cierre, selección, datos pendientes, errores, sesión y listener único. Sin simulador/Canvas, suites XCTest ni Firebase real. La suite de votaciones dentro del repo sigue como tarea independiente; el visor de poll/resultados se incorpora en el apartado 10.
+No cambia el repositorio, el contrato persistido, los listeners, las dependencias o el proyecto Xcode. El archivo nuevo pertenece al target por la carpeta sincronizada. Compilación correcta con SDK 27.2 para iOS Simulator arm64 y **76 comprobaciones temporales** con flujos ficticios: 46 de regresión y 30 de estados/observación/cierre, selección, datos pendientes, errores, sesión y listener único. Sin simulador/Canvas, suites XCTest ni Firebase real. Las suites permanentes se incorporan el 10 de noviembre en el apartado 11; el visor de poll/resultados se incorpora en el apartado 10.
 
 Corrección de observación en esta misma integración: `loadedUserID` es estado observable del ViewModel. `pollState(at:)` lo consulta antes de `hasLoadedVotes`; con `@ObservationIgnored`, la evaluación inicial del resultado cerrado no registraba una dependencia que cambiara con el primer snapshot. La reproducción mostró un ganador calculado pero 0 invalidaciones de vista. Tras retirar esa exclusión, recibe 1 invalidación y puede presentar el resultado. El caso está incluido entre las 76 comprobaciones mediante `withObservationTracking`, sin Firebase real.
 
@@ -282,3 +282,24 @@ El visor reutiliza `CapriceImageView` para Base64/HTTPS y un adaptador `UIScroll
 Compilación con SDK 27.2 para iOS Simulator arm64; revisión de accesos, reutilización de imagen y desmontaje. Sin simulador/Canvas, gestos en dispositivo, suites XCTest o Firebase real. Esta etapa describe poll/resultados; el acceso desde el feed se incorpora el 10 de noviembre en el apartado 5 del módulo de caprichos.
 
 Actualización del 10 de noviembre de 2026: `CapriceFeedView` ya abre este mismo visor con una ruta de foto independiente del perfil y del poll. Compilación con SDK 27.2 verificada; el flujo de votación no cambia. Detalles en [caprichos, apartado 5](caprices.md).
+
+
+---
+
+## 🍎 11. Tests permanentes de voting en XCTest (10 de noviembre de 2026)
+
+En iOS `feature/voting`, sobre `883a765`, se añaden tres archivos a la carpeta sincronizada `CaprichometroTests`, sin modificar código de producción, dependencias ni configuración del proyecto:
+
+- `VotingUseCasesTests.swift`: **18 tests** de casos de uso y cálculo.
+- `ActivePollViewModelTests.swift`: **15 tests** de presentación y observación.
+- `VotingTestDoubles.swift`: `TestVoteRepository`, `TestVotingSession` y `VotingFixture`. Son adaptadores en memoria con reloj fijo, fallos y snapshots controlados; no usan Firebase.
+
+La referencia es `VotingUseCasesTest.kt` de Android `develop` `2b5dc13`, con siete escenarios: voto válido, rechazo del autor, rechazo de expirados, observación, mayoría de primera opción, empate y cero votos. iOS cubre los siete; comprueba `.winner`, `.tie` y `.noVotes` como resultados de dominio, sin trasladar textos de interfaz al cálculo.
+
+La cobertura adicional verifica segunda opción, UID/IDs/opciones inválidos, cierre exacto a 300 000 ms y aceptación a 299 999 ms, propagación de rechazos del repositorio, eventos sucesivos, errores de stream y filtrado de votos ajenos/incorrectos. El ViewModel verifica las cuatro fases, restauración, bloqueo de doble pulsación, reintento, porcentajes, conservación del último resultado ante fallo, cancelación y descarte al cambiar de cuenta. Los errores de amistad/bloqueo son simulados: estos tests no validan la consulta ni las reglas reales del adaptador Firestore.
+
+La regresión `testFirstSnapshotInvalidatesAnAlreadyClosedPollWithoutLoadingPersonalVote` reproduce la primera lectura de `ResultView` con `withObservationTracking`. Sin llamar a `loadVote`, la llegada del primer snapshot debe invalidar la vista y entregar el ganador. Protege específicamente que `loadedUserID` permanezca observable.
+
+Para ejecutar en Xcode: esquema `Caprichometro`, un destino de pruebas y **Product > Test (`⌘U`)**, o una suite desde el navegador de tests (`⌘6`).
+
+**Verificación realizada:** `build-for-testing` compiló el target real iOS `CaprichometroTests` con SDK 27.2 para arm64 y destino genérico iOS Simulator, sin firma ni arranque de simulador. Un runner SwiftPM temporal para macOS ejecutó los mismos archivos de tests y código puro sin modificaciones: **50 XCTest superados, 0 fallos**, incluidos los 33 nuevos; también pasó el ejemplo inicial de Swift Testing. El runner queda fuera del repositorio, los tests quedan dentro. No se ejecutó el bundle iOS en simulador ni se consultó Firebase. Las comprobaciones temporales de los apartados anteriores quedan como historial.

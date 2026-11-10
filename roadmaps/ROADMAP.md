@@ -22,6 +22,8 @@ Actualización de concurrencia y borrado seguro del **9 de noviembre de 2026**: 
 
 Actualización del feed del **10 de noviembre de 2026**: iOS conecta las fotos de `CapriceFeedView` al visor existente mediante `PhotoRoute` y un presentador único. Foto, perfil y capricho tienen botones independientes. Contrastado con `HomeScreen` de Android `develop` `2b5dc13`; compilación con SDK 27.2 verificada. El acceso desde el feed queda con **Paridad total**, sin alterar las optimizaciones o el resto de tareas abiertas.
 
+Actualización de tests del **10 de noviembre de 2026**: iOS incorpora 33 tests XCTest permanentes sobre `883a765`, tomando los siete escenarios de `VotingUseCasesTest` de Android `develop` `2b5dc13` y añadiendo estados, errores, sesión, escucha y la regresión de veredictos cerrados. El target iOS compila con `build-for-testing` (SDK 27.2); los mismos fuentes superan **50 XCTest, 0 fallos**, en un runner temporal macOS, incluidos 17 tests anteriores. No se arrancó simulador ni se consultó Firebase. Los tests quedan dentro del proyecto; esta fila pasa a **Paridad total** y las tres tareas todavía incompletas permanecen al final de la matriz.
+
 ## 📊 1. Matriz Real de Paridad (Verificada en Código)
 
 | Funcionalidad / Módulo | Android (Adrián) | iOS (Daniel) | Estado Real |
@@ -55,10 +57,10 @@ Actualización del feed del **10 de noviembre de 2026**: iOS conecta las fotos d
 | **Visor de fotos en votación y resultados (Zoom + Gestos)** | ✅ `FullScreenImageViewer`: pellizco, paneo y doble toque | ✅ Visor compartido SwiftUI/UIScrollView con los mismos gestos | 🟢 Paridad total |
 | **Borrado de cuenta y limpieza asociada** | ✅ Limpieza en cascada (caprichos, votos, bloqueos, amistades, perfil y auth), lotes de 450 y propagación de errores | ✅ Mismo alcance, reautenticación, lotes de 450, errores y reintento | 🟢 Paridad total |
 | **Abrir el visor de fotos desde el feed** | ✅ Foto de `HomeScreen` abre el visor | ✅ Foto independiente con `PhotoRoute` abre el mismo visor; perfil y capricho conservan su ruta | 🟢 Paridad total |
+| **Tests unitarios de votaciones dentro del repo** | ✅ `VotingUseCasesTest` | ✅ `VotingUseCasesTests` (18) y `ActivePollViewModelTests` (15), dobles y reloj fijo | 🟢 Paridad total |
 | **Optimización de consultas Firestore sin bloqueo de índice compuesto** | ✅ Query simple `whereEqualTo` + sort en memoria | ⚠️ Query con `.order(by: "timestamp")` sin índice + bucle secuencial | 🔵 **Falta optimizar en iOS** |
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 | **Validación y construcción (`Chain of Responsibility` + `Builder`)** | ✅ `CapriceValidators` + `Caprice.Builder` | ⚠️ Validaciones en ViewModel; cadena y Builder pendientes | 🔵 **Faltan Chain y Builder en iOS** |
-| **Tests unitarios de votaciones dentro del repo** | ✅ `VotingUseCasesTest` | ⏳ Comprobaciones temporales; suite XCTest pendiente | 🔵 **Falta incorporar la suite en iOS** |
 
 ---
 
@@ -180,3 +182,5 @@ La hoja y el desbloqueo están en `b001eec`. La eliminación de cuenta compila c
 - [x] Integrar los distintivos de veredicto de Recuerdos propios y de amigos. `ProfileDecisionStatistics.verdicts` conserva el resultado por ID; `GetProfileStatisticsUseCase` reutiliza las consultas existentes y `CalculateVerdictUseCase`. Reloj activo, check verde para primera opción, cruz roja para segunda; empate/cero votos sin marca.
 - [x] Compartir reloj y tareas de carga/reintento en `ProfileView`, fuera del selector Recuerdos/Estadísticas. Caché por ID cerrados, carga/error/reintento en Recuerdos y sin listeners por tarjeta. Un cambio de pestaña no repite las consultas.
 - [x] Indicadores de Recuerdos con/sin foto, cierre, cambio de pestañas y apertura de resultados comprobados por el usuario.
+
+- [x] Incorporar al target `CaprichometroTests` las suites permanentes de voting: 18 tests de casos de uso/cálculo y 15 del ViewModel, con los siete escenarios Android y regresiones de estados/observación/cierre/sesión. Target iOS compilado con `build-for-testing`; 50 XCTest ejecutados con éxito sobre los mismos fuentes en macOS, sin Firebase ni arranque de simulador.
