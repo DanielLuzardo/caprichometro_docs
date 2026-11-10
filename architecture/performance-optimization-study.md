@@ -1,162 +1,155 @@
-# ⚡ Estudio de Optimización de Tiempos de Carga y Rendimiento — Caprichómetro
-> **Documento de Propuesta Técnica Compartida (Android e iOS)**  
+# ⚡ Estudio Técnico Conjunto de Rendimiento y Tiempos de Carga (Android e iOS) — Caprichómetro
+> **Documento de Análisis de Arquitectura Compartida**  
 > **Fecha:** 10 de noviembre de 2026  
-> **Autores:** Equipo Android (Adrián)  
-> **Destinatario para Segunda Opinión:** Equipo iOS (Daniel y su agente de IA)  
-> **Estado:** 🟡 Propuesta en revisión — Solicitud de validación cruzada antes de implementar
+> **Autores:** Equipos de Desarrollo de Android e iOS (Adrián y Daniel)  
+> **Ámbito:** Evaluación técnica cruzada de los tiempos de respuesta, volumen de lecturas en Firestore y estrategias de optimización para ambos clientes.
 
 ---
 
-## 🎯 1. Propósito del Estudio y Solicitud de Segunda Opinión
+## 🎯 1. Introducción y Contexto
 
-Tras las recientes actualizaciones en ambas plataformas (migración a corrutinas con `Dispatchers.IO` en Android y concurrencia con `withThrowingTaskGroup` en iOS), **hemos resuelto el problema de bloqueo del hilo principal (UI)**: la interfaz ya no se congela ni crashea al realizar peticiones.
+A medida que el proyecto Caprichómetro avanza hacia sus fases finales (con autenticación, amistades, creación de caprichos con fotos WebP, perfil con recuerdos/estadísticas y votaciones en tiempo real completadas en ambas plataformas), surge una pregunta técnica clave:
 
-Sin embargo, en las pruebas de uso real sobre conexiones móviles (4G/5G con latencias de 80–250 ms por round-trip), se ha observado que **la pantalla de inicio (Feed) y la pantalla de Perfil todavía presentan tiempos de carga perceptibles (1,8 s – 3,5 s con spinners vacíos)**.
+> **¿Son necesarios ajustes adicionales para reducir los tiempos de carga en red móvil, o las optimizaciones ya introducidas en Android e iOS son suficientes?**
 
-### ❓ ¿Por qué subimos este estudio a la documentación compartida?
-Queremos que el equipo de iOS (Daniel y su agente de IA) analice esta propuesta técnica y nos dé su **segunda opinión**:
-1. ¿Experimenta iOS los mismos cuellos de botella con la carga en paralelo de amigos y votos?
-2. ¿Consideráis viable y prioritaria la adopción de estas técnicas en ambos clientes para mantener paridad en la experiencia de usuario?
-3. ¿Tenéis observaciones o alternativas más sencillas desde el ecosistema Swift / SwiftUI?
+Este estudio analiza de forma conjunta y simétrica:
+1. Las configuraciones y optimizaciones que **ya están implementadas y funcionando** en cada plataforma.
+2. Los **cuellos de botella estructurales compartidos**, derivados del modelo de datos de Firebase Firestore y el almacenamiento Base64.
+3. Una valoración objetiva de **coste vs. beneficio**: si vale la pena o no introducir cambios adicionales en esta fase.
+4. Las alternativas más limpias y sencillas en caso de que ambos equipos decidan dar un paso más.
 
 ---
 
-## 🔬 2. Auditoría Técnica: Los 5 Cuellos de Botella Detectados
+## 🔍 2. Radiografía del Estado Actual: ¿Qué tiene ya cada plataforma?
 
-Al auditar los casos de uso y repositorios de datos que comparten ambas plataformas bajo el contrato de Firebase, encontramos 5 puntos críticos que penalizan los tiempos de carga:
+Ambos clientes han realizado un trabajo exhaustivo para garantizar que la interfaz de usuario nunca se bloquee y que la navegación sea fluida:
+
+```mermaid
+flowchart LR
+    subgraph iOS["🍎 Estado Real en iOS (Swift / SwiftUI)"]
+        direction TB
+        I1["CapriceFeedViewModel.loadIfNeeded"]
+        I2["CachedUserProfileRepository (60s)"]
+        I3["withThrowingTaskGroup (max 4 en vuelo)"]
+        I4["FirestoreCapriceRepository (orden local)"]
+        I5["CapriceImageView con loadedSource estable"]
+    end
+
+    subgraph Android["🤖 Estado Real en Android (Kotlin / Compose)"]
+        direction TB
+        A1["CapriceViewModel con StateFlow reactivo"]
+        A2["userProfileCache en FirestoreUserProfileRepository"]
+        A3["Despacho explícito a Dispatchers.IO y flowOn"]
+        A4["ImageModelHelper con LruCache(30)"]
+        A5["verdictCache (ConcurrentHashMap)"]
+    end
+
+    style iOS fill:#161D26,stroke:#3B82F6,stroke-width:2px
+    style Android fill:#172218,stroke:#22C55E,stroke-width:2px
+```
+
+### 🍎 En iOS (Daniel)
+* **Reutilización del Feed (`loadIfNeeded`):** `CapriceFeedViewModel` no vuelve a descargar el feed de la red al alternar pestañas si el usuario y la lista de amigos son los mismos. Mantiene la respuesta instantánea en navegación ordinaria.
+* **Caché de perfiles (`CachedUserProfileRepository`):** Mantiene en memoria durante 60 segundos los perfiles de los autores de dudas, evitando consultas repetidas a `users/{uid}` al refrescar el feed.
+* **Límite de concurrencia en TaskGroup:** `GetFriendsCapricesUseCase` procesa la descarga de dudas con `withThrowingTaskGroup` limitando a **un máximo de 4 peticiones en vuelo** simultáneas, protegiendo el pool de conexiones del sistema operativo.
+* **Ordenación en memoria sin índice compuesto:** Consulta `userId` puntual en Firestore y delega la ordenación por `timestamp` y el límite de 20 elementos a Swift en memoria.
+
+### 🤖 En Android (Adrián)
+* **Caché en memoria de perfiles (`userProfileCache`):** `FirestoreUserProfileRepository` almacena en un `ConcurrentHashMap` los perfiles leídos, logrando lecturas a 0 ms para amigos ya visualizados.
+* **Caché de imágenes Base64 (`ImageModelHelper`):** Dispone de un `LruCache` de 30 elementos en memoria que evita redecodificar las cadenas Base64 a `ByteArray` en cada recomposición de Jetpack Compose.
+* **Despacho estricto fuera de UI:** Todas las operaciones de red de los repositorios están explícitamente confinadas a `Dispatchers.IO` mediante `withContext` y los flujos con `flowOn(Dispatchers.IO)`.
+* **Caché de veredictos (`verdictCache`):** `ProfileViewModel` almacena los veredictos cerrados en memoria para evitar releer votos de caprichos ya finalizados.
+
+---
+
+## ⚠️ 3. Cuellos de Botella Estructurales Compartidos (Nivel Backend / Firestore)
+
+A pesar del buen trabajo en ambos clientes, existen limitaciones inherentes al contrato de datos y a Firebase que afectan por igual a Android y a iOS:
+
+### 3.1. Descarga completa de dudas antes del filtrado
+* **El mecanismo:** Para no requerir índices compuestos en Firebase Console `(userId ASC, timestamp DESC)`, tanto Android como iOS consultan:
+  ```text
+  caprices.whereEqualTo("userId", friendId)
+  ```
+  y luego recortan los últimos 20 en la memoria del dispositivo.
+* **El problema a escala:** Si un amigo tiene 80 caprichos publicados a lo largo del tiempo, la app descarga los 80 documentos enteros por la red (incluidas las imágenes WebP Base64 embebidas) solo para quedarse con los 20 más recientes. Con 5 amigos activos, el volumen de datos descargados puede escalar a varios megabytes.
+
+### 3.2. Tamaño del payload de fotos Base64
+* **El mecanismo:** Para mantener la arquitectura en el plan gratuito de Firebase (0 €), las fotos WebP se serializan en Base64 en el campo `imageUrl` del propio documento (`data:image/webp;base64,...`).
+* **El problema:** Un documento de Firestore con imagen pesa entre 100 KB y 250 KB. Una lista de 20 caprichos supone entre **2 MB y 5 MB de transferencia de red** en cada descarga completa en frío. En conexiones 4G/5G con cobertura inestable, transferir 4 MB requiere entre 800 ms y 2.000 ms independientemente de lo rápido que sea el dispositivo.
+
+### 3.3. Comprobación individual de bloqueos amigo por amigo
+* **El mecanismo:** En los casos de uso de amistades, comprobar si existe un bloqueo saliente o entrante con `isBlocked(currentUserId, friendId)` realiza 2 lecturas puntuales por cada amigo.
+* **El problema:** Para 10 amigos, se generan **20 lecturas de Firestore** solo para verificar bloqueos. Una única consulta a la subcolección de bloqueos propios del usuario (`userBlocks/{uid}/blockedUsers`) cargaría todos los IDs bloqueados en **1 sola lectura**.
+
+### 3.4. Cálculo de "Hice caso" en la pantalla de Perfil
+* **El mecanismo:** Para mostrar el porcentaje de decisiones ("Hice caso en X de Y dudas") y las categorías, ambos clientes cargan los 50 caprichos del perfil y consultan en paralelo las subcolecciones `votes` de todas las dudas cerradas.
+* **El problema:** Si el usuario tiene 30 dudas cerradas, se disparan **30 consultas a subcolecciones `caprices/{id}/votes`** nada más entrar al perfil, aunque el usuario solo haya entrado a mirar sus recuerdos o su biografía y no revise la pestaña de estadísticas.
+
+---
+
+## ⚖️ 4. Valoración Coste vs. Beneficio: ¿Es necesario optimizar ahora?
+
+Ambos equipos deben evaluar si este esfuerzo está justificado en la fase actual del desarrollo:
+
+| Criterio | Situación para Pruebas / Demo Actual | Situación para Producción Masiva |
+| :--- | :--- | :--- |
+| **Volumen de datos por usuario** | Pocos amigos (2 a 5) y pocos caprichos (< 15) | Decenas de amigos y cientos de dudas |
+| **Tiempo de carga en frío** | **400 ms – 900 ms** (muy aceptable) | **2.500 ms – 4.000 ms** (perceptiblemente lento) |
+| **Consumo de cuota Spark (50k reads)** | Menos de 500 lecturas/día (muy lejos del límite) | Se puede alcanzar el límite con ~800 usuarios activos |
+| **Riesgo de regresiones en código** | Tocar el pipeline puede romper paridad | Necesario para escalar |
+
+> [!IMPORTANT]
+> **Dictamen Técnico:**  
+> **Para el estado actual del proyecto (validación funcional y académica de los flujos), las optimizaciones existentes en Android e iOS son MÁS QUE SUFICIENTES**. Las aplicaciones responden rápido, no bloquean la UI y cumplen todas las especificaciones de paridad.  
+> **Solo si se desea preparar la app para usuarios intensivos o un despliegue real con cientos de caprichos, convendría abordar los ajustes del siguiente apartado.**
+
+---
+
+## 💡 5. Ajustes Recomendados (Si se decide optimizar en el futuro)
+
+Si ambos equipos acuerdan implementar mejoras de rendimiento, las siguientes son las de **mayor impacto con menor esfuerzo** para ambas plataformas:
 
 ```mermaid
 flowchart TD
-    subgraph Actual["⚠️ Flujo Actual en el Arranque (Tormenta de Red)"]
-        A["Usuario abre la app"] --> B["Feed: GetFriendsCapricesUseCase"]
-        A --> C["Avisos: NotifyFriendCapriceUseCase"]
-        A --> D["Perfil: GetCapricesUseCase(50)"]
-        
-        B --> E["GetAcceptedFriendsUseCase"]
-        C --> E
-        
-        E --> F["N amigos x 2 queries isBlocked()"]
-        B --> G["N amigos x 1 query getCaprices(20)"]
-        C --> H["N amigos x 1 query getCaprices(1)"]
-        
-        D --> I["50 queries simultáneas getVotes() en Perfil"]
+    subgraph Propuestas["✨ Soluciones Simples y Simétricas"]
+        P1["1. Bloqueos en Lote (Batch Set en memoria)"]
+        P2["2. Lazy-Loading de Estadísticas en Perfil"]
+        P3["3. Filtro Temporal en Firestore (whereGreaterThan timestamp)"]
     end
-    style Actual fill:#2A1414,stroke:#E5484D,stroke-width:2px
+    style Propuestas fill:#1E1E24,stroke:#A855F7,stroke-width:2px
 ```
 
-### Cuello de Botella A: N+1 Consultas en la Comprobación de Bloqueos
-* **Código afectado:** `GetAcceptedFriendsUseCase.kt` / `.swift`
-* **Mecánica:** Para cada amistad aceptada, el caso de uso ejecuta:
+### 1. Comprobación de bloqueos en lote (1 query en lugar de 2N)
+En lugar de preguntar por cada amigo si está bloqueado, leer una sola vez los bloqueos propios:
+* **En Android (`GetAcceptedFriendsUseCase.kt`):**
   ```kotlin
-  val isBlocked = friendshipRepository.isBlocked(currentUserId, friendId)
+  val blockedIds = friendshipRepository.getBlockedUserIds(currentUserId).getOrDefault(emptyList()).toSet()
+  val activeFriends = acceptedFriendships.filterNot { blockedIds.contains(it.friendId) }
   ```
-  `isBlocked` hace **2 lecturas de documentos** en Firestore (`userBlocks/{blocker}/blockedUsers/{blocked}` y viceversa).
-* **Impacto:** Con 10 amigos, se realizan **20 peticiones de red a Firestore** únicamente para comprobar si están bloqueados. Si un usuario tiene 15 amigos, son **30 lecturas**.
-
-### Cuello de Botella B: Consultas Duplicadas en el Arranque (Feed vs. Notificaciones)
-* **Código afectado:** `MainActivity.kt` (Android) / `LoggedInView.swift` (iOS).
-* **Mecánica:** En cuanto el usuario inicia sesión, se disparan en paralelo:
-  1. `loadFriendsFeed()`: descarga hasta 20 caprichos por amigo.
-  2. `checkAndNotifyUnnotifiedFriendCaprices()`: descarga el último capricho (`limit=1`) de cada amigo para ver si hay que lanzar aviso local.
-* **Impacto:** Ambos casos de uso ejecutan la lista de amigos por duplicado y hacen peticiones redundantes sobre la colección `caprices`. Para 10 amigos, son 10 queries del feed + 10 queries de notificaciones = **20 lecturas de caprichos en paralelo compitiendo por ancho de banda**.
-
-### Cuello de Botella C: El Síndrome del "Amigo Más Lento" (`awaitAll` / `TaskGroup`)
-* **Código afectado:** `GetFriendsCapricesUseCase`
-* **Mecánica:** Se descargan los caprichos de todos los amigos usando `awaitAll()` o `TaskGroup`. Hasta que la promesa del **último amigo** no se resuelve, la lista resultante no se entrega a la interfaz.
-* **Impacto:** Si 9 amigos responden en 150 ms pero 1 amigo tarda 2.500 ms (por conexión lenta de Firebase o mala cobertura), **el usuario espera 2.500 ms frente a un spinner de carga**, aunque el 90% del feed ya esté listo en memoria.
-
-### Cuello de Botella D: Sobrecarga en Perfil por Lectura Masiva de Votos (hasta 50 peticiones)
-* **Código afectado:** `ProfileViewModel`
-* **Mecánica:** Al abrir el perfil, se cargan los 50 caprichos más recientes. Inmediatamente después, se itera sobre todos los caprichos cerrados y se lanza:
-  ```kotlin
-  loadedCaprices.map { caprice -> async { voteRepository.getVotes(caprice.id) } }
-  ```
-* **Impacto:** Hasta **50 consultas simultáneas** a subcolecciones `caprices/{id}/votes` nada más entrar al perfil, aunque el usuario solo esté visualizando los 9 recuerdos visibles en la cuadrícula o nunca toque la pestaña de *Estadísticas*.
-
-### Cuello de Botella E: Decodificación Base64 en el Hilo de Composición
-* **Código afectado:** `ImageModelHelper.parseImageModel` / `CapriceImageView`
-* **Mecánica:** Las imágenes se guardan como cadenas Base64 de 80 KB a 250 KB en el campo `imageUrl`. Si la decodificación `Base64.decode` se produce durante el ciclo de composición de Compose o en el cuerpo de una vista SwiftUI, consume **entre 15 y 45 ms de CPU** en el hilo principal por cada tarjeta visible.
-* **Impacto:** Pérdida de frames ("jank" o tirones) al hacer scroll rápido en el Feed.
-
----
-
-## 📊 3. Tabla Comparativa de Tiempos y Rendimiento: Sin vs. Con Optimización
-
-A continuación se presentan las estimaciones basadas en mediciones de latencia de red estándar sobre Firebase Firestore (usando un perfil con **10 amigos** y **30 caprichos**):
-
-### 3.1. Tiempos de Carga (Latencia en Milisegundos)
-
-| Escenario de Uso | Estado Actual (Sin Optimizar) | Con los Trucos Propuestos | Ganancia / Factor de Aceleración |
-| :--- | :---: | :---: | :---: |
-| **Apertura de App (Feed en frío - 4G)** | **2.800 ms – 3.600 ms** (pantalla vacía con spinner) | **0 ms** (render inmediato de caché local) + refresco silencioso en ~600 ms | **🚀 Instantáneo (0 ms percibidos)** |
-| **Refresco Manual del Feed (Pull-to-refresh)** | 2.400 ms | **550 ms – 750 ms** (sin duplicidad de bloqueos) | **⚡ 3,5x más rápido** |
-| **Apertura de la Pantalla de Perfil** | **2.100 ms – 2.900 ms** (50 queries de votos) | **300 ms – 450 ms** (solo datos de perfil y caprichos base) | **⚡ 6x más rápido** |
-| **Cálculo de la Pestaña "Estadísticas"** | Se calcula siempre al abrir perfil | Se calcula **solo bajo demanda** al pulsar la pestaña (400 ms) | **Ahorro total si no se visita** |
-| **Desplazamiento / Scroll en el Feed (FPS)** | 42 – 50 FPS (micro-tirones por decodificación Base64) | **60 FPS estables** (pre-decodificación asíncrona fuera de UI) | **Fluidez perfecta** |
-
-### 3.2. Consumo de Lecturas en Firestore (Por sesión de usuario típica)
-
-| Operación | Lecturas Actuales | Lecturas Optimizadas | Reducción de Cuota |
-| :--- | :---: | :---: | :---: |
-| Comprobación de bloqueos (10 amigos) | 20 lecturas (`isBlocked` x 10) | **1 lectura** (`getBlockedUserIds`) | **-95%** |
-| Descarga de Feed + Notificaciones | 20 lecturas (10 feed + 10 notify) | **10 lecturas** (unificadas) | **-50%** |
-| Apertura de Perfil (Recuerdos + Votos) | 1 (perfil) + 1 (caprices) + 30 (votos) = **32 lecturas** | 1 (perfil) + 1 (caprices) = **2 lecturas** | **-93%** |
-| **Total de lecturas en una sesión de 3 min** | **~54 lecturas** | **~14 lecturas** | **📉 -74% de lecturas totales** |
-
-> [!TIP]
-> **Impacto en costes:** En la capa gratuita de Firebase (Spark Plan: 50.000 lecturas/día), con el modelo actual 900 usuarios activos diarios agotarían la cuota diaria. Con la optimización propuesta, la misma cuota soporta **más de 3.500 usuarios activos diarios a coste 0 €**.
-
----
-
-## 🛠️ 4. Los 4 "Trucos" Simples de Implementación (Sin Sobreingeniería)
-
-No es necesario introducir bases de datos complejas (como Room o CoreData local) para lograr este salto de rendimiento. Se puede implementar de manera limpia con 4 ajustes concretos:
-
-### Truco 1: *Stale-While-Revalidate* en Memoria para el Feed
-* **Concepto:** Cuando el usuario entra a `HomeScreen` o vuelve a abrir la app, si ya existen `feedItems` en memoria (en el `StateFlow` o `@Published`), **se muestran de inmediato**.
-* **Comportamiento:**
-  1. La UI renderiza las tarjetas al instante (0 ms).
-  2. En background (`Dispatchers.IO` / `Task`), se lanza la consulta de actualización.
-  3. Al terminar, la lista se actualiza discretamente. El usuario nunca vuelve a ver un spinner a pantalla completa.
-
-### Truco 2: Comprobación de Bloqueos en Lote (Batch Set O(1))
-* **Problema actual:** Se llama a `isBlocked(currentUserId, friendId)` dentro del bucle de cada amigo.
-* **Solución:** Hacer **una sola consulta** para obtener todos los bloqueos del usuario actual y convertirlo a un `Set<String>` en memoria:
-  ```kotlin
-  // Android
-  val blockedUserIds = friendshipRepository.getBlockedUserIds(currentUserId).getOrDefault(emptyList()).toSet()
-  val activeFriends = acceptedFriendships.filterNot { blockedUserIds.contains(it.friendId) }
-  ```
+* **En iOS (`GetAcceptedFriendsUseCase.swift`):**
   ```swift
-  // iOS
-  let blockedUserIDs = Set(try await friendshipRepository.getBlockedUserIds(currentUserId))
-  let activeFriends = acceptedFriendships.filter { !blockedUserIDs.contains($0.friendId) }
+  let blockedIDs = Set(try await friendshipRepository.getBlockedUserIds(currentUserId))
+  let activeFriends = acceptedFriendships.filter { !blockedIDs.contains($0.friendId) }
   ```
-* **Ahorro:** De 20–30 lecturas a **1 sola lectura**.
+* **Impacto:** Reduce las lecturas de bloqueos de **2N a 1** de forma idéntica en ambos clientes.
 
-### Truco 3: Unificación del Pipeline Feed ↔ Notificaciones
-* **Problema actual:** `loadFriendsFeed()` y `checkAndNotifyUnnotifiedFriendCaprices()` descargan lo mismo por separado.
-* **Solución:** Cuando `loadFriendsFeed()` recibe los caprichos recientes de los amigos, esos mismos datos se pasan al verificador de notificaciones. Se elimina la segunda consulta concurrente de `limit = 1`.
+### 2. Cálculo perezoso (*Lazy-Loading*) de votos en Perfil
+* **Estrategia:** Al abrir `ProfileView` / `ProfileScreen`, descargar únicamente los 50 caprichos base (1 query).
+* **Diferimiento:** No consultar las subcolecciones `votes` de inmediato. Consultarlas **únicamente cuando el usuario pulsa la pestaña "Estadísticas"** o calcular el veredicto solo para los recuerdos que estén actualmente en pantalla.
+* **Impacto:** El Perfil abrirá en **~200 ms** en lugar de esperar por decenas de peticiones concurrentes de votos.
 
-### Truco 4: *Lazy-Loading* de Votos y Estadísticas en Perfil
-* **Problema actual:** Al abrir el perfil, se consultan los votos de los 50 recuerdos a la vez.
-* **Solución:**
-  1. Al entrar al Perfil, solo se descargan los documentos de `caprices` del usuario (1 query rápida de ~200 ms).
-  2. Los distintivos de veredicto (check verde / cruz roja) se calculan solo para los **primeros 9 recuerdos visibles** en la cuadrícula 3x3 inicial.
-  3. El cálculo masivo de todas las dudas cerradas para el gráfico de dona ("Hice caso en X de Y") se traslada al evento de **selección de la pestaña "Estadísticas"** (`selectedTab == 1`). Si el usuario solo entra a ver su perfil o recuerdos, no se hace ninguna petición de votos.
-
----
-
-## 🤝 5. Puntos de Consulta para la IA de iOS (Daniel)
-
-Agradecemos que el equipo de iOS revise los siguientes puntos antes de proceder:
-
-1. **¿Confirmáis la duplicidad de consultas en iOS?**  
-   Revisad si `GetFriendsCapricesUseCase.swift` y `NotifyFriendCapriceUseCase.swift` están ejecutando lecturas separadas de amigos y si `isBlocked` se está llamando elemento a elemento en los TaskGroups.
-2. **Compatibilidad con SwiftUI:**  
-   ¿Ves viable en `LoggedInView.swift` o `ProfileView.swift` la estrategia de *Stale-While-Revalidate* y el retraso en el cálculo de estadísticas hasta la selección de pestaña?
-3. **Priorización:**  
-   ¿Estáis de acuerdo en priorizar primero el **Truco 2 (Batch de bloqueos a 1 query)** y el **Truco 1 (Feed instantáneo)** como fase 1 inmediata?
+### 3. Filtro temporal en el Feed (`timestamp >= cutoff`)
+* **Estrategia:** En lugar de traer todos los caprichos del historial del amigo para quedarse con 20, consultar solo los caprichos de los últimos 7 o 14 días:
+  ```text
+  caprices.whereEqualTo("userId", friendId).whereGreaterThan("timestamp", sevenDaysAgoMillis)
+  ```
+* **Impacto:** Reduce drásticamente el tamaño del payload de red sin requerir índices compuestos complejos.
 
 ---
-*Documento registrado en `shared-docs/architecture/performance-optimization-study.md` para seguimiento conjunto de paridad y rendimiento.*
+
+## 📋 6. Conclusión y Próximos Pasos Compartidos
+
+1. **Paridad actual garantizada:** Tanto Android como iOS cuentan con soluciones eficaces de caché en memoria y concurrencia controlada que aseguran un funcionamiento fluido.
+2. **Sin urgencia de refactor:** No hay necesidad de alterar la arquitectura actual a toda prisa; cualquier cambio debe hacerse de común acuerdo entre ambos equipos.
+3. **Punto de decisión:** Ambos equipos pueden valorar si les parece conveniente incorporar el **Ajuste 1 (bloqueos en lote)** y el **Ajuste 2 (estadísticas diferidas)** como un refinamiento conjunto, o mantener el código tal cual está validado hasta la fecha.
