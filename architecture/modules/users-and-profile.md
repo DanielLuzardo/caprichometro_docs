@@ -436,3 +436,11 @@ El router conserva el nombre durante el login. `LoggedInView.onOpenURL` seleccio
 Se retiran la amistad automática, el uso único y sus modelos/casos/adaptador/pantalla. Los enlaces se reutilizan y no aceptan amistades al abrirse. La colección anterior queda cerrada sin borrar documentos. Las dos apps usan el mismo HTTPS de GitHub Pages publicado por Android: `https://adrianrobaina102.github.io/Caprichometro-Android/invite/?u={username}`. La página intenta abrir el scheme y tiene un botón de respaldo; requiere app instalada y no usa Universal Links o instalación diferida. Se elimina Hosting del proyecto iOS, manteniendo recepción de los enlaces Firebase anteriores. La página compartida se mantiene desde la publicación Pages del repo Android. Ver [contrato Firebase](../firebase-data-contract.md).
 
 Verificación: 95 XCTest superados en macOS con los mismos fuentes puros; target real compilado con SDK 27.2; tres comprobaciones de reglas en emulador y validación de la página GitHub Pages publicada y su scheme. La tarjeta VIP y la extracción al pegar texto de Android no forman parte de esta tarea.
+
+## Icono de la aplicación iOS (11 de noviembre de 2026)
+
+El logo existente del login (`AuthView.swift`: `CaprichometroMark` y `AuthStyle`) se exporta con `ImageRenderer` a un PNG RGB de 1024 × 1024 sin canal alfa, fondo oscuro y el mismo medidor/corazón. Se conserva el dibujo y los colores originales; no se añade una imagen generada por IA ni se modifica la autenticación.
+
+`Assets.xcassets/AppIcon.appiconset/Contents.json` asigna `AppIcon.png` a la imagen universal iOS. El ajuste `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` ya existía, por lo que no se modifica el proyecto Xcode. El PNG es un asset estático: un cambio futuro del logo exige volver a exportarlo.
+
+Verificado: dimensiones y ausencia de alfa, inspección de la imagen, `build` con SDK 27.2 y presencia de `CFBundleIconName = AppIcon` y los PNG de icono en el bundle compilado. Sin arrancar simulador ni instalar en dispositivo. En Android `develop` `3b9e723` el logo está en `ic_caprichometro_logo.xml`, pero el Manifest sigue apuntando al launcher predeterminado; no se modifica Android.

@@ -82,6 +82,8 @@ CaprichometroTests/
 
 ## 5. Interfaz y experiencia de usuario
 
+- El icono de app está en `Assets.xcassets/AppIcon.appiconset/AppIcon.png` y se referencia desde `Contents.json`; el proyecto ya selecciona `AppIcon`. Es un PNG RGB opaco de 1024 × 1024 exportado del `CaprichometroMark` y `AuthStyle` del login: medidor lima, corazón blanco y fondo oscuro, sin texto ni esquinas prerrecortadas. Xcode genera los tamaños del bundle. Si cambia el dibujo del logo, hay que volver a exportar el PNG; no se actualiza al compilar.
+
 - `CreateCapriceView` sigue el diseño de `CapriceScreen` de Android: título «Antes de lanzarlo», fondo `#0F0F0F`, superficies `#1C1C1C` y lima `#D4FF00`; botones Compra/Plan, pregunta y respuestas A/B con borde, foto opcional, tarjetas de cinco minutos/amigos y botón fijo «Lanzar a mis amigos» mediante `safeAreaInset`. La hoja de foto se cierra antes de abrir cámara/galería. La miniatura usa `CapriceImageView(data:contentMode: .fill)` a 180 puntos; el modo predeterminado sigue en `.fit`. Se conservan el ViewModel, validaciones y navegación existentes.
 
 - En `AuthView`, representa las propiedades actuales de `AuthViewModel`: `isCheckingSession`, `isSubmitting`, `invalidField`, `errorMessage` y `signOutError`.

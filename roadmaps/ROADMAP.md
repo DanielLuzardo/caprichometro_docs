@@ -38,6 +38,8 @@ Actualización visual del feed del **11 de noviembre de 2026**: iOS `feature/cap
 
 Actualización de barra inferior del **11 de noviembre de 2026**: iOS adapta Inicio/Crear/Perfil a la captura de Daniel con barra negra plana, línea superior, tres iconos sin texto y selección lima. Mantiene el mismo `TabView`, selección, pantallas y estado; la barra nativa se oculta en las tres pestañas. Cambio de presentación, sin modificar Firebase ni funciones de navegación.
 
+Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo existente del login como `AppIcon.png` universal, RGB opaco de 1024 × 1024. Se verifican la imagen y el icono incluido por Xcode en el bundle (SDK 27.2). Android `develop` `3b9e723` mantiene el launcher predeterminado según Manifest y `ic_launcher_foreground.xml`; esta diferencia se refleja al final de la matriz.
+
 ## 📊 1. Matriz Real de Paridad (Verificada en Código)
 
 | Funcionalidad / Módulo | Android (Adrián) | iOS (Daniel) | Estado Real |
@@ -79,6 +81,7 @@ Actualización de barra inferior del **11 de noviembre de 2026**: iOS adapta Ini
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | ✅ Hoja nativa con username real y enlace | 🟢 Paridad total |
 | **Enlace HTTPS por username y búsqueda tras login** | ✅ `InviteDeepLink`, GitHub Pages y búsqueda diferida | ✅ Mismo GitHub Pages, scheme, router y búsqueda diferida; solicitud manual | 🟢 Paridad total |
 | **Pase de Círculo Privado (tarjeta VIP) y extracción al pegar texto** | ✅ Tarjeta VIP en `AddFriendScreen` y extracción con `InviteDeepLink` | ⚠️ Botón/hoja nativa; sin tarjeta VIP ni extracción al pegar | 🔵 **Falta en iOS** |
+| **Icono de app con el logo de Caprichómetro** | ⚠️ Launcher predeterminado; logo solo en recursos de interfaz | ✅ `AppIcon` con el logo del login, PNG RGB de 1024 × 1024 | 🟠 **Falta en Android** |
 
 ---
 
