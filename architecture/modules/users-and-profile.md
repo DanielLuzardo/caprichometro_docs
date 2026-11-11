@@ -414,23 +414,25 @@ Verificado: compilación con SDK 27.2 para iOS Simulator arm64 y **69 comprobaci
    - **Ajustes:** Menú inferior desplegable con edición de perfil, lista de amigos, acceso directo a notificaciones del sistema, privacidad (desbloqueo de usuarios), idioma, cierre de sesión y borrado de cuenta.
 5. **Modo Visitante y Aislamiento de Estado:** Al navegar al perfil de un amigo (`isOwnProfile = false`), la vista no consulta ni expone las amistades ni los bloqueos del usuario ajeno (lo cual violaría las reglas de seguridad de Firestore). Además, el estado previo en memoria se limpia de inmediato al cambiar de `targetUserId` (`isDifferentUser`) para evitar que se muestren datos residuales del usuario de la sesión mientras se descarga el perfil del amigo.
 
-## Invitaciones directas de un solo uso en iOS — 11 de noviembre de 2026
+## Invitaciones por username y solicitud manual — 11 de noviembre de 2026
 
-Android `develop` `2b5dc13` comparte texto/username desde `AddFriendScreen`. iOS añade esa hoja al final de Amigos y la amplía con un enlace individual.
+Flujo alineado con Android `3b9e723` y `InviteDeepLink`:
 
 ```text
-Amigos → Crear invitación → Compartir caprichometro://invite/{token}
-Receptor → Abrir app directamente → sesión/registro
-                     ↓
-RedeemFriendInvitationUseCase → transacción Firestore
-                     ├─ amistad accepted
-                     └─ token consumido por el receptor
+Amigos → Leer username propio → Compartir enlace HTTPS
+Receptor → Web → Abrir Caprichómetro → sesión/registro
+                            ↓
+                   Buscar al username
+                            ↓
+            Enviar solicitud manual (pending)
+                            ↓
+           La otra persona acepta o rechaza
 ```
 
-Domain contiene modelo/error/puerto `FriendInvitationRepository`; Application los casos de creación/canje; Infrastructure el adaptador, URL/router, ViewModel y vistas. La transacción lee invitación, perfiles, amistad y ambos bloqueos antes de escribir. Conserva la fecha de una relación previa. El listener compartido de amistades recibe el cambio para ambos usuarios; no se añade otro.
+`FriendInvitationViewModel` usa `GetUserProfileUseCase`, sin crear documentos. `FriendInvitationLink` construye HTTPS por username y recibe scheme/path/alias, además de las URLs web de Android. `FriendInvitationShare.text` entrega un único texto a la hoja nativa para mensajería.
 
-El router conserva el token durante el login. El canje es automático por acuerdo expreso; abrir web/vista previa no lo ejecuta. Solo un destinatario utiliza cada token; repetir confirma la amistad existente sin recrear una borrada. Si se reenvía antes de usarlo, gana el primero.
+El router conserva el nombre durante el login. `LoggedInView.onOpenURL` selecciona Inicio, abre `SearchUserView` y ejecuta `search()`. Las versiones del buscador descartan respuestas antiguas. `SendFriendRequestUseCase` y `RespondToFriendRequestUseCase` conservan envío/aceptación, bloqueos y estados existentes. No se añade un listener.
 
-Con Apple gratuita se comparte directamente `caprichometro://invite/{token}`, sin web intermedia. Requiere app instalada y que la aplicación de origen abra el scheme; no incluye Universal Links ni instalación diferida. El parser conserva HTTPS antiguo solo por compatibilidad. Se retiran página/configuración Hosting local sin modificar las reglas ni la transacción de uso único. Android mantiene texto y no recibe estos enlaces. Esquema/reglas en el [contrato Firebase](../firebase-data-contract.md); las reglas del token se separan del permiso general previo, sin endurecer las otras colecciones.
+Se retiran la amistad automática, el uso único y sus modelos/casos/adaptador/pantalla. Los enlaces se reutilizan y no aceptan amistades al abrirse. La colección anterior queda cerrada sin borrar documentos. Las dos apps usan el mismo HTTPS de GitHub Pages publicado por Android: `https://adrianrobaina102.github.io/Caprichometro-Android/invite/?u={username}`. La página intenta abrir el scheme y tiene un botón de respaldo; requiere app instalada y no usa Universal Links o instalación diferida. Se elimina Hosting del proyecto iOS, manteniendo recepción de los enlaces Firebase anteriores. La página compartida se mantiene desde la publicación Pages del repo Android. Ver [contrato Firebase](../firebase-data-contract.md).
 
-Verificación: 11 XCTest nuevos, 95 totales superados en macOS; target real compilado con SDK 27.2 y 12 tests de reglas/concurrencia en proyecto demo. No se ha realizado un canje real entre cuentas del usuario.
+Verificación: 95 XCTest superados en macOS con los mismos fuentes puros; target real compilado con SDK 27.2; tres comprobaciones de reglas en emulador y validación de la página GitHub Pages publicada y su scheme. La tarjeta VIP y la extracción al pegar texto de Android no forman parte de esta tarea.

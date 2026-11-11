@@ -30,7 +30,7 @@ Actualización de propuesta de optimización de carga del **10 de noviembre de 2
 
 Actualización de patrones del **10 de noviembre de 2026**: iOS `feature/caprices` sobre `8cade8b` incorpora `Validator`/`BaseValidator`, los eslabones de `CapriceValidators`, `CapriceDraft` y `Caprice.Builder`, contrastados con Android `develop` `2b5dc13`. El formulario y el Builder reutilizan las reglas existentes; el caso de uso valida antes de guardar y conserva foto/fecha al añadir el ID de Firestore. Compilación del target real con SDK 27.2 y **84 XCTest superados, 0 fallos** en macOS sobre los mismos fuentes puros y tests (15 nuevos). Sin interfaz ni Firebase real. Chain + Builder pasan a **Paridad total**; la invitación nativa queda como única fila incompleta.
 
-Actualización de invitaciones del **11 de noviembre de 2026**: iOS `feature/friendships` sobre `8706560` añade la hoja con username de Android `develop` `2b5dc13` y la amplía con un enlace directo `caprichometro://invite/{token}` de un solo uso. Abre la app sin web, conserva token durante login y crea amistad directa con ambos bloqueos en una transacción. 95 XCTest superados en macOS, target iOS compilado y 12 tests de reglas en emulador. Compartir pasa a **Paridad total**; el canje por enlace solo iOS queda al final como diferencia.
+Actualización de invitaciones del **11 de noviembre de 2026**: iOS adopta el flujo por username de Android `3b9e723`: HTTPS compartible de la misma página GitHub Pages en ambas apps, abrir la app, buscar al usuario, solicitud manual y aceptación. El router retiene el nombre durante el login. Se retiran tokens, uso único y amistad automática; no se crean documentos para compartir. 95 XCTest superados en macOS, target real compilado con SDK 27.2, tres comprobaciones de reglas y validación del HTML/scheme de GitHub Pages. Las diferencias de presentación/extracción al pegar de Android quedan al final.
 
 ## 📊 1. Matriz Real de Paridad (Verificada en Código)
 
@@ -69,7 +69,8 @@ Actualización de invitaciones del **11 de noviembre de 2026**: iOS `feature/fri
 | **Optimización de consultas Firestore sin bloqueo de índice compuesto** | ✅ Query simple, orden local, consultas concurrentes, caché de perfiles y feed reutilizado | ✅ Mismo enfoque, hasta cuatro peticiones, caché 60 s y reutilización por cuenta/amigos | 🟢 Paridad total |
 | **Validación y construcción (`Chain of Responsibility` + `Builder`)** | ✅ `CapriceValidators` + `Caprice.Builder` | ✅ Cadena de dominio compartida por formulario/Builder y guardado mediante Builder | 🟢 Paridad total |
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | ✅ Hoja nativa con username real y enlace | 🟢 Paridad total |
-| **Enlace de un solo uso con amistad directa** | 🔴 Solo texto; sin canje | ✅ Scheme directo sin web, login y transacción de uso único | 🔵 **Falta en Android** |
+| **Enlace HTTPS por username y búsqueda tras login** | ✅ `InviteDeepLink`, GitHub Pages y búsqueda diferida | ✅ Mismo GitHub Pages, scheme, router y búsqueda diferida; solicitud manual | 🟢 Paridad total |
+| **Tarjeta VIP de invitación y extracción al pegar texto** | ✅ `AddFriendScreen` y `InviteDeepLink` | ⚠️ Botón/hoja nativa; sin tarjeta VIP ni extracción al pegar | 🔵 **Falta en iOS** |
 
 ---
 
@@ -77,7 +78,7 @@ Actualización de invitaciones del **11 de noviembre de 2026**: iOS `feature/fri
 
 ```text
 [ Fase 1: Autenticación y Cuentas (feature/authentication) ] ────► ✅ 100% Completada en Android e iOS
-[ Fase 2: Amistades y Bloqueos (feature/friendships) ] ──────────► ✅ Compartir en ambos; enlace de un uso solo iOS
+[ Fase 2: Amistades y Bloqueos (feature/friendships) ] ──────────► ✅ Enlaces por username y solicitud manual en ambos
 [ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► Base y visor de fotos en feed/poll/resultados en ambos
 [ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► Perfil, bio y estadísticas en ambos; menú visitante y distintivos de veredicto en ambos
 [ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► Guardado, escucha, resultados, recuerdos y PollState en ambos
@@ -173,11 +174,13 @@ Los distintivos de veredicto en recuerdos, la emisión de votos y la pantalla de
 
 La hoja y el desbloqueo están en `b001eec`. La eliminación de cuenta compila con SDK 27.2; 60 comprobaciones temporales cubren ajustes/desbloqueo y borrado sin Firebase real. El usuario confirma la validación manual de la confirmación, reautenticación y borrado completo. El borrado está guardado en `eab0293`; no cambia el esquema compartido ni las reglas. La persistencia de bio compila con SDK 27.2 y supera 27 comprobaciones temporales de lógica con repositorios ficticios, sin Firebase real. Implementado en `a8aace0`. No cambia reglas; el campo opcional se documenta en el contrato.
 
-### Tarea 6: 🤝 Compartir Invitación con `@username` (`Share Sheet`)
-- [x] Botón **«Invitar a un amigo»** y hoja nativa con username real, como Android.
-- [x] Ampliación iOS: enlace directo `caprichometro://invite/{token}`, sin web intermedia y pendiente hasta tener sesión; una transacción crea amistad y consume el enlace con perfiles y ambos bloqueos comprobados.
-- [x] Target compilado, 11 nuevos XCTest (95 totales superados en macOS) y 12 tests de reglas en emulador.
-- Android `2b5dc13` no genera ni recibe estos enlaces; se mantiene como diferencia de plataforma.
+### Tarea 6: 🤝 Invitaciones por username y solicitud manual
+- [x] Hoja nativa con username real y enlace HTTPS, enviado como un único texto para mensajería.
+- [x] Reutilizar la página GitHub Pages de Android: abre `caprichometro://invite/{username}`, búsqueda automática en Amigos y retención hasta iniciar sesión. Retirar la página/configuración Hosting del repo iOS.
+- [x] Solicitud `pending` enviada manualmente; aceptación/rechazo mediante los casos existentes, como Android `3b9e723`.
+- [x] Retirar tokens, uso único, amistad automática y sus dependencias; cerrar la colección anterior sin borrar datos.
+- [x] 95 XCTest superados en macOS, target real compilado y comprobaciones de reglas/web.
+- La tarjeta VIP y la extracción al pegar texto existen en Android y todavía no en iOS; se reflejan como diferencia de interfaz al final de la matriz.
 
 ### Tarea 7: 🏛️ Patrones de Diseño en Dominio (`Chain of Responsibility` + `Builder` + `State` + `Strategy`)
 - [x] Cadena `Validator`/`BaseValidator` en `Domain/Validation`: pregunta no vacía → mínimo seis caracteres → opciones no vacías → diferentes. `CapriceDraft` normaliza texto; formulario y Builder reutilizan las reglas sin restricciones nuevas.
