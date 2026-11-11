@@ -11,8 +11,8 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
 ```text
 [ 📝 CapriceScreen.kt / CreateCapriceView.swift — Formulario: pregunta, opciones A/B y foto opcional ]
        │
-       ▼ (1. Valida los campos antes de publicar — Chain of Responsibility en Android)
-[ 🛡️ CapriceValidators.kt — NotBlank (no vacío) ──> MinLength (≥6 car.) ──> DifferentOptions (A ≠ B) ]
+       ▼ (1. Valida los campos antes de publicar — Chain of Responsibility en ambas plataformas)
+[ 🛡️ CapriceValidators.kt / .swift — Pregunta no vacía ──> Longitud ──> Opciones no vacías y diferentes ]
        │
        ▼ (2. Construye la entidad garantizando invariantes)
 [ 🧱 Caprice.Builder (Caprice.kt / Caprice.swift) — Crea el objeto Caprice inmutable con timestamp ]
@@ -72,7 +72,7 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
 | --- | --- | --- |
 | `Caprice.kt` / `Caprice.swift` | Domain | Entidad inmutable de una duda (`id`, `userId`, `type`, `question`, `options`, `timestamp`, `imageUrl`) y `Builder`. |
 | `CapriceFeedItem.kt` / `.swift` | Domain | Modelo que empareja un `Caprice` con el `UserProfile` de su autor para mostrar su `@username` en el feed. |
-| `CapriceValidators.kt` | Domain | Cadena de validadores (`Chain of Responsibility`): comprueba no vacío, longitud $\ge 6$ y opciones A $\neq$ B. |
+| `CapriceValidators.kt` / `.swift` | Domain | Cadena de validadores de pregunta/opciones; iOS conserva el mínimo de seis caracteres y sus reglas actuales. |
 | `CapriceRepository.kt` / `.swift` | Domain | Puerto (interfaz) para guardar un capricho y consultar los últimos caprichos de un usuario. |
 | `ImageStorageRepository.kt` / `.swift` | Domain | Puerto (interfaz) para transformar o almacenar los bytes de una imagen optimizada y devolver su URI/URL. |
 | `SaveCapriceUseCase.kt` / `.swift` | Application | Recibe un `Caprice` validado y ordena su persistencia en el repositorio del dominio. |
@@ -96,8 +96,8 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
 ## 3. Patrones de Diseño Aplicados en el Módulo
 
 1. **Chain of Responsibility (`Validator<T>`):** Cada validador comprueba una regla concreta (`NotBlankValidator` $\to$ `MinLengthValidator` $\to$ `DifferentOptionsValidator`) y delega al siguiente eslabón.
-2. **Builder (`Caprice.Builder`):** Construye la entidad inmutable `Caprice` garantizando que todos los invariantes obligatorios se cumplen antes de instanciarla.
-3. **UDF / Estado Reactivo (`StateFlow<CapriceState>` / `@Published`):** El ViewModel expone interruptores claros (`isFeedLoading` para la carga del feed de amigos, `isLoading` para el botón de publicar) evitando mezclar estados entre pantallas.
+2. **Builder (`Caprice.Builder`):** Reúne los datos y valida los campos de creación antes de entregar un modelo inmutable. En iOS se conserva el inicializador ordinario para lectura de documentos y fixtures.
+3. **UDF / Estado Reactivo (`StateFlow<CapriceState>` / `@Observable`):** El ViewModel expone interruptores claros (`isFeedLoading` para la carga del feed de amigos, `isLoading` para el botón de publicar) evitando mezclar estados entre pantallas.
 4. **Caché de Imágenes en Memoria (`LruCache`):** Evita decodificar el texto Base64 en cada segundo de la cuenta atrás de `ActivePollScreen` o al hacer scroll en `HomeScreen`.
 
 
@@ -158,3 +158,35 @@ Referencia: Android `develop` `2b5dc13` (`FirestoreCapriceRepository`, `GetFrien
 **Coste:** ambos enfoques leen todos los documentos del propietario antes de ordenar/limitar localmente. No afirmar que se descargan solo 20/50/1 documentos, ni que reduce lecturas o que será más rápido para cualquier historial. Un historial grande requerirá valorar índices y paginación en otra tarea.
 
 **Verificación:** 19 tests XCTest permanentes en `GetFriendsCapricesUseCaseTests` (5), `CapriceFeedViewModelTests` (7) y `CachedUserProfileRepositoryTests` (7); dobles en `CapriceLoadingTestDoubles.swift`. Se verifica inicio de cuatro peticiones antes de esperar, quinto tras un hueco, orden/límite global, cancelación de hijas, propagación de errores, reutilización, vacío confirmado, refresco, cambio de amigos/cuenta, expiración y coherencia de caché. Target real compilado con `build-for-testing` para iOS Simulator arm64/SDK 27.2; **69 XCTest superados, 0 fallos**, sobre los mismos fuentes en macOS mediante runner temporal, más el ejemplo de Swift Testing. Sin simulador/Canvas ni Firebase real. La forma de la consulta SDK se revisó en código; no se midió latencia de red.
+
+
+## 7. Chain of Responsibility y Builder en iOS (10 de noviembre de 2026)
+
+Implementados en `feature/caprices` sobre `8cade8b`, con referencia Android `develop` `2b5dc13` (`Validator.kt`, `CapriceValidators.kt`, `Caprice.Builder` y su uso en `CapriceViewModel`). La paridad corresponde a los patrones; se conservan las reglas iOS ya acordadas y su reparto de capas.
+
+### Cadena de responsabilidad
+
+`Domain/Validation/Validator.swift` define el contrato genérico `Validator<Input>` y `BaseValidator<Input>`, que conserva el siguiente eslabón. `setNext` devuelve el nuevo eslabón para montar la cadena. Cada validador comprueba su regla; si pasa llama a `super.validate`, si falla lanza un error y no continúa.
+
+`CapriceValidators.makeChain()` crea esta secuencia para `CapriceDraft`:
+
+1. `NotBlankQuestionValidator`: pregunta no vacía.
+2. `MinQuestionLengthValidator`: mínimo **seis** caracteres.
+3. `NotBlankOptionsValidator`: primera y segunda respuesta no vacías, en ese orden.
+4. `DifferentOptionsValidator`: respuestas distintas, sin distinguir mayúsculas ni espacios exteriores.
+
+`CapriceDraft` recorta espacios exteriores de pregunta/opciones y conserva sus espacios internos. Su comparación de duplicadas se reutiliza para el aviso del formulario aunque la cadena se detenga antes. No hay límites nuevos para tipo, foto, ID o fecha. Los errores `CapriceValidationError` distinguen cada fallo sin importar SwiftUI/Firebase.
+
+### Construcción y guardado
+
+`Caprice.Builder`, anidado mediante una extensión en `Caprice.swift`, tiene setters que devuelven `self`. `build()` crea el borrador, aplica la cadena y devuelve el `Caprice` inmutable. El timestamp nace una sola vez en ese Builder y puede fijarse explícitamente; construir otra vez con el ID definitivo conserva fecha, foto y el valor anterior.
+
+`CreateCapriceViewModel` mantiene sus propiedades públicas y `canSave` usa la cadena; sesión y progreso siguen en presentación. Captura el borrador antes de las esperas de la foto. `SaveCapriceUseCase` conserva su firma y monta un Builder con tipo, propietario, texto y foto; valida antes de llamar a `repository.save`. Luego asigna el ID recibido usando ese mismo Builder. El repositorio Firestore no participa en las validaciones y no cambia.
+
+El inicializador original se conserva para mapeo de documentos y fixtures, por lo que el patrón protege la **ruta de creación**, no declara válidos todos los documentos antiguos. A diferencia del UUID inicial de Android, iOS mantiene el ID vacío hasta recibir el ID automático de Firestore. El Builder iOS reutiliza todas las reglas de la cadena; el Android revisado comprueba campos obligatorios en `build`. No cambia el contrato persistido ni el diseño del formulario.
+
+### Verificación
+
+15 tests permanentes nuevos: `CapriceValidatorsTests` (8), `CapriceBuilderTests` (4) y tres adicionales en `SaveCapriceUseCaseTests` (ahora 4). Comprueban corte/orden, seis caracteres, opciones vacías/iguales, normalización, metadata y conservación del plazo, independencia del valor construido antes de asignar ID, rechazo antes de escribir y propagación del error del repositorio.
+
+`build-for-testing` compila app y target real con esquema `Caprichometro`, SDK 27.2, arm64 y destino genérico iOS Simulator. **84 XCTest superados, 0 fallos** ejecutando los mismos fuentes puros y tests en un runner SwiftPM temporal macOS; también pasa el ejemplo inicial de Swift Testing. La integración del ViewModel de creación se compila y revisa. Sin ejecución de interfaz, simulador/Canvas o Firebase real. Los nuevos archivos pertenecen al target por las carpetas sincronizadas; no hay dependencias ni ajustes de proyecto nuevos.

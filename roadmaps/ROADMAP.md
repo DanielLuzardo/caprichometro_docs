@@ -28,6 +28,8 @@ Actualización de carga del **10 de noviembre de 2026**: iOS `feature/caprices` 
 
 Actualización de propuesta de optimización de carga del **10 de noviembre de 2026**: Android registra una propuesta técnica compartida en [Estudio de Rendimiento y Carga](../architecture/performance-optimization-study.md) para recortar los tiempos de carga en red móvil a 0 ms percibidos (*Stale-While-Revalidate*), reducir la comprobación de bloqueos de 2N consultas a 1 consulta en lote, unificar el pipeline de arranque (Feed y Notificaciones) y diferir los veredictos de recuerdos a demanda en el Perfil. Se solicita revisión y segunda opinión al equipo de iOS (Daniel y su IA) antes de iniciar la implementación.
 
+Actualización de patrones del **10 de noviembre de 2026**: iOS `feature/caprices` sobre `8cade8b` incorpora `Validator`/`BaseValidator`, los eslabones de `CapriceValidators`, `CapriceDraft` y `Caprice.Builder`, contrastados con Android `develop` `2b5dc13`. El formulario y el Builder reutilizan las reglas existentes; el caso de uso valida antes de guardar y conserva foto/fecha al añadir el ID de Firestore. Compilación del target real con SDK 27.2 y **84 XCTest superados, 0 fallos** en macOS sobre los mismos fuentes puros y tests (15 nuevos). Sin interfaz ni Firebase real. Chain + Builder pasan a **Paridad total**; la invitación nativa queda como única fila incompleta.
+
 ## 📊 1. Matriz Real de Paridad (Verificada en Código)
 
 | Funcionalidad / Módulo | Android (Adrián) | iOS (Daniel) | Estado Real |
@@ -63,8 +65,8 @@ Actualización de propuesta de optimización de carga del **10 de noviembre de 2
 | **Abrir el visor de fotos desde el feed** | ✅ Foto de `HomeScreen` abre el visor | ✅ Foto independiente con `PhotoRoute` abre el mismo visor; perfil y capricho conservan su ruta | 🟢 Paridad total |
 | **Tests unitarios de votaciones dentro del repo** | ✅ `VotingUseCasesTest` | ✅ `VotingUseCasesTests` (18) y `ActivePollViewModelTests` (15), dobles y reloj fijo | 🟢 Paridad total |
 | **Optimización de consultas Firestore sin bloqueo de índice compuesto** | ✅ Query simple, orden local, consultas concurrentes, caché de perfiles y feed reutilizado | ✅ Mismo enfoque, hasta cuatro peticiones, caché 60 s y reutilización por cuenta/amigos | 🟢 Paridad total |
+| **Validación y construcción (`Chain of Responsibility` + `Builder`)** | ✅ `CapriceValidators` + `Caprice.Builder` | ✅ Cadena de dominio compartida por formulario/Builder y guardado mediante Builder | 🟢 Paridad total |
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
-| **Validación y construcción (`Chain of Responsibility` + `Builder`)** | ✅ `CapriceValidators` + `Caprice.Builder` | ⚠️ Validaciones en ViewModel; cadena y Builder pendientes | 🔵 **Faltan Chain y Builder en iOS** |
 
 ---
 
@@ -172,7 +174,9 @@ La hoja y el desbloqueo están en `b001eec`. La eliminación de cuenta compila c
 - En la pantalla de amigos, añadir el botón **«Invitar a un amigo»** que abra la hoja nativa de compartir de iOS (`ShareLink` / `UIActivityViewController`) con el `@username` del usuario actual.
 
 ### Tarea 7: 🏛️ Patrones de Diseño en Dominio (`Chain of Responsibility` + `Builder` + `State` + `Strategy`)
-- Desacoplar las validaciones de creación de capricho en una cadena `Validator` en la capa `Domain` y añadir el patrón `Caprice.Builder`.
+- [x] Cadena `Validator`/`BaseValidator` en `Domain/Validation`: pregunta no vacía → mínimo seis caracteres → opciones no vacías → diferentes. `CapriceDraft` normaliza texto; formulario y Builder reutilizan las reglas sin restricciones nuevas.
+- [x] `Caprice.Builder` en la ruta de `SaveCapriceUseCase`, conservando la firma del caso de uso, ID automático de Firestore, foto y timestamp original. Inicializador ordinario disponible para lectores/fixtures.
+- [x] 15 tests permanentes nuevos; 84 XCTest totales superados en macOS con los mismos fuentes puros y tests. App/target de tests compilados con `build-for-testing`, SDK 27.2, sin simulador/Canvas ni Firebase real.
 - [x] Incorporar `PollState` con activa, votada, autor y cerrada, resuelto en el ViewModel y consumido por el poll/resultados. Mantiene la distinción entre carga y datos confirmados; no añade temporizadores o listeners.
 - [x] `VerdictStrategy` con una implementación estándar y `CalculateVerdictUseCase`, siguiendo el código real Android. Los textos del veredicto permanecen en la vista iOS. Véase [votaciones, apartado 7](../architecture/modules/voting.md).
 
