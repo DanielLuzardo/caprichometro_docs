@@ -82,6 +82,8 @@ CaprichometroTests/
 
 ## 5. Interfaz y experiencia de usuario
 
+- `CreateCapriceView` sigue el diseño de `CapriceScreen` de Android: título «Antes de lanzarlo», fondo `#0F0F0F`, superficies `#1C1C1C` y lima `#D4FF00`; botones Compra/Plan, pregunta y respuestas A/B con borde, foto opcional, tarjetas de cinco minutos/amigos y botón fijo «Lanzar a mis amigos» mediante `safeAreaInset`. La hoja de foto se cierra antes de abrir cámara/galería. La miniatura usa `CapriceImageView(data:contentMode: .fill)` a 180 puntos; el modo predeterminado sigue en `.fit`. Se conservan el ViewModel, validaciones y navegación existentes.
+
 - En `AuthView`, representa las propiedades actuales de `AuthViewModel`: `isCheckingSession`, `isSubmitting`, `invalidField`, `errorMessage` y `signOutError`.
 - Conserva la relación entre `invalidField` y el foco del formulario SwiftUI para señalar el campo que necesita corrección.
 - `ContentView` mantiene una instancia de `FriendRequestsViewModel` durante la sesión y la comparte mediante `.environment`. `SearchUserView` y el botón `FriendsToolbarButton` la obtienen con `@Environment`; la pantalla de solicitudes recibe esa misma instancia como parámetro.

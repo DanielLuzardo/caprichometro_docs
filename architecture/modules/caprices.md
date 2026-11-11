@@ -87,7 +87,7 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
 | `CapriceCameraPicker.swift` | UI / Helper (iOS) | Envuelve `UIImagePickerController` en SwiftUI para capturar fotos directamente con la cámara nativa. |
 | `CapriceViewModel.kt` / `CreateCapriceViewModel.swift` + `CapriceFeedViewModel.swift` | UI / Presentation | Gestiona el estado reactivo (`CapriceState`) tanto del formulario de creación como de la carga del feed de amigos. |
 | `HomeScreen.kt` / `CapriceFeedView.swift` | UI / Presentation | Pantalla de Inicio con tarjetas de amigos, estados vacío/carga/error, botón de refresco y reloj de 60s. |
-| `CapriceScreen.kt` / `CreateCapriceView.swift` | UI / Presentation | Pantalla de creación de duda con selector de categoría (*Capricho* / *Decisión*), opciones A/B y foto. |
+| `CapriceScreen.kt` / `CreateCapriceView.swift` | UI / Presentation | Creación con diseño oscuro/lima, selector Compra/Plan, pregunta, opciones A/B, foto y botón fijo de publicación. |
 | `ActivePollScreen.kt` / `ActivePollView.swift` | UI / Presentation | Pantalla de encuesta en vivo con cuenta atrás segundo a segundo de 5 minutos (propia o de un amigo). |
 | `ResultScreen.kt` | UI / Presentation | Pantalla de veredicto final en Android tras cerrarse la votación (*"¡Cómpralo!"* / porcentajes y votos). |
 
@@ -190,3 +190,13 @@ El inicializador original se conserva para mapeo de documentos y fixtures, por l
 15 tests permanentes nuevos: `CapriceValidatorsTests` (8), `CapriceBuilderTests` (4) y tres adicionales en `SaveCapriceUseCaseTests` (ahora 4). Comprueban corte/orden, seis caracteres, opciones vacías/iguales, normalización, metadata y conservación del plazo, independencia del valor construido antes de asignar ID, rechazo antes de escribir y propagación del error del repositorio.
 
 `build-for-testing` compila app y target real con esquema `Caprichometro`, SDK 27.2, arm64 y destino genérico iOS Simulator. **84 XCTest superados, 0 fallos** ejecutando los mismos fuentes puros y tests en un runner SwiftPM temporal macOS; también pasa el ejemplo inicial de Swift Testing. La integración del ViewModel de creación se compila y revisa. Sin ejecución de interfaz, simulador/Canvas o Firebase real. Los nuevos archivos pertenecen al target por las carpetas sincronizadas; no hay dependencias ni ajustes de proyecto nuevos.
+
+## 8. Diseño de creación iOS como Android (11 de noviembre de 2026)
+
+Referencia: `CapriceScreen.kt` de Android `develop` `3b9e723`. `CreateCapriceView` sustituye el `Form` nativo por un `ScrollView` con campos delineados, selector Compra/Plan, foto opcional y tarjetas informativas. `safeAreaInset(edge: .bottom)` reserva espacio para el botón «Lanzar a mis amigos» sobre la barra de pestañas.
+
+La foto ocupa 110 puntos sin selección o 180 con imagen recortada, controles Cambiar/Quitar y hoja inferior con cámara/galería. La fuente elegida se abre en `onDismiss` de la hoja para evitar presentar dos selectores simultáneamente. `CapriceImageView` añade `contentMode` opcional al inicializador de datos; `.fit` sigue siendo el valor predeterminado de los demás usos. Se mantiene su cargador estable.
+
+El botón conserva `canSave` y `save()` de `CreateCapriceViewModel`, sus errores, preparación de imagen y destino `ActivePollView`. No cambia dominio, casos de uso, consultas, datos ni reglas de Firebase.
+
+Verificación: compilación `build` del esquema `Caprichometro` con SDK 27.2 y destino genérico iOS Simulator, sin abrir simulador/Canvas ni ejecutar pruebas de interfaz. Revisión del diff y formato Markdown.

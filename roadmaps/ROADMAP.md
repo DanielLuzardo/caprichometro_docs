@@ -32,6 +32,8 @@ Actualización de patrones del **10 de noviembre de 2026**: iOS `feature/caprice
 
 Actualización de invitaciones del **11 de noviembre de 2026**: iOS adopta el flujo por username de Android `3b9e723`: HTTPS compartible de la misma página GitHub Pages en ambas apps, abrir la app, buscar al usuario, solicitud manual y aceptación. El router retiene el nombre durante el login. Se retiran tokens, uso único y amistad automática; no se crean documentos para compartir. 95 XCTest superados en macOS, target real compilado con SDK 27.2, tres comprobaciones de reglas y validación del HTML/scheme de GitHub Pages. Las diferencias de presentación/extracción al pegar de Android quedan al final.
 
+Actualización de interfaz del **11 de noviembre de 2026**: `CreateCapriceView` adopta el diseño de creación Android `develop` `3b9e723`: oscuro/lima, Compra/Plan, campos con borde, foto con hoja cámara/galería, tarjetas informativas y botón fijo de publicación. Se mantienen las validaciones, fotos y navegación existentes. Compilación con SDK 27.2 verificada; sin ejecución de interfaz ni cambios de Firebase.
+
 ## 📊 1. Matriz Real de Paridad (Verificada en Código)
 
 | Funcionalidad / Módulo | Android (Adrián) | iOS (Daniel) | Estado Real |
@@ -39,6 +41,7 @@ Actualización de invitaciones del **11 de noviembre de 2026**: iOS adopta el fl
 | **Autenticación, Registro y `@username` único** | ✅ Completado | ✅ Completado | 🟢 Paridad total |
 | **Amistades en Tiempo Real, Solicitudes y Bloqueos** | ✅ Completado | ✅ Completado | 🟢 Paridad total |
 | **Creación de Caprichos (Pregunta + 2 opciones)** | ✅ Completado | ✅ Completado | 🟢 Paridad total |
+| **Diseño de creación oscuro/lima y botón fijo** | ✅ `CapriceScreen` | ✅ `CreateCapriceView`, foto y hoja cámara/galería | 🟢 Paridad total |
 | **Compresión local WebP (800 px / 75%)** | ✅ `ImageCompressor` | ✅ `CapriceImageProcessor` | 🟢 Paridad total |
 | **Almacenamiento Base64 a 0€ (`imageUrl` en Firestore)** | ✅ `Base64ImageStorageRepository` | ✅ `Base64ImageStorageRepository` | 🟢 Paridad total |
 | **Renderizado sin parpadeo (Anti-flicker)** | ✅ `ImageModelHelper` (`LruCache`) | ✅ `CapriceImageView` estable | 🟢 Paridad total |
