@@ -66,7 +66,7 @@ Actualización de patrones del **10 de noviembre de 2026**: iOS `feature/caprice
 | **Tests unitarios de votaciones dentro del repo** | ✅ `VotingUseCasesTest` | ✅ `VotingUseCasesTests` (18) y `ActivePollViewModelTests` (15), dobles y reloj fijo | 🟢 Paridad total |
 | **Optimización de consultas Firestore sin bloqueo de índice compuesto** | ✅ Query simple, orden local, consultas concurrentes, caché de perfiles y feed reutilizado | ✅ Mismo enfoque, hasta cuatro peticiones, caché 60 s y reutilización por cuenta/amigos | 🟢 Paridad total |
 | **Validación y construcción (`Chain of Responsibility` + `Builder`)** | ✅ `CapriceValidators` + `Caprice.Builder` | ✅ Cadena de dominio compartida por formulario/Builder y guardado mediante Builder | 🟢 Paridad total |
-| **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
+| **Sistema de Invitación (`InviteDeepLink` + Pase de Círculo Privado + Deep Links)** | ✅ Tarjeta VIP en `AddFriendScreen`, Deep Links (`caprichometro://invite/{user}` y `https://caprichometro.app/invite/{user}`), auto-búsqueda diferida post-login y auto-extracción al pegar en el buscador | 🔴 No existe en el repo | 🔵 **Falta en iOS** |
 
 ---
 
