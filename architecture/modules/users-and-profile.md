@@ -413,3 +413,24 @@ Verificado: compilación con SDK 27.2 para iOS Simulator arm64 y **69 comprobaci
    - **Estadísticas:** Gráfico de dona porcentual (*"Hice caso de mis amigos en X de Y dudas"*) y desglose circular en 4 categorías: *Compras*, *Planes*, *Ropa* y *Otros*.
    - **Ajustes:** Menú inferior desplegable con edición de perfil, lista de amigos, acceso directo a notificaciones del sistema, privacidad (desbloqueo de usuarios), idioma, cierre de sesión y borrado de cuenta.
 5. **Modo Visitante y Aislamiento de Estado:** Al navegar al perfil de un amigo (`isOwnProfile = false`), la vista no consulta ni expone las amistades ni los bloqueos del usuario ajeno (lo cual violaría las reglas de seguridad de Firestore). Además, el estado previo en memoria se limpia de inmediato al cambiar de `targetUserId` (`isDifferentUser`) para evitar que se muestren datos residuales del usuario de la sesión mientras se descarga el perfil del amigo.
+
+## Invitaciones directas de un solo uso en iOS — 11 de noviembre de 2026
+
+Android `develop` `2b5dc13` comparte texto/username desde `AddFriendScreen`. iOS añade esa hoja al final de Amigos y la amplía con un enlace individual.
+
+```text
+Amigos → Crear invitación → Compartir caprichometro://invite/{token}
+Receptor → Abrir app directamente → sesión/registro
+                     ↓
+RedeemFriendInvitationUseCase → transacción Firestore
+                     ├─ amistad accepted
+                     └─ token consumido por el receptor
+```
+
+Domain contiene modelo/error/puerto `FriendInvitationRepository`; Application los casos de creación/canje; Infrastructure el adaptador, URL/router, ViewModel y vistas. La transacción lee invitación, perfiles, amistad y ambos bloqueos antes de escribir. Conserva la fecha de una relación previa. El listener compartido de amistades recibe el cambio para ambos usuarios; no se añade otro.
+
+El router conserva el token durante el login. El canje es automático por acuerdo expreso; abrir web/vista previa no lo ejecuta. Solo un destinatario utiliza cada token; repetir confirma la amistad existente sin recrear una borrada. Si se reenvía antes de usarlo, gana el primero.
+
+Con Apple gratuita se comparte directamente `caprichometro://invite/{token}`, sin web intermedia. Requiere app instalada y que la aplicación de origen abra el scheme; no incluye Universal Links ni instalación diferida. El parser conserva HTTPS antiguo solo por compatibilidad. Se retiran página/configuración Hosting local sin modificar las reglas ni la transacción de uso único. Android mantiene texto y no recibe estos enlaces. Esquema/reglas en el [contrato Firebase](../firebase-data-contract.md); las reglas del token se separan del permiso general previo, sin endurecer las otras colecciones.
+
+Verificación: 11 XCTest nuevos, 95 totales superados en macOS; target real compilado con SDK 27.2 y 12 tests de reglas/concurrencia en proyecto demo. No se ha realizado un canje real entre cuentas del usuario.

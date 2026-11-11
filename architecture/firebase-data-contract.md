@@ -23,6 +23,13 @@ friendships/{friendshipID}
 userBlocks/{blockerID}/blockedUsers/{blockedUserID}
   createdAt: Timestamp
 
+friendInvitations/{token}
+  inviterID: string
+  createdAt: Timestamp
+  usedBy: string | null
+  usedAt: Timestamp | null
+  friendshipID: string | null
+
 caprices/{documentID}
   userId: string
   type: string
@@ -104,3 +111,14 @@ caprices/{documentID}/votes/{voterId}
 - Ambos clientes normalizan y validan usernames de 3 a 20 caracteres (`^[a-z0-9_]{3,20}$`).
 - Ambos clientes omiten relaciones mal formadas y perfiles ausentes, y propagan errores de consulta, red y permisos al cargar amistades. La validación no es idéntica: iOS exige `Timestamp` para las fechas de perfiles y amistades; Android acepta algunas fechas numéricas, usa la fecha actual si falta o falla la del perfil y puede reutilizar `createdAt` si falta `updatedAt` en una amistad. Android omite usernames de perfil vacíos; iOS comprueba el tipo `String`. Estas diferencias no son una migración del contrato.
 - Las escrituras actuales no incluyen los antiguos campos de nombre y precio de caprichos. El campo `imageUrl` admite una URL HTTPS o la imagen WebP codificada como `data:image/webp;base64,...`, según el adaptador de almacenamiento.
+
+## Invitaciones de un solo uso — iOS, 11 de noviembre de 2026
+
+- Token aleatorio de 64 caracteres hexadecimales; `usedBy`, `usedAt` y `friendshipID` empiezan a `null`. No hay caducidad temporal.
+- URL compartida: `caprichometro://invite/{token}`. Abre directamente la app instalada, sin web, cuando la aplicación de origen permite abrir este scheme. Funciona con Apple gratuita; no son Universal Links ni instalación diferida. El receptor sigue entendiendo los enlaces HTTPS anteriores solo por compatibilidad.
+- El receptor identificado canjea automáticamente sin solicitud. Una transacción crea/actualiza la amistad canónica con `status: accepted`, `requestedBy: inviterID`, `updatedAt` del servidor y campo adicional `invitationID: token`. Conserva `createdAt` y campos adicionales previos; al crear, fecha del servidor. Los lectores existentes ignoran el campo adicional.
+- La misma transacción fija `usedBy` al receptor, `usedAt` al servidor y `friendshipID` al documento. Comprueba perfiles y los dos bloqueos antes de escribir. El autor no acepta su propio enlace.
+- Las reglas impiden listar, borrar, resetear o recrear un token usado. El consumo exige la amistad mediante `getAfter`. Dos canjes simultáneos dan un solo destinatario. Un reintento del mismo receptor confirma lo guardado si la amistad existe; no la recrea si se borró.
+- El enlace puede reenviarse antes del primer uso y gana quien canjee primero. Se genera otro enlace para otra persona. Las vistas previas no consumen nada y iOS conserva el token localmente durante el login.
+- Las reglas de uso único siguen publicadas en el proyecto existente. El enlace nuevo no usa Hosting; la página publicada anteriormente queda solo para enlaces antiguos. Se han retirado la página y la configuración Hosting del proyecto iOS. `Firebase/firestore.rules` del repo iOS conserva el acceso previo del resto y separa la nueva colección del permiso general. Contrastar con consola antes de nuevos despliegues compartidos.
+- Android `develop` `2b5dc13` comparte texto con el username; no genera ni recibe estos enlaces. Sí lee la amistad resultante. Una cuenta sin perfil no puede usar sus invitaciones; no se ha ampliado la limpieza de cuenta para borrarlas.
