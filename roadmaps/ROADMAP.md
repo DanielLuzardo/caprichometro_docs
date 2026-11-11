@@ -34,6 +34,8 @@ Actualización de invitaciones del **11 de noviembre de 2026**: iOS adopta el fl
 
 Actualización de interfaz del **11 de noviembre de 2026**: `CreateCapriceView` adopta el diseño de creación Android `develop` `3b9e723`: oscuro/lima, Compra/Plan, campos con borde, foto con hoja cámara/galería, tarjetas informativas y botón fijo de publicación. Se mantienen las validaciones, fotos y navegación existentes. Compilación con SDK 27.2 verificada; sin ejecución de interfaz ni cambios de Firebase.
 
+Actualización visual del feed del **11 de noviembre de 2026**: iOS `feature/caprices` sobre `37c6c57` adopta las tarjetas de `HomeScreen` de Android `develop` `3b9e723`: oscuro/lima, avatar, cápsula de estado, foto de 200 puntos y opciones A/B, con cabecera de actualización y estados vacío/carga/error. Conserva el acceso iOS a Amigos y su contador, perfiles, visor, poll, refresco, caché y reloj de 60 segundos. Compilación con SDK 27.2 verificada; sin ejecución de interfaz ni cambios de Firebase.
+
 ## 📊 1. Matriz Real de Paridad (Verificada en Código)
 
 | Funcionalidad / Módulo | Android (Adrián) | iOS (Daniel) | Estado Real |
@@ -46,6 +48,7 @@ Actualización de interfaz del **11 de noviembre de 2026**: `CreateCapriceView` 
 | **Almacenamiento Base64 a 0€ (`imageUrl` en Firestore)** | ✅ `Base64ImageStorageRepository` | ✅ `Base64ImageStorageRepository` | 🟢 Paridad total |
 | **Renderizado sin parpadeo (Anti-flicker)** | ✅ `ImageModelHelper` (`LruCache`) | ✅ `CapriceImageView` estable | 🟢 Paridad total |
 | **Feed Social de Inicio (20 dudas recientes de amigos)** | ✅ `HomeScreen` (Asíncrono en IO y tolerante a fallos) | ✅ `CapriceFeedView` | 🟢 Paridad total |
+| **Diseño del feed: tarjetas oscuras, avatar lima, estado, foto y opciones A/B** | ✅ `HomeScreen` | ✅ `CapriceFeedView`, con actualización, Amigos y estados de contenido | 🟢 Paridad total |
 | **Avisos locales de duda propia (Inicio + Cierre a 5 min con app cerrada)** | ✅ `AlarmManager` + `BroadcastReceiver` | ✅ `UNTimeIntervalNotificationTrigger` | 🟢 Paridad total |
 | **Cámara Nativa (Disparo directo al crear duda)** | ✅ `TakePicture` + `FileProvider` + Galería | ✅ `CapriceCameraPicker` + Galería | 🟢 Paridad total |
 | **Aviso cuando un amigo sube un capricho (En vivo con app abierta)** | ✅ `ObserveFriendCapricesUseCase` + `FirestoreCapriceObservationRepository` | ✅ `ObserveFriendCapricesUseCase` | 🟢 Paridad total |

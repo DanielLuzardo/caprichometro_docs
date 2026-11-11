@@ -86,7 +86,7 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
 | `ImageModelHelper.kt` / `CapriceImageView.swift` | UI / Helper | Decodifica y cachea en memoria (`LruCache` / `loadedSource`) las fotos Base64 para evitar parpadeos al recomponer. |
 | `CapriceCameraPicker.swift` | UI / Helper (iOS) | Envuelve `UIImagePickerController` en SwiftUI para capturar fotos directamente con la cámara nativa. |
 | `CapriceViewModel.kt` / `CreateCapriceViewModel.swift` + `CapriceFeedViewModel.swift` | UI / Presentation | Gestiona el estado reactivo (`CapriceState`) tanto del formulario de creación como de la carga del feed de amigos. |
-| `HomeScreen.kt` / `CapriceFeedView.swift` | UI / Presentation | Pantalla de Inicio con tarjetas de amigos, estados vacío/carga/error, botón de refresco y reloj de 60s. |
+| `HomeScreen.kt` / `CapriceFeedView.swift` | UI / Presentation | Inicio con tarjetas oscuras, avatar/estado lima, foto, opciones A/B, estados vacío/carga/error, actualización y reloj de 60s. |
 | `CapriceScreen.kt` / `CreateCapriceView.swift` | UI / Presentation | Creación con diseño oscuro/lima, selector Compra/Plan, pregunta, opciones A/B, foto y botón fijo de publicación. |
 | `ActivePollScreen.kt` / `ActivePollView.swift` | UI / Presentation | Pantalla de encuesta en vivo con cuenta atrás segundo a segundo de 5 minutos (propia o de un amigo). |
 | `ResultScreen.kt` | UI / Presentation | Pantalla de veredicto final en Android tras cerrarse la votación (*"¡Cómpralo!"* / porcentajes y votos). |
@@ -200,3 +200,13 @@ La foto ocupa 110 puntos sin selección o 180 con imagen recortada, controles Ca
 El botón conserva `canSave` y `save()` de `CreateCapriceViewModel`, sus errores, preparación de imagen y destino `ActivePollView`. No cambia dominio, casos de uso, consultas, datos ni reglas de Firebase.
 
 Verificación: compilación `build` del esquema `Caprichometro` con SDK 27.2 y destino genérico iOS Simulator, sin abrir simulador/Canvas ni ejecutar pruebas de interfaz. Revisión del diff y formato Markdown.
+
+## 9. Diseño del feed iOS como Android (11 de noviembre de 2026)
+
+Referencia: `HomeScreen.kt` de Android `develop` `3b9e723`. `CapriceFeedView` usa `ScrollView` y `LazyVStack` con tarjetas de radio 18, separación de 14 y margen horizontal de 16 puntos. La cabecera se fija con `safeAreaInset(edge: .top)`: Inicio, subtítulo, actualizar y el acceso iOS a Amigos con su contador compartido. Al refrescar conserva las tarjetas y muestra progreso; los estados sin contenido quedan centrados y mantienen sus acciones.
+
+Cada tarjeta muestra inicial lima de 38 puntos, `@username`, tipo/antigüedad, estado activo/cerrado, pregunta, foto opcional de 200 puntos y opciones A/B. Avatar/nickname abren el perfil; foto/lupa abren el visor; tipo/fecha, estado, pregunta, opciones y fondo abren el poll. Los botones son independientes, sin un gesto padre que intercepte la foto o el perfil.
+
+Se conservan `PollRoute`, `PhotoRoute` y su presentador único, la retirada del perfil si desaparece la amistad, `feedLoadID` y `loadIfNeeded`, refresco/reintento con `load()` y formatos iOS de antigüedad/cierre. El `TimelineView` de un minuto solo actualiza la cabecera de la tarjeta, sin meter la foto en ese reloj ni consultar Firestore. `LoggedInView` únicamente conecta el botón de Amigos a la búsqueda existente. No cambia el ViewModel, la caché, las notificaciones, el límite de 20 ni el contrato de datos.
+
+Verificación: `build` del esquema `Caprichometro` con SDK 27.2 y destino genérico iOS Simulator completado. Revisión de navegación, fuentes conservadas y diff. No se ejecutó la interfaz, el simulador/Canvas ni Firebase real.
