@@ -209,4 +209,6 @@ Cada tarjeta muestra inicial lima de 38 puntos, `@username`, tipo/antigüedad, e
 
 Se conservan `PollRoute`, `PhotoRoute` y su presentador único, la retirada del perfil si desaparece la amistad, `feedLoadID` y `loadIfNeeded`, refresco/reintento con `load()` y formatos iOS de antigüedad/cierre. El `TimelineView` de un minuto solo actualiza la cabecera de la tarjeta, sin meter la foto en ese reloj ni consultar Firestore. `LoggedInView` únicamente conecta el botón de Amigos a la búsqueda existente. No cambia el ViewModel, la caché, las notificaciones, el límite de 20 ni el contrato de datos.
 
+La barra inferior compartida de `LoggedInView` sigue la captura aportada por Daniel: fondo negro plano, separador y solo los iconos Inicio/Crear/Perfil, grises salvo el seleccionado en lima. La barra nativa se oculta en cada pestaña y los botones propios se colocan en `safeAreaInset(edge: .bottom)`. Se conserva el `TabView` y el mismo `selectedTab`, las pilas de navegación, ViewModels y la vuelta de Crear a Inicio; las etiquetas siguen disponibles para VoiceOver.
+
 Verificación: `build` del esquema `Caprichometro` con SDK 27.2 y destino genérico iOS Simulator completado. Revisión de navegación, fuentes conservadas y diff. No se ejecutó la interfaz, el simulador/Canvas ni Firebase real.

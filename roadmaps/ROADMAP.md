@@ -36,6 +36,8 @@ Actualización de interfaz del **11 de noviembre de 2026**: `CreateCapriceView` 
 
 Actualización visual del feed del **11 de noviembre de 2026**: iOS `feature/caprices` sobre `37c6c57` adopta las tarjetas de `HomeScreen` de Android `develop` `3b9e723`: oscuro/lima, avatar, cápsula de estado, foto de 200 puntos y opciones A/B, con cabecera de actualización y estados vacío/carga/error. Conserva el acceso iOS a Amigos y su contador, perfiles, visor, poll, refresco, caché y reloj de 60 segundos. Compilación con SDK 27.2 verificada; sin ejecución de interfaz ni cambios de Firebase.
 
+Actualización de barra inferior del **11 de noviembre de 2026**: iOS adapta Inicio/Crear/Perfil a la captura de Daniel con barra negra plana, línea superior, tres iconos sin texto y selección lima. Mantiene el mismo `TabView`, selección, pantallas y estado; la barra nativa se oculta en las tres pestañas. Cambio de presentación, sin modificar Firebase ni funciones de navegación.
+
 ## 📊 1. Matriz Real de Paridad (Verificada en Código)
 
 | Funcionalidad / Módulo | Android (Adrián) | iOS (Daniel) | Estado Real |
