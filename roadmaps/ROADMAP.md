@@ -70,7 +70,7 @@ Actualización de invitaciones del **11 de noviembre de 2026**: iOS adopta el fl
 | **Validación y construcción (`Chain of Responsibility` + `Builder`)** | ✅ `CapriceValidators` + `Caprice.Builder` | ✅ Cadena de dominio compartida por formulario/Builder y guardado mediante Builder | 🟢 Paridad total |
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | ✅ Hoja nativa con username real y enlace | 🟢 Paridad total |
 | **Enlace HTTPS por username y búsqueda tras login** | ✅ `InviteDeepLink`, GitHub Pages y búsqueda diferida | ✅ Mismo GitHub Pages, scheme, router y búsqueda diferida; solicitud manual | 🟢 Paridad total |
-| **Tarjeta VIP de invitación y extracción al pegar texto** | ✅ `AddFriendScreen` y `InviteDeepLink` | ⚠️ Botón/hoja nativa; sin tarjeta VIP ni extracción al pegar | 🔵 **Falta en iOS** |
+| **Pase de Círculo Privado (tarjeta VIP) y extracción al pegar texto** | ✅ Tarjeta VIP en `AddFriendScreen` y extracción con `InviteDeepLink` | ⚠️ Botón/hoja nativa; sin tarjeta VIP ni extracción al pegar | 🔵 **Falta en iOS** |
 
 ---
 
