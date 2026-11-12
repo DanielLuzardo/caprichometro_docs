@@ -212,3 +212,14 @@ Se conservan `PollRoute`, `PhotoRoute` y su presentador único, la retirada del 
 La barra inferior compartida de `LoggedInView` sigue la captura aportada por Daniel: fondo negro plano, separador y solo los iconos Inicio/Crear/Perfil, grises salvo el seleccionado en lima. La barra nativa se oculta en cada pestaña y los botones propios se colocan en `safeAreaInset(edge: .bottom)`. Se conserva el `TabView` y el mismo `selectedTab`, las pilas de navegación, ViewModels y la vuelta de Crear a Inicio; las etiquetas siguen disponibles para VoiceOver.
 
 Verificación: `build` del esquema `Caprichometro` con SDK 27.2 y destino genérico iOS Simulator completado. Revisión de navegación, fuentes conservadas y diff. No se ejecutó la interfaz, el simulador/Canvas ni Firebase real.
+
+
+## 10. Audiencia selectiva por capricho (12 de noviembre de 2026)
+
+Android `1645d98` e iOS `df209da` permiten elegir qué amigos aceptados reciben cada capricho. El selector de iOS vive en `CreateCapriceView`; por defecto selecciona a todos los amigos disponibles. Si falla la carga de amigos, el formulario no permite publicar con una audiencia incompleta.
+
+`CreateCapriceView` pasa los UID seleccionados a `CapriceViewModel.save(visibleToUserIDs:)`. `SaveCapriceUseCase` construye la lista sin duplicados, añade siempre el UID del autor y la entrega al Builder. `FirestoreCapriceRepository` guarda `visibleToUserIds`; los lectores de caprichos, detalles y avisos convierten el campo a la propiedad `Caprice.visibleToUserIDs`. Una lista ausente o vacía conserva el comportamiento de documentos antiguos.
+
+El cliente filtra caprichos ajenos en el feed, los recuerdos de perfil visitante, la apertura desde notificación y el poll; la transacción de voto vuelve a comprobar el campo antes de escribir. Android aplica los filtros correspondientes en feed, avisos y perfil. Las consultas siguen siendo por `userId`, por lo que la compatibilidad se resuelve después de descargar documentos.
+
+**Límite de seguridad:** esta comprobación es lógica de las apps. No se cambiaron las reglas de Firestore y no impide que un cliente autenticado consulte datos directamente si las reglas lo permiten. Para que la audiencia sea confidencial se deben endurecer las reglas y adaptar consultas de ambas plataformas; el detalle está en el [contrato de Firebase](../firebase-data-contract.md#amistades-y-caprichos) y el [roadmap](../../roadmaps/ROADMAP.md). No afirmar que `visibleToUserIds` por sí solo protege los documentos.

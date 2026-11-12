@@ -31,6 +31,7 @@ caprices/{documentID}
   answer2: string
   timestamp: entero en milisegundos desde Unix epoch
   imageUrl: string (opcional, URL HTTPS o data URI "data:image/webp;base64,...")
+  visibleToUserIds: array de UID (opcional en documentos antiguos; escrituras nuevas con audiencia explícita incluyen al autor)
 
 caprices/{documentID}/votes/{voterId}
   option: 1 | 2 (entero: 1 para answer1, 2 para answer2)
@@ -68,7 +69,7 @@ caprices/{documentID}/votes/{voterId}
 - El `id` del modelo iOS procede de `document.documentID`; no se añade un campo `id` al documento de capricho. `SaveCapriceUseCase` devuelve ese modelo completo tras guardar.
 - El cierre se calcula como `timestamp + 300_000`. `expirationTimestamp` es una propiedad calculada de iOS, sin escritura adicional en Firestore. El contador, el aviso local y la transición a resultados usan esa fecha; ambos clientes guardan y leen votos, e iOS mantiene también la lectura puntual de Estadísticas. No se añade un campo persistido de estado cerrado.
 - El adaptador Base64 documentado para Android guarda la propia imagen en `imageUrl`; el adaptador alternativo de Storage devuelve una URL. No se debe interpretar siempre como una dirección HTTP. iOS ya guarda la foto como `data:image/webp;base64,...` en `imageUrl` y lo lee en `Caprice.imageURL`; muestra Base64 o HTTPS en el feed y el poll. Si no hay foto, omite el campo al guardar; si falta al leer, usa una cadena vacía. Los documentos antiguos sin imagen siguen siendo válidos.
-- **Audiencia selectiva (`visibleToUserIds?: string[]`):** Android permite elegir al crear un capricho qué amigos lo reciben (por defecto todos los amigos aceptados). Si está presente, `visibleToUserIds` guarda `[userId, ...selectedFriendIds]` sin duplicados ni vacíos. Si el campo falta o está vacío (documentos legados o creados desde iOS), el capricho se considera visible para todos los amigos aceptados; si está relleno, solo el autor (`userId`) y los UID listados pueden verlo en feed, avisos en vivo/recuperación, apertura por `capriceId` y perfil visitante. Las consultas mantienen el filtro por `userId` para preservar compatibilidad sin índices compuestos nuevos.
+- **Audiencia selectiva (`visibleToUserIds?: string[]`):** Android e iOS permiten elegir al crear un capricho qué amigos lo reciben; por defecto todos los amigos aceptados están seleccionados. Las escrituras con audiencia explícita guardan `[userId, ...selectedFriendIds]`, sin duplicados ni UID vacíos. Si el campo falta o está vacío, se conserva la visibilidad heredada para todos los amigos aceptados. Ambos clientes filtran por esa lista en feed, avisos, apertura por `capriceId` y perfil visitante; iOS también impide votar desde su lógica de cliente si el UID no está incluido. **Este filtrado ocurre en las apps y no es una regla de seguridad de Firestore.** Esta función no ha cambiado las reglas; no debe describirse como protección frente a lecturas directas. Para privacidad efectiva hace falta restringir reglas y adaptar las consultas de ambas apps. Las consultas actuales mantienen el filtro por `userId` y evitan añadir índices compuestos.
 
 ## Votaciones en Tiempo Real (feature/voting)
 

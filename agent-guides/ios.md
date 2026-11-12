@@ -285,6 +285,8 @@ El **11 de noviembre de 2026** se simplifican las invitaciones al flujo de solic
 - `BlockUserUseCase` se compone en `UserProfileComposition`. `FriendRequestsViewModel` coordina el bloqueo y el estado `blockingUserID`; `SearchUserViewModel` desactiva el envío con `isFriendRequestBlocked`. La vista ofrece un menú con eliminar y bloquear. `GetBlockedUsersUseCase` y `UnblockUserUseCase` ya se componen en `makeProfileSettingsViewModel()`: leen los bloqueos salientes, resuelven perfiles y borran únicamente el bloqueo del UID de sesión. No recrean la amistad ni borran el bloqueo inverso; los perfiles ausentes o mal formados se omiten sin eliminar datos, y los errores reales se propagan.
 - Para diagnosticar solicitudes, revisa el error registrado por `FriendRequestsViewModel`. Los mensajes informativos de Analytics o StoreKit no identifican por sí solos el fallo de ese flujo.
 
+- La audiencia de caprichos usa `Caprice.visibleToUserIDs` y el campo compartido `visibleToUserIds`. Conserva el UID del autor al construir la lista y aplica el filtro en feed, perfil visitante, detalle, notificaciones y votos. Este control del cliente no sustituye las reglas de Firestore ni protege contra consultas directas; consulta el [contrato](../architecture/firebase-data-contract.md) antes de cambiar la lectura o escritura.
+
 ## 8. Documentación y entrega de cambios
 
 - Cuando Daniel confirme que continuamos con otra tarea («perfecto», «seguimos» o equivalente), toma el bloque anterior como aceptado funcionalmente por él y no añadas pendientes genéricos de pruebas manuales. Registra los fallos concretos si aparecen. Distingue esa aceptación de los tests automáticos o compilaciones ejecutados por el agente, que solo se atribuyen cuando se han realizado.

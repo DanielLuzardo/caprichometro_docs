@@ -28,7 +28,9 @@ Actualización de carga del **10 de noviembre de 2026**: iOS `feature/caprices` 
 
 Actualización de optimización de carga del **12 de noviembre de 2026**: Android implementa las mejoras evaluadas en el estudio de rendimiento (ya retirado tras su aprobación): caché de perfiles con TTL de 60 s en `FirestoreUserProfileRepository`, pool de concurrencia limitado a 4 peticiones (`Semaphore(4)`) en `GetFriendsCapricesUseCase`, `GetAcceptedFriendsUseCase` y `ProfileViewModel`, filtrado en lote de bloqueos propios salientes en `GetAcceptedFriendsUseCase`, carga de Perfil en dos fases (muestra perfil y recuerdos al instante y resuelve veredictos en segundo plano cancelable) y `loadFriendsFeedIfNeeded()` en `CapriceViewModel`. Todos los tests unitarios verificados en verde.
 
-Actualización de audiencia selectiva del **12 de noviembre de 2026**: Android incorpora la selección de amigos destinatarios al crear un capricho (`Caprice.visibleToUserIds` + `Caprice.isVisibleTo`). Por defecto todos los amigos aparecen seleccionados en la hoja modal de `CapriceScreen`, y el acceso se filtra en feed, avisos en vivo/recuperación, apertura por `capriceId` y perfil visitante manteniendo compatibilidad con documentos previos o de iOS sin ese campo. Todos los tests unitarios verificados en verde.
+Actualización de audiencia selectiva Android del **12 de noviembre de 2026**: Android incorpora la selección de amigos destinatarios al crear un capricho (`Caprice.visibleToUserIds` + `Caprice.isVisibleTo`). Por defecto todos los amigos aparecen seleccionados en la hoja modal de `CapriceScreen`; el cliente filtra feed, avisos, apertura por `capriceId` y perfil visitante y conserva compatibilidad con documentos sin el campo. Todos los tests unitarios verificados en verde.
+
+Actualización de audiencia selectiva iOS del **12 de noviembre de 2026**: `feature/caprices` añade el selector a `CreateCapriceView` y persiste `visibleToUserIds` mediante `SaveCapriceUseCase` (`df209da`). Mantiene seleccionados todos los amigos por defecto y filtra feed, perfil visitante, detalle, avisos y emisión de votos. Las reglas de Firestore no se modificaron: el filtrado actual es de cliente y la protección frente a lecturas directas queda pendiente.
 
 Actualización de patrones del **10 de noviembre de 2026**: iOS `feature/caprices` sobre `8cade8b` incorpora `Validator`/`BaseValidator`, los eslabones de `CapriceValidators`, `CapriceDraft` y `Caprice.Builder`, contrastados con Android `develop` `2b5dc13`. El formulario y el Builder reutilizan las reglas existentes; el caso de uso valida antes de guardar y conserva foto/fecha al añadir el ID de Firestore. Compilación del target real con SDK 27.2 y **84 XCTest superados, 0 fallos** en macOS sobre los mismos fuentes puros y tests (15 nuevos). Sin interfaz ni Firebase real. Chain + Builder pasan a **Paridad total**; la invitación nativa queda como única fila incompleta.
 
@@ -82,9 +84,9 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 | **Validación y construcción (`Chain of Responsibility` + `Builder`)** | ✅ `CapriceValidators` + `Caprice.Builder` | ✅ Cadena de dominio compartida por formulario/Builder y guardado mediante Builder | 🟢 Paridad total |
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | ✅ Hoja nativa con username real y enlace | 🟢 Paridad total |
 | **Enlace HTTPS por username y búsqueda tras login** | ✅ `InviteDeepLink`, GitHub Pages y búsqueda diferida | ✅ Mismo GitHub Pages, scheme, router y búsqueda diferida; solicitud manual | 🟢 Paridad total |
-| **Pase de Círculo Privado (tarjeta VIP) y extracción al pegar texto** | ✅ Tarjeta VIP en `AddFriendScreen` y extracción con `InviteDeepLink` | ⚠️ Botón/hoja nativa; sin tarjeta VIP ni extracción al pegar | 🔵 **Falta en iOS** |
 | **Icono de app con el logo de Caprichómetro** | ✅ Adaptive Icon (`ic_launcher_background` `#0D0D0D` + `ic_launcher_foreground` con el logo vectorial) | ✅ `AppIcon` con el logo del login, PNG RGB de 1024 × 1024 | 🟢 Paridad total |
-| **Audiencia selectiva (elegir amigos por capricho)** | ✅ `visibleToUserIds` + selector en `CapriceScreen` | ⚠️ Envía a todos los amigos | 🔵 **Falta en iOS** |
+| **Audiencia selectiva (elegir amigos por capricho)** | ✅ `visibleToUserIds` + selector en `CapriceScreen` y filtrado de cliente | ✅ `visibleToUserIds` + selector en `CreateCapriceView` y filtrado de cliente | 🟢 **Paridad total** |
+| **Pase de Círculo Privado (tarjeta VIP) y extracción al pegar texto** | ✅ Tarjeta VIP en `AddFriendScreen` y extracción con `InviteDeepLink` | ⚠️ Botón/hoja nativa; sin tarjeta VIP ni extracción al pegar | 🔵 **Falta en iOS** |
 
 ---
 
@@ -222,3 +224,8 @@ La hoja y el desbloqueo están en `b001eec`. La eliminación de cuenta compila c
 - [x] Indicadores de Recuerdos con/sin foto, cierre, cambio de pestañas y apertura de resultados comprobados por el usuario.
 
 - [x] Incorporar al target `CaprichometroTests` las suites permanentes de voting: 18 tests de casos de uso/cálculo y 15 del ViewModel, con los siete escenarios Android y regresiones de estados/observación/cierre/sesión. Target iOS compilado con `build-for-testing`; 50 XCTest ejecutados con éxito sobre los mismos fuentes en macOS, sin Firebase ni arranque de simulador.
+
+### Tarea 9: 👥 Audiencia selectiva de caprichos
+- [x] Selector de amigos aceptados al crear; todos seleccionados por defecto. Las escrituras explícitas incluyen el UID del autor y los UID seleccionados en `visibleToUserIds`.
+- [x] Filtrado de cliente en ambas plataformas para feed, avisos, detalle, perfil visitante y votos; los documentos antiguos sin lista conservan el comportamiento anterior.
+- [ ] **Seguridad compartida de Firestore:** las reglas no se cambiaron y el filtrado de la app no bloquea consultas directas. Diseñar reglas específicas y actualizar las consultas de Android e iOS antes de tratar la audiencia como confidencial. Probar lecturas, consultas y votos con Firebase Emulator antes de desplegar reglas. Véase el [contrato de Firebase](../architecture/firebase-data-contract.md#amistades-y-caprichos).
