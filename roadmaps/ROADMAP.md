@@ -81,7 +81,7 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | ✅ Hoja nativa con username real y enlace | 🟢 Paridad total |
 | **Enlace HTTPS por username y búsqueda tras login** | ✅ `InviteDeepLink`, GitHub Pages y búsqueda diferida | ✅ Mismo GitHub Pages, scheme, router y búsqueda diferida; solicitud manual | 🟢 Paridad total |
 | **Pase de Círculo Privado (tarjeta VIP) y extracción al pegar texto** | ✅ Tarjeta VIP en `AddFriendScreen` y extracción con `InviteDeepLink` | ⚠️ Botón/hoja nativa; sin tarjeta VIP ni extracción al pegar | 🔵 **Falta en iOS** |
-| **Icono de app con el logo de Caprichómetro** | ⚠️ Launcher predeterminado; logo solo en recursos de interfaz | ✅ `AppIcon` con el logo del login, PNG RGB de 1024 × 1024 | 🟠 **Falta en Android** |
+| **Icono de app con el logo de Caprichómetro** | ✅ Adaptive Icon (`ic_launcher_background` `#0D0D0D` + `ic_launcher_foreground` con el logo vectorial) | ✅ `AppIcon` con el logo del login, PNG RGB de 1024 × 1024 | 🟢 Paridad total |
 
 ---
 
@@ -125,14 +125,14 @@ La persistencia se incorporó en `81a4e0a` y se complementó con seguridad defen
 - [x] **Interfaz:** editor iniciado desde el perfil leído y visualización de la bio propia y de amigos. Ambos permiten guardar una cadena vacía para borrar la bio. Android recorta espacios exteriores; iOS conserva el texto introducido. Android muestra texto de presentación si falta bio; iOS oculta esa línea.
 - [x] **Lectura defensiva:** comprobación segura ante `bio` no-String con `(userDoc.get("bio") as? String)?.trim().orEmpty()`.
 - [x] **Otras escrituras del perfil:** `saveProfile` aplica `SetOptions.merge()`, preservando campos opcionales existentes.
-- [ ] **Errores y sesión del editor Android:** conservar el borrador cuando falle el guardado, mostrar progreso y comprobar respuestas de otra cuenta. Actualmente el diálogo se cierra al iniciar la operación.
+- [x] **Errores y sesión del editor Android:** `ProfileViewModel` y `ProfileScreen` mantienen el diálogo abierto con progreso (`isSavingBio`), conservan el borrador y muestran `bioErrorMessage` si falla, y descartan respuestas tardías si cambia la sesión (`sessionGeneration`).
 - [x] **Comprobación entre plataformas:** guardado y reapertura de la bio, refresco y lectura entre iOS y Android confirmados por el usuario.
 
 Referencia: [Contrato de Firebase — Usuarios](../architecture/firebase-data-contract.md#usuarios) y [flujo de biografía iOS](../architecture/modules/users-and-profile.md#110-biografía-persistida-ios--7-de-noviembre-de-2026). Se utiliza la colección `users` existente.
 
 ### Tareas Pendientes en Android (Adrián)
-- [ ] **Icono de la app (`ic_launcher` / `ic_launcher_round`):** sustituir el icono predeterminado de Android por el logotipo de Caprichómetro (`ic_caprichometro_logo`), igualando el `AppIcon` añadido en iOS (`36b105a`).
-- [ ] **Editor de biografía en `ProfileScreen`:** mantener el diálogo abierto con progreso durante el guardado, conservar el borrador si falla y descartar respuestas de otra cuenta.
+- [x] **Icono de la app (`ic_launcher` / `ic_launcher_round`):** sustituido el icono predeterminado por el logotipo de Caprichómetro (`ic_launcher_background.xml` en `#0D0D0D` e `ic_launcher_foreground.xml` centrado), igualando el `AppIcon` añadido en iOS (`36b105a`).
+- [x] **Editor de biografía en `ProfileScreen`:** el diálogo permanece abierto con progreso durante el guardado, conserva el borrador si falla y descarta respuestas tardías de otra cuenta mediante `sessionGeneration`.
 - [ ] **Evaluación conjunta de rendimiento:** decidir con iOS si se aplican las mejoras del [Estudio de Rendimiento y Carga](../architecture/performance-optimization-study.md) (*Stale-While-Revalidate* y bloqueos en lote).
 
 ---
