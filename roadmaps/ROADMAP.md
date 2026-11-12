@@ -130,6 +130,11 @@ La persistencia se incorporó en `81a4e0a` y se complementó con seguridad defen
 
 Referencia: [Contrato de Firebase — Usuarios](../architecture/firebase-data-contract.md#usuarios) y [flujo de biografía iOS](../architecture/modules/users-and-profile.md#110-biografía-persistida-ios--7-de-noviembre-de-2026). Se utiliza la colección `users` existente.
 
+### Tareas Pendientes en Android (Adrián)
+- [ ] **Icono de la app (`ic_launcher` / `ic_launcher_round`):** sustituir el icono predeterminado de Android por el logotipo de Caprichómetro (`ic_caprichometro_logo`), igualando el `AppIcon` añadido en iOS (`36b105a`).
+- [ ] **Editor de biografía en `ProfileScreen`:** mantener el diálogo abierto con progreso durante el guardado, conservar el borrador si falla y descartar respuestas de otra cuenta.
+- [ ] **Evaluación conjunta de rendimiento:** decidir con iOS si se aplican las mejoras del [Estudio de Rendimiento y Carga](../architecture/performance-optimization-study.md) (*Stale-While-Revalidate* y bloqueos en lote).
+
 ---
 
 ## 🍎 4. Tareas Pendientes en iOS (Daniel) — Para igualar los módulos de Android
