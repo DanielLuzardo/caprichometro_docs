@@ -28,6 +28,8 @@ Actualización de carga del **10 de noviembre de 2026**: iOS `feature/caprices` 
 
 Actualización de optimización de carga del **12 de noviembre de 2026**: Android implementa las mejoras evaluadas en el estudio de rendimiento (ya retirado tras su aprobación): caché de perfiles con TTL de 60 s en `FirestoreUserProfileRepository`, pool de concurrencia limitado a 4 peticiones (`Semaphore(4)`) en `GetFriendsCapricesUseCase`, `GetAcceptedFriendsUseCase` y `ProfileViewModel`, filtrado en lote de bloqueos propios salientes en `GetAcceptedFriendsUseCase`, carga de Perfil en dos fases (muestra perfil y recuerdos al instante y resuelve veredictos en segundo plano cancelable) y `loadFriendsFeedIfNeeded()` en `CapriceViewModel`. Todos los tests unitarios verificados en verde.
 
+Actualización de audiencia selectiva del **12 de noviembre de 2026**: Android incorpora la selección de amigos destinatarios al crear un capricho (`Caprice.visibleToUserIds` + `Caprice.isVisibleTo`). Por defecto todos los amigos aparecen seleccionados en la hoja modal de `CapriceScreen`, y el acceso se filtra en feed, avisos en vivo/recuperación, apertura por `capriceId` y perfil visitante manteniendo compatibilidad con documentos previos o de iOS sin ese campo. Todos los tests unitarios verificados en verde.
+
 Actualización de patrones del **10 de noviembre de 2026**: iOS `feature/caprices` sobre `8cade8b` incorpora `Validator`/`BaseValidator`, los eslabones de `CapriceValidators`, `CapriceDraft` y `Caprice.Builder`, contrastados con Android `develop` `2b5dc13`. El formulario y el Builder reutilizan las reglas existentes; el caso de uso valida antes de guardar y conserva foto/fecha al añadir el ID de Firestore. Compilación del target real con SDK 27.2 y **84 XCTest superados, 0 fallos** en macOS sobre los mismos fuentes puros y tests (15 nuevos). Sin interfaz ni Firebase real. Chain + Builder pasan a **Paridad total**; la invitación nativa queda como única fila incompleta.
 
 Actualización de invitaciones del **11 de noviembre de 2026**: iOS adopta el flujo por username de Android `3b9e723`: HTTPS compartible de la misma página GitHub Pages en ambas apps, abrir la app, buscar al usuario, solicitud manual y aceptación. El router retiene el nombre durante el login. Se retiran tokens, uso único y amistad automática; no se crean documentos para compartir. 95 XCTest superados en macOS, target real compilado con SDK 27.2, tres comprobaciones de reglas y validación del HTML/scheme de GitHub Pages. Las diferencias de presentación/extracción al pegar de Android quedan al final.
@@ -82,6 +84,7 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 | **Enlace HTTPS por username y búsqueda tras login** | ✅ `InviteDeepLink`, GitHub Pages y búsqueda diferida | ✅ Mismo GitHub Pages, scheme, router y búsqueda diferida; solicitud manual | 🟢 Paridad total |
 | **Pase de Círculo Privado (tarjeta VIP) y extracción al pegar texto** | ✅ Tarjeta VIP en `AddFriendScreen` y extracción con `InviteDeepLink` | ⚠️ Botón/hoja nativa; sin tarjeta VIP ni extracción al pegar | 🔵 **Falta en iOS** |
 | **Icono de app con el logo de Caprichómetro** | ✅ Adaptive Icon (`ic_launcher_background` `#0D0D0D` + `ic_launcher_foreground` con el logo vectorial) | ✅ `AppIcon` con el logo del login, PNG RGB de 1024 × 1024 | 🟢 Paridad total |
+| **Audiencia selectiva (elegir amigos por capricho)** | ✅ `visibleToUserIds` + selector en `CapriceScreen` | ⚠️ Envía a todos los amigos | 🔵 **Falta en iOS** |
 
 ---
 
@@ -134,6 +137,7 @@ Referencia: [Contrato de Firebase — Usuarios](../architecture/firebase-data-co
 - [x] **Icono de la app (`ic_launcher` / `ic_launcher_round`):** sustituido el icono predeterminado por el logotipo de Caprichómetro (`ic_launcher_background.xml` en `#0D0D0D` e `ic_launcher_foreground.xml` centrado), igualando el `AppIcon` añadido en iOS (`36b105a`).
 - [x] **Editor de biografía en `ProfileScreen`:** el diálogo permanece abierto con progreso durante el guardado, conserva el borrador si falla y descarta respuestas tardías de otra cuenta mediante `sessionGeneration`.
 - [x] **Optimización avanzada de carga y caché (Android):** implementados TTL de 60 s en caché de perfiles, pool de concurrencia de 4 peticiones (`Semaphore(4)`), filtrado en lote de bloqueos salientes, carga de Perfil en dos fases (veredictos en segundo plano) y `loadFriendsFeedIfNeeded()` en `CapriceViewModel`.
+- [x] **Audiencia selectiva por capricho (`visibleToUserIds`):** selector modal en `CapriceScreen` con todos los amigos marcados por defecto y filtrado en feed, avisos y perfil visitante, compatible con documentos iOS sin el campo.
 
 ---
 
