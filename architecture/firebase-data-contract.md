@@ -9,6 +9,7 @@ users/{uid}
   username: string
   createdAt: Timestamp
   bio: string (opcional; ausencia equivale a "")
+  photoUrl: string (opcional; URL HTTPS o data URI "data:image/webp;base64,..."; ausencia equivale a "")
 
 usernames/{username}
   uid: string
@@ -48,6 +49,7 @@ caprices/{documentID}/votes/{voterId}
 - iOS ya lee y guarda `users/{uid}.bio`; el modelo `UserProfile.bio` usa `""` si falta o no es una cadena, sin invalidar perfiles antiguos. No se rellenan bios de demostración ni se exige migración.
 - La edición iOS solo actualiza `bio` con `updateData` en el perfil del UID de sesión. Conserva `username`, `createdAt` y `usernames`; no recrea un usuario eliminado. La bio se muestra en perfiles propios y de amigos tras la lectura al abrir/actualizar, sin una escucha nueva.
 - Android `851d2dc` ya incluye `UserProfile.bio` y `UpdateBioUseCase`, con escritura parcial de `bio`. Ambos clientes permiten guardar `bio: ""` para vaciarla, actualizando solo ese campo. Android recorta espacios exteriores; iOS conserva el texto introducido. La prueba real de lectura entre plataformas sigue pendiente. `saveProfile` en Android todavía usa `transaction.set` sin merge y puede eliminar campos opcionales al reescribir un perfil existente.
+- Android añade `users/{uid}.photoUrl` (`UserProfile.photoUrl`, `UpdateProfilePhotoUseCase` y `updatePhotoUrl` con actualización parcial en Firestore). Al elegir foto desde galería o cámara se comprime localmente a WebP (`maxDimension = 300`, `quality = 75`) como data URI `data:image/webp;base64,...` (0 € en Storage) y permite borrarse guardando `""`. iOS aún no implementa la lectura ni escritura de `photoUrl`.
 
 - El UID procede de Firebase Authentication. El ID de `users/{uid}` identifica al perfil; no se guarda otro campo `uid` dentro de ese documento.
 - El username se normaliza recortando espacios exteriores, quitando un `@` inicial y convirtiéndolo a minúsculas.
