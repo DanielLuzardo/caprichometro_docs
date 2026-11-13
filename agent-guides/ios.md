@@ -287,6 +287,9 @@ El **11 de noviembre de 2026** se simplifican las invitaciones al flujo de solic
 - Para diagnosticar solicitudes, revisa el error registrado por `FriendRequestsViewModel`. Los mensajes informativos de Analytics o StoreKit no identifican por sí solos el fallo de ese flujo.
 
 - La audiencia de caprichos usa `Caprice.visibleToUserIDs` y el campo compartido `visibleToUserIds`. Conserva el UID del autor al construir la lista y aplica el filtro en feed, perfil visitante, detalle, notificaciones y votos. Este control del cliente no sustituye las reglas de Firestore ni protege contra consultas directas; consulta el [contrato](../architecture/firebase-data-contract.md) antes de cambiar la lectura o escritura.
+- La decisión final usa `Caprice.finalDecision` (1/2) y `finalDecisionAt` (epoch ms), ya definidos en el [contrato Firebase](../architecture/firebase-data-contract.md). `ConfirmFinalDecisionUseCase` valida autor, cierre y al menos un voto; `FirestoreCapriceRepository` actualiza solo esos dos campos. `ResultView` permite guardar la elección y muestra a los amigos la decisión confirmada. `ProfileMemoryCard` marca «Pendiente» o compara la elección con la opción ganadora.
+- `FriendCapriceNotificationsViewModel` escucha modificaciones de caprichos de amigos y filtra por `visibleToUserIds`. `NotifyFriendCapriceUseCase` evita duplicados; el historial se guarda en `UserDefaults` por cuenta. Si la app estuvo cerrada, al volver consulta los caprichos del amigo y recupera el aviso de decisión más reciente aún no registrado. Son avisos locales: no hay push si la app no está activa; no se cambiaron reglas ni Cloud Functions.
+- La escucha de decisiones consulta caprichos por `userId` y filtra cambios `MODIFIED` en cliente para no añadir un índice compuesto. Su snapshot inicial lee los caprichos de cada amigo; si el volumen crece, conviene una consulta por `finalDecisionAt` con el índice correspondiente.
 
 ## 8. Documentación y entrega de cambios
 

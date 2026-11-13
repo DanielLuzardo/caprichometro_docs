@@ -98,7 +98,7 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 | **Audiencia selectiva (elegir amigos por capricho)** | ✅ `visibleToUserIds` + selector en `CapriceScreen` y filtrado de cliente | ✅ `visibleToUserIds` + selector en `CreateCapriceView` y filtrado de cliente | 🟢 **Paridad total** |
 | **Registro seguro bajo `isSignedIn()` (Auth antes de `usernames` + rollback)** | ✅ `RegisterUseCase` (`014395b`) | ✅ `RegisterUserUseCase` autentica primero, comprueba y guarda después; rollback con `deleteAccount()` y respaldo `signOut()` | 🟢 **Flujo alineado; faltan pruebas en Simulator y Firebase real** |
 | **Seguridad: Firebase App Check (cliente)** | ✅ `AppCheckInstaller` (`Debug` + `Play Integrity`) | ✅ `AppCheckDebugProviderFactory` (`DEBUG`) + `AppAttestProvider`/`DeviceCheckProvider` (Release), commit `902a086` | 🟡 **Código iOS integrado; falta terminar la preparación de producción** |
-| **Decisión final del autor tras el cierre + aviso a amigos** | ✅ Selector en `ResultScreen`, badge `Pendiente` y avisos (`finalDecision`) | ⚪ Pendiente | 🔵 **Falta en iOS** |
+| **Decisión final del autor tras el cierre + aviso a amigos** | ✅ Selector en `ResultScreen`, badge `Pendiente` y avisos (`finalDecision`) | ✅ Selector en `ResultView`, badge de Recuerdos y avisos locales a amigos visibles | 🟢 **Paridad total** |
 | **Foto de perfil del usuario (`photoUrl`)** | ✅ `UserAvatar` en todas las pantallas, WebP Base64 e invalidación de caché (`ProfileCacheControl`) | ⚪ Pendiente | 🔵 **Falta en iOS** |
 | **Pase de Círculo Privado (tarjeta VIP) y extracción al pegar texto** | ✅ Tarjeta VIP en `AddFriendScreen` y extracción con `InviteDeepLink` | ⚠️ Botón/hoja nativa; sin tarjeta VIP ni extracción al pegar | 🔵 **Falta en iOS** |
 
@@ -279,7 +279,7 @@ Pasos de iOS; los completados quedan arriba y lo pendiente al final:
 
 ### Tarea 11: 🎯 Decisión final del autor tras el cierre (`finalDecision`)
 - [x] **Contrato documentado (`firebase-data-contract.md`):** campos opcionales `finalDecision` (`1` o `2`) y `finalDecisionAt` (ms) en `caprices/{documentID}`.
-- [ ] **Android (✅) e iOS (⏳):** selector A/B en resultados cuando el capricho haya cerrado (y tenga al menos 1 voto), etiqueta «Pendiente» en recuerdos cerrados sin `finalDecision`, y notificación local a amigos visibles cuando el autor confirme su decisión (observación `MODIFIED` + recuperación al abrir).
+- [x] **Android e iOS:** selector A/B en resultados cuando el capricho haya cerrado y tenga al menos 1 voto; recuerdos cerrados con «Pendiente» o distintivo ✅/❌ según si el autor siguió al ganador; aviso local a amigos visibles en vivo y recuperación del último aviso pendiente por amigo al volver a abrir. iOS usa `ConfirmFinalDecisionUseCase`, escucha cambios `MODIFIED` por UID y guarda el historial local por cuenta. Compilación iOS para destino genérico de dispositivo (SDK 27.2); no se ejecutaron tests.
 
 ### Tarea 12: 🖼️ Foto de perfil del usuario (`photoUrl`)
 - [x] **Contrato documentado (`firebase-data-contract.md`):** campo opcional `photoUrl` en `users/{uid}` (URL HTTPS o data URI `data:image/webp;base64,...`; ausencia equivale a `""`).

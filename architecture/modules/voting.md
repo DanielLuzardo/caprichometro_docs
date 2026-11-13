@@ -303,3 +303,17 @@ La regresión `testFirstSnapshotInvalidatesAnAlreadyClosedPollWithoutLoadingPers
 Para ejecutar en Xcode: esquema `Caprichometro`, un destino de pruebas y **Product > Test (`⌘U`)**, o una suite desde el navegador de tests (`⌘6`).
 
 **Verificación realizada:** `build-for-testing` compiló el target real iOS `CaprichometroTests` con SDK 27.2 para arm64 y destino genérico iOS Simulator, sin firma ni arranque de simulador. Un runner SwiftPM temporal para macOS ejecutó los mismos archivos de tests y código puro sin modificaciones: **50 XCTest superados, 0 fallos**, incluidos los 33 nuevos; también pasó el ejemplo inicial de Swift Testing. El runner queda fuera del repositorio, los tests quedan dentro. No se ejecutó el bundle iOS en simulador ni se consultó Firebase. Las comprobaciones temporales de los apartados anteriores quedan como historial.
+
+## 🍎 12. Decisión final del autor y avisos locales a amigos (13 de noviembre de 2026)
+
+La decisión usa los campos opcionales `finalDecision` (1/2) y `finalDecisionAt` (epoch ms) de `caprices/{capriceID}`, descritos en el [contrato Firebase](../firebase-data-contract.md). No crea colecciones ni cambia las reglas.
+
+Flujo de escritura: `ResultView` → `ActivePollViewModel.confirmFinalDecision(option)` → `ConfirmFinalDecisionUseCase` → `FinalDecisionRepository` → `FirestoreCapriceRepository.updateData`, que actualiza solo `finalDecision` y `finalDecisionAt`.
+
+Flujo de aviso: `FirestoreCapriceObservationRepository.observeFinalDecisions(friendUID)` detecta cambios `MODIFIED` con `finalDecisionAt` nuevo → `NotifyFriendCapriceUseCase` → `UNUserNotificationCenter`. `UserDefaultsCapriceNotificationHistoryRepository` evita duplicados por destinatario y capricho.
+
+- El autor puede elegir A o B una vez cerrada la encuesta y con al menos un voto. La escritura parcial conserva los demás campos de capricho.
+- Los recuerdos cerrados muestran «Pendiente» si falta la decisión. Si hay ganador, un check indica que el autor lo siguió y una cruz que eligió la otra opción; empate y cero votos muestran que ya decidió sin comparar con ganador.
+- La notificación solo llega a amigos incluidos en `visibleToUserIds`. El listener entrega avisos mientras la app está activa; al volver, se recupera la decisión pendiente más reciente de cada amigo. iOS no usa FCM/Cloud Functions ni manda push con la app cerrada.
+- El listener usa una consulta por UID y filtra `MODIFIED` en el cliente para no exigir índice compuesto; su snapshot inicial lee los caprichos del amigo. Es una optimización pendiente si crece el volumen. La recuperación usa la lectura existente de caprichos del amigo.
+- Compilación verificada para dispositivo iOS con SDK 27.2. No se ejecutaron tests, simulador ni consultas a Firebase real.
