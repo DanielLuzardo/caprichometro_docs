@@ -364,12 +364,12 @@ Verificado: compilación con SDK 27.2 para iOS Simulator arm64 y **69 comprobaci
 | `UsernameRules.kt` / `.swift` | Domain | Normaliza a minúsculas y valida que el `@username` tenga entre 3 y 20 caracteres válidos. |
 | `AuthRepository.kt` / `.swift` | Domain | Puerto (interfaz) para iniciar sesión, registrarse, recuperar contraseña y cerrar sesión. |
 | `UserProfileRepository.kt` / `.swift` | Domain | Puerto (interfaz) para leer, crear o actualizar el perfil y reclamar el `@username`. |
-| `SignInUseCase` / `RegisterUseCase` | Application | Coordinan el inicio de sesión y el alta de cuenta nueva junto con la creación de su perfil. |
+| `SignInUseCase` / `RegisterUseCase` | Application | Coordinan el inicio de sesión y el alta de cuenta nueva (primero autentica en Firebase Auth antes de consultar `usernames/{username}` para cumplir `isSignedIn()`, con rollback si el username está ocupado o falla el guardado). |
 | `SignInWithGoogleUseCase` | Application | Autentica con credencial de Google y detecta si falta elegir `@username` por primera vez. |
 | `ResetPasswordUseCase` | Application | Envía el correo de restablecimiento de contraseña a través de Firebase Auth. |
 | `EnsureUserProfileUseCase` | Application | Comprueba al arrancar si el usuario autenticado ya tiene documento `users/{uid}` completo. |
 | `FirebaseAuthRepository` | Infrastructure | Implementación real conectada a `FirebaseAuth` y Google Sign-In. |
-| `FirestoreUserProfileRepository` | Infrastructure | Implementación que ejecuta la transacción atómica entre `usernames/{username}` y `users/{uid}`. |
+| `FirestoreUserProfileRepository` | Infrastructure | Implementación que ejecuta la transacción atómica entre `usernames/{username}` y `users/{uid}`, caché TTL de 60 s e invalidación mediante `ProfileCacheControl`. |
 | `AuthViewModel` | UI / Presentation | Gestiona el estado de la pantalla de acceso (`AuthState`) y los diálogos de Google/contraseña. |
 | `AuthScreen.kt` / `AuthView.swift` | UI / Presentation | Interfaz visual de inicio de sesión, registro y diálogo de bienvenida para elegir `@username`. |
 
@@ -399,7 +399,8 @@ Verificado: compilación con SDK 27.2 para iOS Simulator arm64 y **69 comprobaci
 | `UpdateUserProfileUseCase.kt` | Application | Permite cambiar nombre visible, biografía o `@username` liberando el antiguo en Firestore. |
 | `DeleteAccountUseCase.kt` / `.swift` | Application | Coordina caprichos propios y sus votos, bloqueos salientes, amistades, perfil/reserva de username y Auth; ambas plataformas detienen el flujo ante errores y ejecutan limpiezas en lotes de 450 items. |
 | `ProfileViewModel.kt` | UI / Presentation | Combina perfil, nº de amigos y caprichos del usuario en `ProfileUiState` y calcula estadísticas. |
-| `ProfileScreen.kt` | UI / Presentation | Dibuja cabecera de perfil, cuadrícula 3x3 de *Recuerdos*, gráfico `DecisionDonutChart` (*Estadísticas*) y *Ajustes*. |
+| `ProfileScreen.kt` | UI / Presentation | Dibuja cabecera de perfil con `UserAvatar` (`photoUrl`), cuadrícula 3x3 de *Recuerdos*, gráfico `DecisionDonutChart` (*Estadísticas*) y *Ajustes*. |
+| `UserAvatar.kt` | UI / Presentation | Renderiza `photoUrl` con `remember(photoUrl)` y fallback automático a inicial en Perfil, Inicio, Votación, Resultados, Amigos y selector de audiencia. |
 
 ---
 

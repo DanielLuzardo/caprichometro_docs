@@ -29,23 +29,26 @@ app/
 │   │   ├── AndroidManifest.xml
 │   │   ├── java/com/example/caprichometro/
 │   │   │   ├── domain/
-│   │   │   │   ├── model/ (Caprice con Builder, CapriceFeedItem, User, UserProfile, UsernameRules, IncomingFriendRequest, Vote, PollState, VerdictStrategy, VerdictResult)
+│   │   │   │   ├── model/ (Caprice con Builder, CapriceFeedItem, User, UserProfile, UsernameRules, ProfileCacheControl, IncomingFriendRequest, Vote, PollState, VerdictStrategy, VerdictResult)
 │   │   │   │   ├── validation/ (Validator, BaseValidator, ValidationResult, CapriceValidators - Chain of Responsibility)
 │   │   │   │   ├── repository/ (AuthRepository, CapriceRepository, UserProfileRepository, ImageStorageRepository, VoteRepository)
 │   │   │   │   └── friendship/ (Friendship, FriendshipStatus, FriendshipRepository)
 │   │   │   ├── application/usecase/
 │   │   │   │   ├── auth/ (SignInUseCase, RegisterUseCase, SignInWithGoogleUseCase, SignOutUseCase, DeleteAccountUseCase, GetCurrentUserUseCase)
 │   │   │   │   ├── friendship/ (SearchUserByUsernameUseCase, SendFriendRequestUseCase, GetIncomingFriendRequestsUseCase, RespondToFriendRequestUseCase, GetAcceptedFriendsUseCase, RemoveFriendUseCase, BlockUserUseCase, UnblockUserUseCase, GetBlockedUsersUseCase)
+│   │   │   │   ├── profile/ (UpdateBioUseCase, UpdateProfilePhotoUseCase)
 │   │   │   │   ├── voting/ (CastVoteUseCase, ObserveVotesUseCase, CalculateVerdictUseCase)
 │   │   │   │   └── (SaveCapriceUseCase, GetCapricesUseCase, GetFriendsCapricesUseCase, UploadCapriceImageUseCase, NotifyFriendCapriceUseCase, ObserveFriendCapricesUseCase, GetNotificationCapriceUseCase)
 │   │   │   └── infrastructure/
 │   │   │       ├── auth/ (FirebaseAuthRepository)
 │   │   │       ├── data/ (FirestoreCapriceRepository, FirestoreFriendshipRepository, FirestoreUserProfileRepository, FirestoreVoteRepository, Base64ImageStorageRepository, FirebaseStorageImageRepository)
 │   │   │       ├── factory/ (ViewModelFactory - Patrón Creacional Factory)
+│   │   │       ├── security/ (AppCheckInstaller - Debug en debug / Play Integrity en release)
 │   │   │       ├── util/ (ImageCompressor, ImageModelHelper)
 │   │   │       ├── notification/ (PollNotificationHelper, PollNotificationScheduler, PollExpiredReceiver)
 │   │   │       └── ui/
 │   │   │           ├── auth/ (AuthScreen, AuthViewModel)
+│   │   │           ├── components/ (UserAvatar, FullScreenImageViewer)
 │   │   │           ├── friendship/ (AddFriendScreen, FriendshipViewModel)
 │   │   │           ├── profile/ (ProfileScreen, ProfileViewModel)
 │   │   │           ├── (HomeScreen, CapriceScreen, ActivePollScreen, ResultScreen, CapriceViewModel, ActivePollViewModel)
