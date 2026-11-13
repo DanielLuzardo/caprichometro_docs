@@ -32,6 +32,8 @@ Actualización de audiencia selectiva Android del **12 de noviembre de 2026**: A
 
 Actualización de audiencia selectiva iOS del **12 de noviembre de 2026**: `feature/caprices` añade el selector a `CreateCapriceView` y persiste `visibleToUserIds` mediante `SaveCapriceUseCase` (`df209da`). Mantiene seleccionados todos los amigos por defecto y filtra feed, perfil visitante, detalle, avisos y emisión de votos. Las reglas de Firestore no se modificaron: el filtrado actual es de cliente y la protección frente a lecturas directas queda pendiente.
 
+Actualización de seguridad y App Check del **13 de noviembre de 2026**: Android integra `FirebaseAppCheck` por variante (`DebugAppCheckProviderFactory` en `debug` y `PlayIntegrityAppCheckProviderFactory` en `release`) en `AppCheckInstaller` + `MainActivity` (`43d29e8`), registra la app Android en Firebase Console (Play Integrity, TTL 1 h) con token de debug configurado, y aplica reglas privadas de Firestore directamente en Firebase Console sin exponerlas en GitHub. Queda pendiente la integración de App Check en iOS (Tarea 10) antes de pulsar **Aplicar (Enforce)** en Cloud Firestore.
+
 Actualización de patrones del **10 de noviembre de 2026**: iOS `feature/caprices` sobre `8cade8b` incorpora `Validator`/`BaseValidator`, los eslabones de `CapriceValidators`, `CapriceDraft` y `Caprice.Builder`, contrastados con Android `develop` `2b5dc13`. El formulario y el Builder reutilizan las reglas existentes; el caso de uso valida antes de guardar y conserva foto/fecha al añadir el ID de Firestore. Compilación del target real con SDK 27.2 y **84 XCTest superados, 0 fallos** en macOS sobre los mismos fuentes puros y tests (15 nuevos). Sin interfaz ni Firebase real. Chain + Builder pasan a **Paridad total**; la invitación nativa queda como única fila incompleta.
 
 Actualización de invitaciones del **11 de noviembre de 2026**: iOS adopta el flujo por username de Android `3b9e723`: HTTPS compartible de la misma página GitHub Pages en ambas apps, abrir la app, buscar al usuario, solicitud manual y aceptación. El router retiene el nombre durante el login. Se retiran tokens, uso único y amistad automática; no se crean documentos para compartir. 95 XCTest superados en macOS, target real compilado con SDK 27.2, tres comprobaciones de reglas y validación del HTML/scheme de GitHub Pages. Las diferencias de presentación/extracción al pegar de Android quedan al final.
@@ -86,6 +88,7 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 | **Enlace HTTPS por username y búsqueda tras login** | ✅ `InviteDeepLink`, GitHub Pages y búsqueda diferida | ✅ Mismo GitHub Pages, scheme, router y búsqueda diferida; solicitud manual | 🟢 Paridad total |
 | **Icono de app con el logo de Caprichómetro** | ✅ Adaptive Icon (`ic_launcher_background` `#0D0D0D` + `ic_launcher_foreground` con el logo vectorial) | ✅ `AppIcon` con el logo del login, PNG RGB de 1024 × 1024 | 🟢 Paridad total |
 | **Audiencia selectiva (elegir amigos por capricho)** | ✅ `visibleToUserIds` + selector en `CapriceScreen` y filtrado de cliente | ✅ `visibleToUserIds` + selector en `CreateCapriceView` y filtrado de cliente | 🟢 **Paridad total** |
+| **Seguridad: Firebase App Check (cliente)** | ✅ `AppCheckInstaller` (`Debug` + `Play Integrity`) | ⚠️ Pendiente de integrar en iOS | 🔵 **Falta en iOS** |
 | **Pase de Círculo Privado (tarjeta VIP) y extracción al pegar texto** | ✅ Tarjeta VIP en `AddFriendScreen` y extracción con `InviteDeepLink` | ⚠️ Botón/hoja nativa; sin tarjeta VIP ni extracción al pegar | 🔵 **Falta en iOS** |
 
 ---
@@ -140,6 +143,7 @@ Referencia: [Contrato de Firebase — Usuarios](../architecture/firebase-data-co
 - [x] **Editor de biografía en `ProfileScreen`:** el diálogo permanece abierto con progreso durante el guardado, conserva el borrador si falla y descarta respuestas tardías de otra cuenta mediante `sessionGeneration`.
 - [x] **Optimización avanzada de carga y caché (Android):** implementados TTL de 60 s en caché de perfiles, pool de concurrencia de 4 peticiones (`Semaphore(4)`), filtrado en lote de bloqueos salientes, carga de Perfil en dos fases (veredictos en segundo plano) y `loadFriendsFeedIfNeeded()` en `CapriceViewModel`.
 - [x] **Audiencia selectiva por capricho (`visibleToUserIds`):** selector modal en `CapriceScreen` con todos los amigos marcados por defecto y filtrado en feed, avisos y perfil visitante, compatible con documentos iOS sin el campo.
+- [x] **Seguridad — Firebase App Check (`43d29e8`):** SDK integrado por variante (`debugImplementation` con `DebugAppCheckProviderFactory` y `PlayIntegrityAppCheckProviderFactory` en `release`), inicializado en `MainActivity` mediante `AppCheckInstaller`, app registrada en Firebase Console (TTL 1 h) y token de debug configurado.
 
 ---
 
@@ -229,3 +233,26 @@ La hoja y el desbloqueo están en `b001eec`. La eliminación de cuenta compila c
 - [x] Selector de amigos aceptados al crear; todos seleccionados por defecto. Las escrituras explícitas incluyen el UID del autor y los UID seleccionados en `visibleToUserIds`.
 - [x] Filtrado de cliente en ambas plataformas para feed, avisos, detalle, perfil visitante y votos; los documentos antiguos sin lista conservan el comportamiento anterior.
 - [ ] **Seguridad compartida de Firestore:** las reglas no se cambiaron y el filtrado de la app no bloquea consultas directas. Diseñar reglas específicas y actualizar las consultas de Android e iOS antes de tratar la audiencia como confidencial. Probar lecturas, consultas y votos con Firebase Emulator antes de desplegar reglas. Véase el [contrato de Firebase](../architecture/firebase-data-contract.md#amistades-y-caprichos).
+
+### Tarea 10: 🛡️ Seguridad — Firebase App Check en iOS (antes de activar *Enforce*)
+
+> **⚠️ AVISO CRÍTICO DE SEGURIDAD PARA DANIEL Y SU ASISTENTE DE IA:**
+> - **Todos los pasos en Firebase Console, Xcode/Apple Developer y tokens deben hacerse directamente por Daniel.**
+> - **NUNCA compartas tokens de debug, secretos de App Check, Team ID/claves privadas ni reglas de Firestore con ChatGPT u otras IAs externas, ni los subas a GitHub.**
+> - **NO pulses "Aplicar (Enforce)" en Firebase Console → App Check → Cloud Firestore hasta confirmar que tanto Android como iOS están enviando peticiones verificadas en la gráfica.** Si se activa *Enforce* antes de integrar iOS, la app iOS dejará de poder leer y escribir en Firestore al instante.
+
+Pasos detallados para completarlo en iOS:
+- [ ] **1. Añadir e inicializar el SDK `FirebaseAppCheck` en iOS (antes de `FirebaseApp.configure()`):**
+  - Añadir el producto `FirebaseAppCheck` desde Swift Package Manager (del mismo paquete `firebase-ios-sdk`).
+  - En el arranque de la app (`AppDelegate` / `@main App`), **antes** de llamar a `FirebaseApp.configure()`:
+    - En `#if DEBUG`: configurar `AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())` para que funcione en el simulador y en compilaciones de desarrollo.
+    - En `#else` (Release / TestFlight / App Store): configurar un `AppCheckProviderFactory` personalizado usando `AppAttestProvider` (con respaldo `DeviceCheckProvider` para iOS < 14 si aplica).
+- [ ] **2. Registrar la app iOS en Firebase Console (manualmente por Daniel, sin compartir secretos):**
+  - Entrar en **Firebase Console → Compilación → App Check → Apps**, seleccionar la app **iOS** y registrar **App Attest**.
+  - Introducir el **Team ID** de Apple Developer y dejar el **tiempo de activación del token (TTL) en 1 hora (valor por defecto)**.
+- [ ] **3. Dar de alta el token de debug del simulador / Xcode (manualmente por Daniel):**
+  - Ejecutar la app iOS en modo `Debug` desde Xcode y filtrar la consola de Xcode por `AppCheck` / `FirebaseAppCheck` para obtener el **Debug Token (UUID)** que se imprime en local.
+  - En **Firebase Console → App Check → Apps → menú ⋮ de la app iOS → Gestionar tokens de depuración**, pegar ese UUID con un nombre descriptivo (por ejemplo `simulador_daniel`). **No guardar ni pegar ese UUID en ningún chat o repositorio.**
+- [ ] **4. Comprobar tráfico verificado y activar *Enforce* conjuntamente:**
+  - Usar la app iOS un par de minutos (login, feed, crear/votar capricho) y revisar en **Firebase Console → App Check → APIs → Cloud Firestore** que empiezan a aparecer peticiones **Verificadas** tanto de Android como de iOS.
+  - **Solo cuando ambas plataformas aparezcan verificadas en la gráfica**, pulsar **Aplicar (Enforce)** en Cloud Firestore.
