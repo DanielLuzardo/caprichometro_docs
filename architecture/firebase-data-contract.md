@@ -55,6 +55,7 @@ caprices/{documentID}/votes/{voterId}
 - El username se normaliza recortando espacios exteriores, quitando un `@` inicial y convirtiéndolo a minúsculas.
 - La búsqueda obtiene el UID desde `usernames/{username}` y después lee `users/{uid}`.
 - Una cuenta Auth puede existir sin perfil Firestore. El `displayName` de Auth no sustituye al campo `username`.
+- Con reglas privadas que requieren `request.auth != null` para leer `usernames/{username}`, el registro crea primero la cuenta Auth y consulta/reserva el username ya autenticado. Android lo implementa en `014395b`; iOS sigue el mismo orden y elimina la cuenta recién creada si falla la consulta o el guardado del perfil (con `signOut()` de respaldo si falla la eliminación). La unicidad final se conserva en la transacción de `FirestoreUserProfileRepository.save`.
 
 ## Amistades y caprichos
 

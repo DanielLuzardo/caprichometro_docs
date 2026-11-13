@@ -406,7 +406,7 @@ Verificado: compilación con SDK 27.2 para iOS Simulator arm64 y **69 comprobaci
 
 ## 3. Reglas de Negocio Clave
 
-1. **Reserva de `@username` único:** Antes de escribir en `users/{uid}`, se ejecuta una transacción atómica de Firestore (`db.runTransaction`) verificando que `usernames/{username}` no esté ocupado por otro UID.
+1. **Registro y reserva de `@username` único:** Si las reglas de `usernames/{username}` requieren sesión, crear primero la cuenta Firebase Auth; después comprobar disponibilidad y guardar `users/{uid}` + `usernames/{username}` con una transacción que evita duplicados. Si la comprobación o escritura falla, borrar la cuenta Auth recién creada y cerrar sesión como respaldo. Android lo incorpora en `014395b`; iOS ya sigue el mismo flujo. La transacción mantiene la protección ante dos registros simultáneos.
 2. **Relación de Amistades:** Identificador canónico ordenado lexicográficamente (`minUid_maxUid`), evitando duplicidad de relaciones entre los mismos usuarios.
 3. **Bloqueo Bidireccional:** Bloquear a un usuario crea el documento `userBlocks/{blockerId}/blockedUsers/{blockedUserId}` y elimina la amistad. Ambas aplicaciones verifican bloqueos en ambos sentidos.
 4. **Pantalla de Perfil:**

@@ -1,16 +1,7 @@
 # 🗺️ Hoja de Ruta Compartida — Caprichómetro (Android e iOS)
 
-> [!CAUTION]
-> **🚨 PRIORIDAD #1 / URGENTE PARA DANIEL (iOS) — EMPEZAR POR AQUÍ ANTES DE CUALQUIER OTRA TAREA:**
-> Se ha detectado en producción/emulador por qué **los usuarios nuevos reciben `PERMISSION_DENIED: Missing or insufficient permissions.` al registrarse**:
-> 1. **Orden de registro vs regla `isSignedIn()` en `usernames/{username}` (corregido en Android `014395b`):**
->    Con las reglas privadas actuales de Firestore (`usernames/{username}` exige `allow read: if isSignedIn();`), consultar si un `@username` está libre **antes** de autenticar en Firebase Auth (`request.auth == null`) devuelve **`PERMISSION_DENIED`** en **todos los dispositivos y usuarios nuevos**.
->    - **Qué debe hacer iOS lo primero (ver *Tarea 0* al inicio de la sección 4):**
->      1. Validar localmente el formato del `@username` (`^[a-z0-9_]{3,20}$`).
->      2. Crear/autenticar **primero** la cuenta en Firebase Auth (`createUser`) para que `isSignedIn()` sea `true`.
->      3. **Solo ya autenticados**, consultar `usernames/{username}` y reservar/escribir en Firestore (`usernames/{username}` + `users/{uid}`).
->      4. **Rollback obligatorio:** si el `@username` está ocupado o falla la escritura/lectura en Firestore, borrar inmediatamente el usuario recién creado en Firebase Auth (`user.delete()`, con respaldo `signOut()`) para no dejar cuentas huérfanas sin perfil en `users/{uid}`.
-> 2. **Segunda comprobación si también da `PERMISSION_DENIED` después del login:** verificar en **Firebase Console → App Check → Cloud Firestore** que no esté en modo **Enforced** mientras falte completar la preparación de App Check (entitlement en Xcode / Debug Token de cada simulador o móvil `debug` en *Manage debug tokens*, ver Tarea 10).
+> [!WARNING]
+> **Registro de usuarios:** Android corrigió el orden de registro en `014395b`; iOS ya tiene el mismo flujo integrado en el código local. Bajo reglas privadas, la app crea primero la cuenta en Firebase Auth y, ya autenticada, consulta/reserva `usernames/{username}` y guarda el perfil. Si Firestore falla o el nombre está ocupado, intenta borrar la cuenta recién creada y cierra sesión como respaldo. El código y el bundle de tests iOS compilaron; el runner se interrumpió al no poder arrancar Simulator, y falta comprobar el recorrido con Firebase real. Si `PERMISSION_DENIED` persiste tras Auth, revisar **Firebase Console → App Check → Cloud Firestore** y los tokens de debug de Tarea 10.
 
 Actualización de autenticación y avatares Android del **13 de noviembre de 2026**:
 - **`feature/authentication` (`014395b`):** corrige `RegisterUseCase` para autenticar primero en Firebase Auth antes de consultar `usernames/{username}` y añade rollback automático (`deleteAccount()` con respaldo `signOut()`) si el `@username` ya está ocupado o falla `saveProfile`. Nuevos tests en `AuthUseCasesTest` verificando orden de ejecución y rollback.
@@ -105,7 +96,7 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 | **Enlace HTTPS por username y búsqueda tras login** | ✅ `InviteDeepLink`, GitHub Pages y búsqueda diferida | ✅ Mismo GitHub Pages, scheme, router y búsqueda diferida; solicitud manual | 🟢 Paridad total |
 | **Icono de app con el logo de Caprichómetro** | ✅ Adaptive Icon (`ic_launcher_background` `#0D0D0D` + `ic_launcher_foreground` con el logo vectorial) | ✅ `AppIcon` con el logo del login, PNG RGB de 1024 × 1024 | 🟢 Paridad total |
 | **Audiencia selectiva (elegir amigos por capricho)** | ✅ `visibleToUserIds` + selector en `CapriceScreen` y filtrado de cliente | ✅ `visibleToUserIds` + selector en `CreateCapriceView` y filtrado de cliente | 🟢 **Paridad total** |
-| **Registro seguro bajo `isSignedIn()` (Auth antes de `usernames` + rollback)** | ✅ `RegisterUseCase` (`014395b`) | 🚨 Revisar y alinear primero (`PERMISSION_DENIED` al registrar) | 🚨 **Urgente en iOS** |
+| **Registro seguro bajo `isSignedIn()` (Auth antes de `usernames` + rollback)** | ✅ `RegisterUseCase` (`014395b`) | ✅ `RegisterUserUseCase` autentica primero, comprueba y guarda después; rollback con `deleteAccount()` y respaldo `signOut()` | 🟢 **Flujo alineado; faltan pruebas en Simulator y Firebase real** |
 | **Seguridad: Firebase App Check (cliente)** | ✅ `AppCheckInstaller` (`Debug` + `Play Integrity`) | ✅ `AppCheckDebugProviderFactory` (`DEBUG`) + `AppAttestProvider`/`DeviceCheckProvider` (Release), commit `902a086` | 🟡 **Código iOS integrado; falta terminar la preparación de producción** |
 | **Decisión final del autor tras el cierre + aviso a amigos** | ✅ Selector en `ResultScreen`, badge `Pendiente` y avisos (`finalDecision`) | ⚪ Pendiente | 🔵 **Falta en iOS** |
 | **Foto de perfil del usuario (`photoUrl`)** | ✅ `UserAvatar` en todas las pantallas, WebP Base64 e invalidación de caché (`ProfileCacheControl`) | ⚪ Pendiente | 🔵 **Falta en iOS** |
@@ -176,16 +167,15 @@ Referencia: [Contrato de Firebase — Usuarios](../architecture/firebase-data-co
 
 Revisando el árbol de código de `caprichometro_ios` (`Caprichometro/Domain`, `Application`, `Infrastructure`), estos son los módulos y mejoras pendientes en iOS:
 
-### Tarea 0 (URGENTE — Empezar por aquí): 🔐 Corregir orden de registro bajo reglas `isSignedIn()` y revisar App Check (`PERMISSION_DENIED`)
+### Tarea 0: 🔐 Registro bajo reglas `isSignedIn()` y diagnóstico de App Check (`PERMISSION_DENIED`)
 
-> **⚠️ EMPEZAR POR ESTA TAREA ANTES DE CONTINUAR CON OTRAS FUNCIONALIDADES:**
-> Las reglas privadas de Firestore exigen `allow read: if isSignedIn();` en `usernames/{username}`. Si el caso de uso de registro de iOS consulta si el `@username` está disponible **antes** de autenticar al usuario en Firebase Auth, **todos los usuarios nuevos recibirán `PERMISSION_DENIED: Missing or insufficient permissions.`**.
+> Las reglas privadas de Firestore exigen `allow read: if isSignedIn();` en `usernames/{username}`. El flujo iOS ya se alineó con Android `014395b`: crea primero la cuenta Auth, consulta y reserva el username después, y revierte la cuenta si Firestore falla.
 
-- [ ] **1. Autenticar primero antes de leer `usernames/{username}` en el registro por email/contraseña:**
+- [x] **1. Autenticar primero antes de leer `usernames/{username}` en el registro por email/contraseña:**
   - Validar formato del `@username` localmente (`^[a-z0-9_]{3,20}$`).
   - Ejecutar **primero** el alta en Firebase Authentication (`createUser`) para que `request.auth != null` (`isSignedIn() == true`). *(El flujo de Google ya autentica antes de consultar `usernames`).*
   - Ya con sesión iniciada, comprobar `usernames/{username}` y guardar `users/{uid}` + `usernames/{username}` en transacción.
-- [ ] **2. Rollback obligatorio si el `@username` está ocupado o falla Firestore:**
+- [x] **2. Rollback obligatorio si el `@username` está ocupado o falla Firestore:**
   - Si `usernames/{username}` ya pertenece a otro usuario o falla la consulta/guardado (incluido `PERMISSION_DENIED`), eliminar inmediatamente la cuenta recién creada en Firebase Auth (`user.delete()`, con respaldo `signOut()`) antes de mostrar el error, evitando cuentas huérfanas sin documento en `users/{uid}`.
 - [ ] **3. Verificar App Check si `PERMISSION_DENIED` ocurre también con sesión ya iniciada:**
   - Confirmar en **Firebase Console → App Check → Cloud Firestore** que no esté en modo **Enforced** hasta completar la **Tarea 10** en iOS (y en `debug`, asegurarse de que cada simulador/dispositivo en desarrollo tenga su token debug dado de alta en *Manage debug tokens* si App Check está exigido).
