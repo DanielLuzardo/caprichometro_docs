@@ -89,6 +89,7 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 | **Icono de app con el logo de Caprichómetro** | ✅ Adaptive Icon (`ic_launcher_background` `#0D0D0D` + `ic_launcher_foreground` con el logo vectorial) | ✅ `AppIcon` con el logo del login, PNG RGB de 1024 × 1024 | 🟢 Paridad total |
 | **Audiencia selectiva (elegir amigos por capricho)** | ✅ `visibleToUserIds` + selector en `CapriceScreen` y filtrado de cliente | ✅ `visibleToUserIds` + selector en `CreateCapriceView` y filtrado de cliente | 🟢 **Paridad total** |
 | **Seguridad: Firebase App Check (cliente)** | ✅ `AppCheckInstaller` (`Debug` + `Play Integrity`) | ⚠️ Pendiente de integrar en iOS | 🔵 **Falta en iOS** |
+| **Decisión final del autor tras el cierre + aviso a amigos** | 🟡 En diseño (contrato documentado) | ⚪ Pendiente | 🟡 **Planificado** |
 | **Pase de Círculo Privado (tarjeta VIP) y extracción al pegar texto** | ✅ Tarjeta VIP en `AddFriendScreen` y extracción con `InviteDeepLink` | ⚠️ Botón/hoja nativa; sin tarjeta VIP ni extracción al pegar | 🔵 **Falta en iOS** |
 
 ---
@@ -144,6 +145,7 @@ Referencia: [Contrato de Firebase — Usuarios](../architecture/firebase-data-co
 - [x] **Optimización avanzada de carga y caché (Android):** implementados TTL de 60 s en caché de perfiles, pool de concurrencia de 4 peticiones (`Semaphore(4)`), filtrado en lote de bloqueos salientes, carga de Perfil en dos fases (veredictos en segundo plano) y `loadFriendsFeedIfNeeded()` en `CapriceViewModel`.
 - [x] **Audiencia selectiva por capricho (`visibleToUserIds`):** selector modal en `CapriceScreen` con todos los amigos marcados por defecto y filtrado en feed, avisos y perfil visitante, compatible con documentos iOS sin el campo.
 - [x] **Seguridad — Firebase App Check (`43d29e8`):** SDK integrado por variante (`debugImplementation` con `DebugAppCheckProviderFactory` y `PlayIntegrityAppCheckProviderFactory` en `release`), inicializado en `MainActivity` mediante `AppCheckInstaller`, app registrada en Firebase Console (TTL 1 h) y token de debug configurado.
+- [ ] **Decisión final del autor tras el cierre (`finalDecision` / `finalDecisionAt`):** permitir al autor marcar opción A o B al finalizar el capricho, mostrar estado «Pendiente» en los cerrados sin confirmar y notificar a los amigos visibles cuando decida.
 
 ---
 
@@ -256,3 +258,7 @@ Pasos detallados para completarlo en iOS:
 - [ ] **4. Comprobar tráfico verificado y activar *Enforce* conjuntamente:**
   - Usar la app iOS un par de minutos (login, feed, crear/votar capricho) y revisar en **Firebase Console → App Check → APIs → Cloud Firestore** que empiezan a aparecer peticiones **Verificadas** tanto de Android como de iOS.
   - **Solo cuando ambas plataformas aparezcan verificadas en la gráfica**, pulsar **Aplicar (Enforce)** en Cloud Firestore.
+
+### Tarea 11: 🎯 Decisión final del autor tras el cierre (`finalDecision`)
+- [ ] **Contrato documentado (`firebase-data-contract.md`):** campos opcionales `finalDecision` (`1` o `2`) y `finalDecisionAt` (ms) en `caprices/{documentID}`.
+- [ ] **Android e iOS:** selector A/B en resultados cuando el capricho haya cerrado, etiqueta «Pendiente» en recuerdos cerrados sin `finalDecision`, y notificación local a amigos visibles cuando el autor confirme su decisión (observación `MODIFIED` + recuperación al abrir).
