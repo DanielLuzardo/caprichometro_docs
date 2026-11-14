@@ -42,6 +42,8 @@ Actualización de audiencia selectiva iOS del **12 de noviembre de 2026**: `feat
 
 Actualización de seguridad y App Check del **13 de noviembre de 2026**: Android integra `FirebaseAppCheck` por variante (`DebugAppCheckProviderFactory` en `debug` y `PlayIntegrityAppCheckProviderFactory` en `release`) en `AppCheckInstaller` + `MainActivity` (`43d29e8`), registra la app Android en Firebase Console (Play Integrity, TTL 1 h) con token de debug configurado, y aplica reglas privadas de Firestore directamente en Firebase Console sin exponerlas en GitHub. En iOS, el commit `902a086` enlaza `FirebaseAppCheck` y lo configura antes de `FirebaseApp.configure()`: usa `AppCheckDebugProviderFactory` en `DEBUG` y `CaprichometroAppCheckProviderFactory` con App Attest/DeviceCheck en producción. Daniel confirmó que App Attest ya está configurado en Firebase Console. La integración del cliente está hecha; la capacidad/entitlement de App Attest en Xcode, el token de debug y la validación del tráfico antes de activar **Enforce** siguen en la Tarea 10.
 
+Actualización de perfiles y seguridad del **14 de noviembre de 2026**: iOS inicia la foto de perfil en `feature/profile`: cámara/galería, compresión WebP Base64, cambio y eliminación, escritura parcial de `photoUrl` y avatares en Perfil, feed, votación activa, detalle abierto desde aviso, Amigos, solicitudes, opciones de amistad y bloqueados. Quedan pendientes Veredictos y selector de audiencia, que se integrarán con sus ramas; la actualización de avatares ya cargados no es en vivo. Daniel confirma que App Check está terminado; la Tarea 10 queda cerrada por su confirmación.
+
 Actualización de patrones del **10 de noviembre de 2026**: iOS `feature/caprices` sobre `8cade8b` incorpora `Validator`/`BaseValidator`, los eslabones de `CapriceValidators`, `CapriceDraft` y `Caprice.Builder`, contrastados con Android `develop` `2b5dc13`. El formulario y el Builder reutilizan las reglas existentes; el caso de uso valida antes de guardar y conserva foto/fecha al añadir el ID de Firestore. Compilación del target real con SDK 27.2 y **84 XCTest superados, 0 fallos** en macOS sobre los mismos fuentes puros y tests (15 nuevos). Sin interfaz ni Firebase real. Chain + Builder pasan a **Paridad total**; la invitación nativa queda como única fila incompleta.
 
 Actualización de invitaciones del **11 de noviembre de 2026**: iOS adopta el flujo por username de Android `3b9e723`: HTTPS compartible de la misma página GitHub Pages en ambas apps, abrir la app, buscar al usuario, solicitud manual y aceptación. El router retiene el nombre durante el login. Se retiran tokens, uso único y amistad automática; no se crean documentos para compartir. 95 XCTest superados en macOS, target real compilado con SDK 27.2, tres comprobaciones de reglas y validación del HTML/scheme de GitHub Pages. Las diferencias de presentación/extracción al pegar de Android quedan al final.
@@ -97,9 +99,9 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 | **Icono de app con el logo de Caprichómetro** | ✅ Adaptive Icon (`ic_launcher_background` `#0D0D0D` + `ic_launcher_foreground` con el logo vectorial) | ✅ `AppIcon` con el logo del login, PNG RGB de 1024 × 1024 | 🟢 Paridad total |
 | **Audiencia selectiva (elegir amigos por capricho)** | ✅ `visibleToUserIds` + selector en `CapriceScreen` y filtrado de cliente | ✅ `visibleToUserIds` + selector en `CreateCapriceView` y filtrado de cliente | 🟢 **Paridad total** |
 | **Registro seguro bajo `isSignedIn()` (Auth antes de `usernames` + rollback)** | ✅ `RegisterUseCase` (`014395b`) | ✅ `RegisterUserUseCase` autentica primero, comprueba y guarda después; rollback con `deleteAccount()` y respaldo `signOut()` | 🟢 **Flujo alineado; faltan pruebas en Simulator y Firebase real** |
-| **Seguridad: Firebase App Check (cliente)** | ✅ `AppCheckInstaller` (`Debug` + `Play Integrity`) | ✅ `AppCheckDebugProviderFactory` (`DEBUG`) + `AppAttestProvider`/`DeviceCheckProvider` (Release), commit `902a086` | 🟡 **Código iOS integrado; falta terminar la preparación de producción** |
+| **Seguridad: Firebase App Check (cliente)** | ✅ `AppCheckInstaller` (`Debug` + `Play Integrity`) | ✅ `AppCheckDebugProviderFactory` (`DEBUG`) + `AppAttestProvider`/`DeviceCheckProvider` (Release), commit `902a086`; configuración completa confirmada por Daniel | 🟢 **Paridad total** |
 | **Decisión final del autor tras el cierre + aviso a amigos** | ✅ Selector en `ResultScreen`, badge `Pendiente` y avisos (`finalDecision`) | ✅ Selector en `ResultView`, badge de Recuerdos y avisos locales a amigos visibles | 🟢 **Paridad total** |
-| **Foto de perfil del usuario (`photoUrl`)** | ✅ `UserAvatar` en todas las pantallas, WebP Base64 e invalidación de caché (`ProfileCacheControl`) | ⚪ Pendiente | 🔵 **Falta en iOS** |
+| **Foto de perfil del usuario (`photoUrl`)** | ✅ `UserAvatar` en todas las pantallas, WebP Base64 e invalidación de caché (`ProfileCacheControl`) | 🟡 Cámara/galería, edición y borrado; avatares en Perfil, Feed, poll, Amigos y bloqueados. Pendientes Resultados, selector de audiencia y refresco de avatares ya cargados | 🟡 **Implementación parcial en iOS** |
 | **Pase de Círculo Privado (tarjeta VIP) y extracción al pegar texto** | ✅ Tarjeta VIP en `AddFriendScreen` y extracción con `InviteDeepLink` | ⚠️ Botón/hoja nativa; sin tarjeta VIP ni extracción al pegar | 🔵 **Falta en iOS** |
 
 ---
@@ -110,7 +112,7 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 [ Fase 1: Autenticación y Cuentas (feature/authentication) ] ────► ✅ 100% Completada en Android e iOS
 [ Fase 2: Amistades y Bloqueos (feature/friendships) ] ──────────► ✅ Enlaces por username y solicitud manual en ambos
 [ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► Base y visor de fotos en feed/poll/resultados en ambos
-[ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► Perfil, bio y estadísticas en ambos; menú visitante y distintivos de veredicto en ambos
+[ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► Perfil, bio y estadísticas en ambos; foto de perfil en curso en iOS
 [ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► Guardado, escucha, resultados, recuerdos y PollState en ambos
 ```
 
@@ -177,8 +179,7 @@ Revisando el árbol de código de `caprichometro_ios` (`Caprichometro/Domain`, `
   - Ya con sesión iniciada, comprobar `usernames/{username}` y guardar `users/{uid}` + `usernames/{username}` en transacción.
 - [x] **2. Rollback obligatorio si el `@username` está ocupado o falla Firestore:**
   - Si `usernames/{username}` ya pertenece a otro usuario o falla la consulta/guardado (incluido `PERMISSION_DENIED`), eliminar inmediatamente la cuenta recién creada en Firebase Auth (`user.delete()`, con respaldo `signOut()`) antes de mostrar el error, evitando cuentas huérfanas sin documento en `users/{uid}`.
-- [ ] **3. Verificar App Check si `PERMISSION_DENIED` ocurre también con sesión ya iniciada:**
-  - Confirmar en **Firebase Console → App Check → Cloud Firestore** que no esté en modo **Enforced** hasta completar la **Tarea 10** en iOS (y en `debug`, asegurarse de que cada simulador/dispositivo en desarrollo tenga su token debug dado de alta en *Manage debug tokens* si App Check está exigido).
+- [x] **3. Verificar App Check si `PERMISSION_DENIED` ocurre también con sesión ya iniciada:** Daniel confirma que App Check está configurado y verificado. Si el error reaparece, revisar el UID autenticado, la app Firebase asociada al `GOOGLE_APP_ID` y que el dispositivo de desarrollo use un token debug registrado; no debilitar reglas como primer paso.
 
 ### Tarea 1: ⚡ Optimización de consultas Firestore, concurrencia y caché de perfiles
 - [x] Android e iOS filtran lecturas puntuales por `userId`, ordenan por fecha en memoria y aplican después el límite. No necesitan índice compuesto para ese camino; descargan todos los caprichos del propietario. Se conservan las consultas de los listeners.
@@ -263,24 +264,21 @@ La hoja y el desbloqueo están en `b001eec`. La eliminación de cuenta compila c
 - [x] Filtrado de cliente en ambas plataformas para feed, avisos, detalle, perfil visitante y votos; los documentos antiguos sin lista conservan el comportamiento anterior.
 - [ ] **Seguridad compartida de Firestore:** las reglas no se cambiaron y el filtrado de la app no bloquea consultas directas. Diseñar reglas específicas y actualizar las consultas de Android e iOS antes de tratar la audiencia como confidencial. Probar lecturas, consultas y votos con Firebase Emulator antes de desplegar reglas. Véase el [contrato de Firebase](../architecture/firebase-data-contract.md#amistades-y-caprichos).
 
-### Tarea 10: 🛡️ Seguridad — Firebase App Check en iOS (integración cliente completada; validar antes de *Enforce*)
+### Tarea 10: 🛡️ Seguridad — Firebase App Check en iOS (completada según confirmación de Daniel)
 
-> **⚠️ AVISO CRÍTICO DE SEGURIDAD PARA DANIEL Y SU ASISTENTE DE IA:**
-> - **Todos los pasos en Firebase Console, Xcode/Apple Developer y tokens deben hacerse directamente por Daniel.**
-> - **NUNCA compartas tokens de debug, secretos de App Check, Team ID/claves privadas ni reglas de Firestore con ChatGPT u otras IAs externas, ni los subas a GitHub.**
-> - **NO pulses "Aplicar (Enforce)" en Firebase Console → App Check → Cloud Firestore hasta confirmar que tanto Android como iOS están enviando peticiones verificadas en la gráfica.** Si se activa *Enforce* antes de integrar iOS, la app iOS dejará de poder leer y escribir en Firestore al instante.
+> **Estado confirmado por Daniel el 14 de noviembre de 2026:** configuración de producción, token de depuración, verificación de solicitudes y *Enforce* están completados. No se guardan tokens ni secretos en este repositorio. Si se cambia esta configuración en el futuro, verificar que ambos clientes envían solicitudes válidas antes de modificar *Enforce*.
 
-Pasos de iOS; los completados quedan arriba y lo pendiente al final:
-- [x] **1. Integración del cliente (`902a086`):** se añadió `FirebaseAppCheck` al target y se selecciona el factory antes de `FirebaseApp.configure()`. `DEBUG` usa `AppCheckDebugProviderFactory`; Release usa `CaprichometroAppCheckProviderFactory` con `AppAttestProvider` desde iOS 14 y respaldo `DeviceCheckProvider`.
-- [x] **2. Registro de la app iOS en Firebase Console:** Daniel confirmó que App Attest está configurado. Si existen varias apps iOS con el mismo `BUNDLE_ID`, identificar la correcta comparando `GOOGLE_APP_ID` del `GoogleService-Info.plist`.
-- [ ] **3. Capacidad de producción en Xcode:** habilitar **App Attest** para el target y usar el entitlement de entorno `production`. No aparece todavía un archivo `.entitlements` en el repositorio iOS.
-- [ ] **4. Token de debug del simulador/Xcode:** confirmar que el token generado en `Debug` está registrado en **Firebase Console → App Check → Apps → app iOS → Gestionar tokens de depuración**. Mantenerlo fuera del código, chats y Git.
-- [ ] **5. Verificar peticiones y activar *Enforce*:** usar iOS y revisar **Firebase Console → App Check → APIs → Cloud Firestore**. Activar *Enforce* solo cuando las peticiones de Android e iOS aparezcan verificadas; sin enforcement, Firebase no rechaza las peticiones por App Check.
+- [x] **Integración iOS (`902a086`):** `FirebaseAppCheck` está enlazado y se configura antes de `FirebaseApp.configure()`. `DEBUG` usa `AppCheckDebugProviderFactory`; Release usa `CaprichometroAppCheckProviderFactory` con `AppAttestProvider` desde iOS 14 y respaldo `DeviceCheckProvider`.
+- [x] **Configuración de producción:** Daniel confirma que completó la capacidad/entitlement App Attest y el registro correcto de la app iOS en Firebase.
+- [x] **Token de debug:** Daniel confirma que el token del simulador está registrado en Firebase Console; el secreto no se guarda en Git.
+- [x] **Tráfico y enforcement:** Daniel confirma que verificó las solicitudes y completó la configuración de *Enforce*.
 
 ### Tarea 11: 🎯 Decisión final del autor tras el cierre (`finalDecision`)
 - [x] **Contrato documentado (`firebase-data-contract.md`):** campos opcionales `finalDecision` (`1` o `2`) y `finalDecisionAt` (ms) en `caprices/{documentID}`.
 - [x] **Android e iOS:** selector A/B en resultados cuando el capricho haya cerrado y tenga al menos 1 voto; recuerdos cerrados con «Pendiente» o distintivo ✅/❌ según si el autor siguió al ganador; aviso local a amigos visibles en vivo y recuperación del último aviso pendiente por amigo al volver a abrir. iOS usa `ConfirmFinalDecisionUseCase`, escucha cambios `MODIFIED` por UID y guarda el historial local por cuenta. Compilación iOS para destino genérico de dispositivo (SDK 27.2); no se ejecutaron tests.
 
 ### Tarea 12: 🖼️ Foto de perfil del usuario (`photoUrl`)
-- [x] **Contrato documentado (`firebase-data-contract.md`):** campo opcional `photoUrl` en `users/{uid}` (URL HTTPS o data URI `data:image/webp;base64,...`; ausencia equivale a `""`).
-- [ ] **Android (✅) e iOS (⏳):** selección de foto desde cámara o galería con compresión local WebP Base64 (0 €), opción de borrar la foto (`""`), actualización parcial de `users/{uid}.photoUrl`, invalidación de la caché de perfiles de 60 s al refrescar feed/avisos/amigos/perfil para que otros usuarios vean el cambio al instante, y renderizado con respaldo de inicial en Perfil, Feed, Votación activa, Veredicto/Resultados, Amigos (solicitudes y lista), selector de audiencia y usuarios bloqueados.
+- [x] **Contrato:** campo opcional `photoUrl` en `users/{uid}`; ausencia equivale a `""`.
+- [x] **iOS — edición y datos:** selección desde cámara o galería, compresión local a WebP Base64 (300 px, calidad 75), actualización parcial de `users/{uid}.photoUrl` y eliminación guardando `""`.
+- [x] **iOS — avatares disponibles en esta rama:** perfil propio/visitante, feed, votación activa, detalle abierto desde aviso, lista/resultados de búsqueda de Amigos, solicitudes, opciones de amistad y bloqueados; se usa la inicial como respaldo y se vuelven a leer perfiles al abrir/refrescar.
+- [ ] **Integración pendiente:** mostrar avatar en Veredicto/Resultados y selector de audiencia al integrar `feature/voting` y `feature/caprices`; hacer que avatares ya visibles se actualicen tras cambiar la foto (no hay caché iOS de perfiles en esta rama).
