@@ -1,6 +1,6 @@
 # Gestión de Usuarios, Amistades y Perfil — Caprichómetro
 
-Este documento describe la autenticación, la reserva atómica del `@username`, el modelo relacional de amistades y la pantalla de perfil con sus dos pestañas (*Recuerdos* y *Estadísticas*), incluyendo qué hace cada clase del módulo.
+Este documento describe la autenticación (email/Google Sign-In + App Check), la reserva atómica del `@username`, el modelo relacional de amistades/bloqueos/invitaciones, y el módulo de perfil con sus pestañas (*Recuerdos* y *Estadísticas*), foto WebP, ajustes y borrado seguro en cascada.
 
 ---
 
@@ -9,61 +9,72 @@ Este documento describe la autenticación, la reserva atómica del `@username`, 
 ### 1.1 Flujo de Autenticación y Reserva Única de `@username` (`auth/`)
 
 ```text
-[ 🔐 AuthScreen.kt / AuthView.swift — Pantalla de login, registro, Google Sign-In y recuperar clave ]
+[ 🔐 AuthScreen.kt / AuthView.swift — Login, registro, Google Sign-In (Credential Manager) y recuperar clave ]
        │
-       ▼ (1. Usuario introduce email, contraseña, fecha de nacimiento y @username)
-[ ⚙️ AuthViewModel.kt / .swift — Expone AuthState (isLoading, error, user) y coordina el formulario ]
+       ▼ (1. Usuario introduce email, contraseña y @username; selector BirthdayPickerDialog)
+[ ⚙️ AuthViewModel.kt / .swift — Expone AuthState (isSubmitting/isLoading, error, user) y coordina el alta ]
        │
-       ├──> [ 🛡️ UsernameRules.kt / .swift — Valida formato del @username (3-20 car., a-z, 0-9, _ o .) ]
+       ├──> [ 🛡️ UsernameRules.kt / .swift — Normaliza y valida formato: ^[a-z0-9_]{3,20}$ ]
        │
-       ▼ (2. Si el formato es válido, invoca el caso de uso correspondiente)
-[ 🧠 RegisterUseCase / SignInUseCase / SignInWithGoogleUseCase — Casos de uso de acceso y alta ]
+       ▼ (2. Crea o valida credenciales primero en Firebase Authentication para cumplir isSignedIn())
+[ 🧠 RegisterUseCase / SignInUseCase / SignInWithGoogleUseCase + 🔑 FirebaseAuthRepository ]
+       │  (Android protege además los SDK con AppCheckInstaller: Debug / Play Integrity)
        │
-       ├──> [ 🔑 FirebaseAuthRepository — Crea o valida las credenciales en Firebase Authentication ]
-       │
-       ▼ (3. Guarda el perfil asegurando que nadie más tenga ese @username)
+       ▼ (3. Reserva y guarda perfil garantizando unicidad mediante transacción)
 [ ☁️ FirestoreUserProfileRepository — Ejecuta db.runTransaction:
-      1º Comprueba que usernames/{username} esté libre
-      2º Reserva usernames/{username} ──> escribe users/{uid} ]
+      1º Comprueba que usernames/{username} esté libre (si falla o está ocupado: rollback de Auth)
+      2º Reserva usernames/{username} ──> escribe users/{uid} con SetOptions.merge() ]
 ```
 
-### 1.2 Flujo de Amistades y Bloqueos ("Tu gente" — `friends/`)
+> **Nota sobre Google Sign-In y seguridad en Android:** `FirebaseAuthRepository` utiliza Android Credential Manager (`androidx.credentials:credentials` + `credentials-play-services-auth` + `googleid`), manejando explícitamente cancelaciones (`GetCredentialCancellationException`) y ausencia de cuentas (`NoCredentialException`), y ofreciendo diálogo inicial para elegir `@username` único en la primera entrada. La fecha de nacimiento del registro todavía no se persiste en Firestore ni en `UserProfile`.
+
+### 1.2 Flujo de Amistades, Bloqueos e Invitaciones ("Tu gente" — `friends/`)
 
 ```text
-[ 🤝 AddFriendScreen.kt / FriendsListView.swift — Pantalla "Tu gente": buscador, solicitudes y amigos ]
+[ 🤝 AddFriendScreen.kt / FriendsListView.swift — Buscador, solicitudes, amigos aceptados y tarjeta VIP ]
        │
-       ▼ (Acciones del usuario sobre amigos o solicitudes)
+       ▼ (Acciones del usuario sobre amigos, solicitudes o enlaces compartidos)
 [ ⚙️ FriendshipViewModel.kt / .swift — Mantiene FriendshipState (amigos, pendientes, búsqueda, bloqueados) ]
        │
-       ├── 🔍 Buscar usuario ────> [ 🧠 SearchUserByUsernameUseCase — Busca en users por @username exacto ]
-       ├── ➕ Enviar solicitud ──> [ 🧠 SendFriendRequestUseCase — Crea friendships/{minUid_maxUid} en PENDING ]
-       ├── 📥 Ver pendientes ────> [ 🧠 GetIncomingFriendRequestsUseCase — Filtra solicitudes donde eres receptor ]
-       ├── ✅ Aceptar / Rechazar -> [ 🧠 RespondToFriendRequestUseCase — Pasa a ACCEPTED o borra solicitud ]
+       ├── 🔍 Buscar usuario ────> [ 🧠 SearchUserByUsernameUseCase — Consulta exacta + extrae InviteDeepLink al pegar texto ]
+       ├── 🎟️ Invitar amigo ─────> [ 🔗 InviteDeepLink — Share Sheet con https://adrianrobaina102.github.io/Caprichometro-Android/invite/?u=... ]
+       ├── ➕ Enviar solicitud ──> [ 🧠 SendFriendRequestUseCase — Crea/reabre friendships/{minUid_maxUid} en "pending" ]
+       ├── 📥 Ver pendientes ────> [ 🧠 GetIncomingFriendRequestsUseCase — Solicitudes entrantes + perfil remitente ]
+       ├── ✅ Aceptar / Rechazar -> [ 🧠 RespondToFriendRequestUseCase — Pasa a "accepted" o "declined" ]
        ├── 💔 Eliminar amigo ────> [ 🧠 RemoveFriendUseCase — Borra friendships/{minUid_maxUid} ]
-       └── 🚫 Bloquear / Desbloq.> [ 🧠 BlockUserUseCase / UnblockUserUseCase — Gestiona userBlocks y borra amistad ]
+       └── 🚫 Bloquear / Desbloq.> [ 🧠 BlockUserUseCase / UnblockUserUseCase — Transacción userBlocks + borrado amistad ]
                                           │
                                           ▼
-                   [ ☁️ FirestoreFriendshipRepository — Adapta las lecturas/escrituras en Firestore ]
+                   [ ☁️ FirestoreFriendshipRepository — Adaptador Firestore (cache-first + errores reales propagados) ]
 ```
 
-### 1.3 Flujo de Perfil, Recuerdos, Estadísticas y Ajustes (`profile/`)
+### 1.3 Flujo de Perfil, Fotos WebP, Recuerdos, Estadísticas y Ajustes (`profile/`)
 
 ```text
-[ 👤 ProfileScreen.kt — Pantalla de perfil (propio o visitante) con pestañas Recuerdos y Estadísticas ]
+[ 👤 ProfileScreen.kt (Android) / ProfileView.swift (iOS) — Cabecera propia/visitante con BackHandler y < ]
        │
-       ▼ (Al abrir la pestaña Perfil o tocar un amigo)
-[ ⚙️ ProfileViewModel.kt — Carga perfil, contador de amigos y lista de caprichos; calcula estadísticas ]
+       ▼ (Al abrir la pestaña Perfil, tocar un avatar/tarjeta VIP o pulsar @amigo)
+[ ⚙️ ProfileViewModel.kt — Carga perfil, amigos, caprichos (límite 50) y calcula veredictos/estadísticas reales ]
        │
-       ├──> [ 🧠 GetUserProfileUseCase.kt — Lee nombre, @username, bio y avatar en users/{uid} ]
-       ├──> [ 🧠 GetAcceptedFriendsUseCase.kt — Cuenta cuántos amigos aceptados tiene el usuario ]
-       ├──> [ 🧠 GetCapricesUseCase.kt — Descarga las dudas publicadas para la cuadrícula de Recuerdos ]
+       ├──> [ 🧠 GetUserProfileUseCase / UserProfileRepository — Lee username, bio, photoUrl, locationCell ]
+       ├──> [ 🧠 GetAcceptedFriendsUseCase — Cuenta amigos aceptados (oculto en modo visitante) ]
+       ├──> [ 🧠 GetCapricesUseCase + VoteRepository — Dudas, votos reales y finalDecision ]
        │
-       └──> ⚙️ ModalBottomSheet de Ajustes (en ProfileScreen.kt):
-              ├── ✏️ Editar perfil ──────> [ 🧠 UpdateUserProfileUseCase.kt — Actualiza nombre, bio y @username ]
-              ├── 🔓 Usuarios bloqueados -> [ 🧠 GetBlockedUsersUseCase.kt + UnblockUserUseCase.kt ]
-              ├── 🚪 Cerrar sesión ──────> [ 🧠 SignOutUseCase.kt — Cierra sesión en Firebase Auth ]
-              └── 🗑️ Eliminar cuenta ────> [ 🧠 DeleteAccountUseCase.kt — Borra datos y cuenta permanentemente ]
+       ├──> [ 🖼️ ProfileMemoriesTab.kt — Cuadrícula 3 columnas con miniaturas WebP y distintivos:
+       │         reloj (Activa), ✅/❌ (ganador vs finalDecision), sello Verified en empate y "Pendiente" ]
+       ├──> [ 📊 ProfileStatsTab.kt — DecisionDonutChart ("Hice caso en X de Y dudas") + 4 categorías ]
+       └──> [ ⚙️ ProfileSettingsSheet.kt — ModalBottomSheet oscuro de Ajustes (solo perfil propio):
+               ├── 📸 Cambiar/quitar foto ──> [ ImageCompressor (300px WebP 75%) -> UpdateProfilePhotoUseCase ]
+               ├── ✏️ Editar biografía ─────> [ UpdateBioUseCase -> update("bio", trimmedBio) ]
+               ├── 👥 Amigos / 🔔 Notif. ───> [ AddFriendScreen / Settings.ACTION_APP_NOTIFICATION_SETTINGS ]
+               ├── 🔓 Privacidad/Bloqueos ──> [ GetBlockedUsersUseCase + UnblockUserUseCase ]
+               ├── 🚪 Cerrar sesión ────────> [ SignOutUseCase + invalidateSessionCaches() (4 MiB RAM + TTL) ]
+               └── 🗑️ Eliminar cuenta ──────> [ DeleteAccountUseCase: 0. ensureRecentLoginForDeletion() ->
+                                                  1. caprices+votes -> 2. userBlocks -> 3. friendships ->
+                                                  4. profile+username -> 5. Firebase Auth (se detiene ante fallo) ] ]
 ```
+
+> **Interactividad global de perfiles en Android:** mediante `resolveAuthorTapAction` en UI, tocar cualquier avatar o `@username` abre el destino adecuado sin elementos muertos: perfil propio (desde tus tarjetas o la tarjeta VIP), perfil visitante de amigo (con foto ampliable vía `FullScreenImageViewer`), o la hoja modal `GeneralAuthorProfileSheet` cuando el autor proviene del feed público **General** o de resultados de búsqueda no amigos (permitiendo abrir la búsqueda/solicitud en «Tu gente»).
 
 
 ### 1.4 Perfil propio iOS — entrega inicial del 7 de noviembre de 2026
@@ -360,60 +371,67 @@ Verificado: compilación con SDK 27.2 para iOS Simulator arm64 y **69 comprobaci
 | Clase (Android `.kt` / iOS `.swift`) | Capa | ¿Qué hace en una frase? |
 | --- | --- | --- |
 | `User.kt` / `SessionUser.swift` | Domain | Representa la sesión básica autenticada (`uid` y `email`). |
-| `UserProfile.kt` / `.swift` | Domain | Perfil público con UID, username y createdAt; iOS añade `bio` con valor vacío por defecto. Android todavía no la persiste. |
-| `UsernameRules.kt` / `.swift` | Domain | Normaliza a minúsculas y valida que el `@username` tenga entre 3 y 20 caracteres válidos. |
-| `AuthRepository.kt` / `.swift` | Domain | Puerto (interfaz) para iniciar sesión, registrarse, recuperar contraseña y cerrar sesión. |
-| `UserProfileRepository.kt` / `.swift` | Domain | Puerto (interfaz) para leer, crear o actualizar el perfil y reclamar el `@username`. |
-| `SignInUseCase` / `RegisterUseCase` | Application | Coordinan el inicio de sesión y el alta de cuenta nueva (primero autentica en Firebase Auth antes de consultar `usernames/{username}` para cumplir `isSignedIn()`, con rollback si el username está ocupado o falla el guardado). |
+| `UserProfile.kt` / `.swift` | Domain | Perfil público (`uid`, `username`, `createdAt`, `bio`, `photoUrl`); Android añade `locationCell` opcional (iOS aún no lo persiste). |
+| `UsernameRules.kt` / `.swift` | Domain | Normaliza quitando `@` y pasando a minúsculas; valida `^[a-z0-9_]{3,20}$`. |
+| `AuthRepository.kt` / `.swift` | Domain | Puerto (interfaz) de login, registro, recuperación de contraseña, comprobación de sesión reciente (`ensureRecentLoginForDeletion`) y cierre/borrado. |
+| `UserProfileRepository.kt` / `.swift` | Domain | Puerto para leer/guardar perfil, reclamar `@username`, actualizar `bio`/`photoUrl`/`locationCell` y caché (`getCachedUserById`). |
+| `SignInUseCase` / `RegisterUseCase` | Application | Coordinan inicio de sesión y alta (primero Auth antes de consultar `usernames/{username}` para cumplir `isSignedIn()`, con rollback si falla). |
 | `SignInWithGoogleUseCase` | Application | Autentica con credencial de Google y detecta si falta elegir `@username` por primera vez. |
 | `ResetPasswordUseCase` | Application | Envía el correo de restablecimiento de contraseña a través de Firebase Auth. |
 | `EnsureUserProfileUseCase` | Application | Comprueba al arrancar si el usuario autenticado ya tiene documento `users/{uid}` completo. |
-| `FirebaseAuthRepository` | Infrastructure | Implementación real conectada a `FirebaseAuth` y Google Sign-In. |
-| `FirestoreUserProfileRepository` | Infrastructure | Implementación que ejecuta la transacción atómica entre `usernames/{username}` y `users/{uid}`, caché TTL de 60 s e invalidación mediante `ProfileCacheControl`. |
-| `AuthViewModel` | UI / Presentation | Gestiona el estado de la pantalla de acceso (`AuthState`) y los diálogos de Google/contraseña. |
-| `AuthScreen.kt` / `AuthView.swift` | UI / Presentation | Interfaz visual de inicio de sesión, registro y diálogo de bienvenida para elegir `@username`. |
+| `FirebaseAuthRepository` | Infrastructure | Implementación conectada a `FirebaseAuth` y Credential Manager (`googleid`), propagando `CancellationException`. |
+| `AppCheckInstaller` (`debug/` y `release/`) | Infrastructure | Registra Firebase App Check (`DebugAppCheckProviderFactory` en desarrollo, `PlayIntegrityAppCheckProviderFactory` en release). |
+| `FirestoreUserProfileRepository` | Infrastructure | Transacción atómica con `SetOptions.merge()`, escrituras parciales (`bio`, `photoUrl`, `locationCell`), caché TTL de 60 s, lectura `Source.CACHE` y `Mutex` anti-estampida. |
+| `AuthViewModel` | UI / Presentation | Gestiona el estado reactivo (`AuthState`) y limpia el estado de sesión en el cierre sin duplicar llamadas a `signOut()`. |
+| `AuthScreen.kt` / `AuthView.swift` | UI / Presentation | Interfaz oscura de login, registro (`BirthdayPickerDialog`), Google Sign-In y bienvenida para elegir `@username`. |
 
-### B. Submódulo de Amistades y Bloqueos (`friends/`)
+### B. Submódulo de Amistades, Bloqueos e Invitaciones (`friends/`)
 
 | Clase (Android `.kt` / iOS `.swift`) | Capa | ¿Qué hace en una frase? |
 | --- | --- | --- |
-| `Friendship.kt` / `.swift` | Domain | Entidad que representa la relación entre dos usuarios (`PENDING` o `ACCEPTED`) con ID `minUid_maxUid`. |
-| `FriendshipRepository.kt` / `.swift` | Domain | Puerto para enviar/responder solicitudes, listar amigos y gestionar bloqueos en Firestore. |
-| `SearchUserByUsernameUseCase` | Application | Busca un perfil por `@username` ocultando usuarios que te hayan bloqueado o hayas bloqueado. |
-| `SendFriendRequestUseCase` | Application | Valida que no exista bloqueo ni amistad previa y crea la solicitud pendiente en `friendships`. |
-| `GetIncomingFriendRequestsUseCase` | Application | Obtiene las solicitudes pendientes recibidas junto con el `UserProfile` de quien te la envió. |
-| `GetAcceptedFriendsUseCase` | Application | Devuelve la lista de perfiles de tus amigos aceptados excluyendo cualquier usuario bloqueado. |
-| `RespondToFriendRequestUseCase` | Application | Acepta (`ACCEPTED`) o rechaza (elimina el documento) una solicitud de amistad entrante. |
-| `RemoveFriendUseCase` | Application | Elimina el documento `friendships/{minUid_maxUid}` para dejar de ser amigos. |
-| `BlockUserUseCase` / `UnblockUserUseCase` | Application | Bloquear crea el bloqueo y elimina la amistad; desbloquear solo borra el bloqueo propio, sin recrear la amistad. |
-| `GetBlockedUsersUseCase.kt` / `.swift` | Application | Devuelve los perfiles de los usuarios que tienes bloqueados para poder desbloquearlos en Ajustes. |
-| `FirestoreFriendshipRepository` | Infrastructure | Adaptador que realiza las consultas y transacciones en las colecciones `friendships` y `userBlocks`. |
-| `FriendshipViewModel` | UI / Presentation | Expone el estado de amigos, solicitudes entrantes, resultados de búsqueda y acciones de bloqueo. |
-| `AddFriendScreen.kt` / `FriendsListView.swift` | UI / Presentation | Pantalla *"Tu gente"* con buscador de `@username`, bandeja de solicitudes, lista de amigos y Share Sheet. |
+| `Friendship.kt` / `.swift` | Domain | Entidad de relación (`pending`, `accepted`, `declined`, compatibilidad `rejected`) con ID canónico `minUid_maxUid`. |
+| `InviteDeepLink.kt` / `FriendInvitationLink.swift` | Domain | Construye enlaces `https://adrianrobaina102.github.io/Caprichometro-Android/invite/?u=...` / `caprichometro://invite/...` y extrae `@username` al pegar texto o abrir un link. |
+| `FriendshipRepository.kt` / `.swift` | Domain | Puerto para solicitudes, amigos, bloqueos bidireccionales, borrado en cuenta eliminada y consultas `Source.CACHE`. |
+| `SearchUserByUsernameUseCase` | Application | Busca un perfil por `@username` ocultando usuarios con bloqueo activo en cualquiera de los dos sentidos. |
+| `SendFriendRequestUseCase` | Application | Valida ausencia de bloqueo/amistad aceptada y crea o reactiva la solicitud en `"pending"`. |
+| `GetIncomingFriendRequestsUseCase` | Application | Obtiene solicitudes pendientes recibidas junto con el `UserProfile` de cada remitente. |
+| `GetAcceptedFriendsUseCase` | Application | Devuelve los perfiles de amigos aceptados excluyendo usuarios bloqueados y propagando errores reales. |
+| `RespondToFriendRequestUseCase` | Application | Acepta (`"accepted"`) o rechaza (`"declined"`) una solicitud de amistad entrante. |
+| `RemoveFriendUseCase` | Application | Elimina `friendships/{minUid_maxUid}` para dejar de ser amigos. |
+| `BlockUserUseCase` / `UnblockUserUseCase` | Application | Bloquear crea `userBlocks` y elimina amistad en transacción; desbloquear borra solo el bloqueo propio. |
+| `GetBlockedUsersUseCase.kt` / `.swift` | Application | Lista los perfiles que tienes bloqueados para gestionarlos en Ajustes > Privacidad. |
+| `FirestoreFriendshipRepository` | Infrastructure | Implementa consultas, transacciones de bloqueo, caché local y `deleteBlocksForUser` / `deleteFriendshipsForUser`. |
+| `FriendshipViewModel` | UI / Presentation | Expone el estado de amigos, solicitudes, búsquedas (con soporte de enlaces/texto VIP) y bloqueos. |
+| `AddFriendScreen.kt` / `FriendsListView.swift` | UI / Presentation | Pantalla *"Tu gente"* con buscador, solicitudes pendientes, amigos aceptados interactivos (`onViewProfile`) y tarjeta VIP (`onOpenOwnProfile`). |
 
-### C. Submódulo de Perfil y Estadísticas (`profile/`)
+### C. Submódulo de Perfil, Recuerdos y Estadísticas (`profile/`)
 
-| Clase | Capa | ¿Qué hace en una frase? |
+| Clase (Android `.kt` / iOS `.swift`) | Capa | ¿Qué hace en una frase? |
 | --- | --- | --- |
-| `GetUserProfileUseCase.kt` | Application | Obtiene los datos públicos de `users/{uid}` (propios o de un amigo al visitar su perfil). |
-| `UpdateUserProfileUseCase.kt` | Application | Permite cambiar nombre visible, biografía o `@username` liberando el antiguo en Firestore. |
-| `DeleteAccountUseCase.kt` / `.swift` | Application | Coordina caprichos propios y sus votos, bloqueos salientes, amistades, perfil/reserva de username y Auth; ambas plataformas detienen el flujo ante errores y ejecutan limpiezas en lotes de 450 items. |
-| `ProfileViewModel.kt` | UI / Presentation | Combina perfil, nº de amigos y caprichos del usuario en `ProfileUiState` y calcula estadísticas. |
-| `ProfileScreen.kt` | UI / Presentation | Dibuja cabecera de perfil con `UserAvatar` (`photoUrl`), cuadrícula 3x3 de *Recuerdos*, gráfico `DecisionDonutChart` (*Estadísticas*) y *Ajustes*. |
-| `UserAvatar.kt` | UI / Presentation | Renderiza `photoUrl` con `remember(photoUrl)` y fallback automático a inicial en Perfil, Inicio, Votación, Resultados, Amigos y selector de audiencia. |
+| `UpdateBioUseCase.kt` / `UpdateUserBiographyUseCase.swift` | Application | Actualiza parcialmente `users/{uid}.bio` (admite cadena vacía para borrarla). |
+| `UpdateProfilePhotoUseCase.kt` / `UpdateUserPhotoUseCase.swift` | Application | Actualiza o borra parcialmente `users/{uid}.photoUrl` tras comprimir a WebP 300 px (75%). |
+| `DeleteAccountUseCase.kt` / `.swift` | Application | Verifica sesión reciente y borra en orden estricto caprichos+votos, bloqueos, amistades, perfil/username y Auth; se detiene ante cualquier error. |
+| `ProfileViewModel.kt` / `.swift` | UI / Presentation | Coordina perfil, caprichos (hasta 50), estadísticas, veredictos (con `finalDecision` / empates), edición de bio/foto y acciones de visitante. |
+| `ProfileScreen.kt` / `ProfileView.swift` | UI / Presentation | Cabecera adaptativa (propio vs visitante con `<` y `BackHandler`), `UserAvatar` ampliable (`FullScreenImageViewer`) y métricas reales. |
+| `ProfileMemoriesTab.kt` / `ProfileMemoryCard.swift` | UI / Presentation | Cuadrícula de 3 columnas con miniaturas WebP, etiqueta `Pendiente`, reloj activo, ✅/❌ y sello `Verified` en empates decididos. |
+| `ProfileStatsTab.kt` / `ProfileStatisticsView.swift` | UI / Presentation | Gráfico circular `DecisionDonutChart` (*"Hice caso en X de Y dudas"*) y desglose en 4 categorías (*Compras*, *Planes*, *Ropa*, *Otros*). |
+| `ProfileSettingsSheet.kt` / `ProfileSettingsView.swift` | UI / Presentation | Hoja inferior oscura de Ajustes: *Editar perfil*, *Amigos*, *Notificaciones* nativas, *Privacidad* (desbloqueo/borrado), *Idioma* y *Cerrar sesión*. |
+| `UserAvatar.kt` / `UserAvatarView.swift` | UI / Presentation | Renderiza `photoUrl` (`ImageModelHelper` 4 MiB en Android / `UserAvatarStore` en iOS) con inicial pastel como respaldo. |
+| `FullScreenImageViewer.kt` / `.swift` | UI / Presentation | Visor ampliable con pellizco/doble toque para fotos de caprichos y avatares grandes de amigos. |
 
 ---
 
 ## 3. Reglas de Negocio Clave
 
-1. **Registro y reserva de `@username` único:** Si las reglas de `usernames/{username}` requieren sesión, crear primero la cuenta Firebase Auth; después comprobar disponibilidad y guardar `users/{uid}` + `usernames/{username}` con una transacción que evita duplicados. Si la comprobación o escritura falla, borrar la cuenta Auth recién creada y cerrar sesión como respaldo. Android lo incorpora en `014395b`; iOS ya sigue el mismo flujo. La transacción mantiene la protección ante dos registros simultáneos.
-2. **Relación de Amistades:** Identificador canónico ordenado lexicográficamente (`minUid_maxUid`), evitando duplicidad de relaciones entre los mismos usuarios.
-3. **Bloqueo Bidireccional:** Bloquear a un usuario crea el documento `userBlocks/{blockerId}/blockedUsers/{blockedUserId}` y elimina la amistad. Ambas aplicaciones verifican bloqueos en ambos sentidos.
-4. **Pantalla de Perfil:**
-   - **Recuerdos:** Cuadrícula de 3 columnas de las dudas publicadas con miniatura WebP y distintivo de veredicto.
+1. **Registro y reserva de `@username` único:** Si las reglas de `usernames/{username}` requieren sesión (`isSignedIn()`), primero se crea la cuenta Firebase Auth; después se comprueba disponibilidad y se reserva `usernames/{username}` + `users/{uid}` en una transacción atómica (con `SetOptions.merge()` en Android y limpieza automática de la cuenta Auth si falla la reserva).
+2. **Relación de Amistades e Invitaciones:** Identificador canónico ordenado lexicográficamente (`minUid_maxUid`), evitando duplicidad. Las invitaciones usan enlace reutilizable HTTPS por `@username` (`https://adrianrobaina102.github.io/Caprichometro-Android/invite/?u={username}`) y solicitud manual posterior.
+3. **Bloqueo Bidireccional:** Bloquear crea `userBlocks/{blockerId}/blockedUsers/{blockedUserId}` y elimina la amistad en la misma transacción. Ambos clientes verifican bloqueos en ambos sentidos al buscar, listar amigos, votar o visitar perfiles.
+4. **Perfil, Fotos WebP y Estadísticas:**
+   - **Avatares (`photoUrl`):** Compresión local a WebP de `300 px` y calidad `75` (`data:image/webp;base64,...`) sin coste de Storage; actualización parcial en `users/{uid}.photoUrl`.
+   - **Recuerdos:** Cuadrícula de 3 columnas (hasta 50 dudas recientes) con miniatura WebP, reloj activo, ✅/❌ (si siguió o no al ganador), sello `Verified` cuando el autor decide un empate con votos, y etiqueta amarilla `Pendiente`.
    - **Estadísticas:** Gráfico de dona porcentual (*"Hice caso de mis amigos en X de Y dudas"*) y desglose circular en 4 categorías: *Compras*, *Planes*, *Ropa* y *Otros*.
-   - **Ajustes:** Menú inferior desplegable con edición de perfil, lista de amigos, acceso directo a notificaciones del sistema, privacidad (desbloqueo de usuarios), idioma, cierre de sesión y borrado de cuenta.
-5. **Modo Visitante y Aislamiento de Estado:** Al navegar al perfil de un amigo (`isOwnProfile = false`), la vista no consulta ni expone las amistades ni los bloqueos del usuario ajeno (lo cual violaría las reglas de seguridad de Firestore). Además, el estado previo en memoria se limpia de inmediato al cambiar de `targetUserId` (`isDifferentUser`) para evitar que se muestren datos residuales del usuario de la sesión mientras se descarga el perfil del amigo.
+   - **Ajustes y borrado seguro:** Edición de bio/foto, acceso a notificaciones nativas del sistema, privacidad (bloqueados + borrado en cascada deteniéndose ante cualquier error previo a Auth), y limpieza completa de cachés al cerrar sesión (`invalidateSessionCaches()`).
+5. **Modo Visitante, Feed General y Aislamiento de Estado:** Al visitar el perfil de un amigo (`isOwnProfile = false`), la app limpia el estado previo de otro UID y nunca consulta amistades ni bloqueos ajenos; en el feed público **General** o resultados de búsqueda no amigos, pulsar un autor abre la hoja segura `GeneralAuthorProfileSheet` (o diálogo de búsqueda) sin exponer perfiles ni recuerdos privados.
 
 ## Invitaciones por username y solicitud manual — 11 de noviembre de 2026
 
