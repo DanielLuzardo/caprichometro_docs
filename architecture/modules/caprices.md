@@ -57,7 +57,7 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
        ▼ (4. La pantalla detecta el cambio y dibuja cada tarjeta)
 [ 🃏 CapriceFeedCard — Muestra @username, estado Activa/Cerrada, foto WebP sin parpadeo y opciones A/B ]
        │
-       ├── En Android: usa [ 🖼️ ImageModelHelper.kt — Caché LruCache en memoria para no parpadear ]
+       ├── En Android: usa [ 🖼️ ImageModelHelper.kt — Caché BoundedImageByteCache (4 MiB) en RAM ]
        └── En iOS:     usa [ 🖼️ CapriceImageView.swift — Conserva loadedSource estable en memoria ]
        │
        ▼ (5. Si el usuario toca la tarjeta de un amigo)
@@ -81,15 +81,15 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
 | `UploadCapriceImageUseCase.kt` / `.swift` | Application | Envía la imagen ya comprimida en WebP al adaptador de almacenamiento y devuelve el `imageUrl`. |
 | `FirestoreCapriceRepository.kt` / `.swift` | Infrastructure | Lee y escribe `caprices`; lectura puntual por `userId`, orden y límite locales sin índice compuesto de usuario/fecha. |
 | `Base64ImageStorageRepository.kt` / `.swift` | Infrastructure | Convierte los bytes WebP en un Data URI `data:image/webp;base64,...` sin coste (0€ / plan Spark). |
-| `FirebaseImageStorageRepository.kt` | Infrastructure | Adaptador alternativo para subir imágenes a Firebase Cloud Storage cuando se dispone de plan Blaze. |
+| `FirebaseStorageImageRepository.kt` | Infrastructure | Adaptador alternativo para subir imágenes a Firebase Cloud Storage cuando se dispone de plan Blaze. |
 | `ImageCompressor.kt` / `CapriceImageProcessor.swift` | Infrastructure | Redimensiona fotos de cámara/galería a máx. 800 px corrigiendo rotación EXIF y comprime a WebP (75%). |
-| `ImageModelHelper.kt` / `CapriceImageView.swift` | UI / Helper | Decodifica y cachea en memoria (`LruCache` / `loadedSource`) las fotos Base64 para evitar parpadeos al recomponer. |
+| `ImageModelHelper.kt` / `CapriceImageView.swift` | UI / Helper | Decodifica y cachea en memoria (`BoundedImageByteCache` 4 MiB / `loadedSource`) las fotos Base64 sin parpadeos. |
 | `CapriceCameraPicker.swift` | UI / Helper (iOS) | Envuelve `UIImagePickerController` en SwiftUI para capturar fotos directamente con la cámara nativa. |
-| `CapriceViewModel.kt` / `CreateCapriceViewModel.swift` + `CapriceFeedViewModel.swift` | UI / Presentation | Gestiona el estado reactivo (`CapriceState`) tanto del formulario de creación como de la carga del feed de amigos. |
-| `HomeScreen.kt` / `CapriceFeedView.swift` | UI / Presentation | Inicio con tarjetas oscuras, avatar/estado lima, foto, opciones A/B, estados vacío/carga/error, actualización y reloj de 60s. |
-| `CapriceScreen.kt` / `CreateCapriceView.swift` | UI / Presentation | Creación con diseño oscuro/lima, selector Compra/Plan, pregunta, opciones A/B, foto y botón fijo de publicación. |
-| `ActivePollScreen.kt` / `ActivePollView.swift` | UI / Presentation | Pantalla de encuesta en vivo con cuenta atrás segundo a segundo de 5 minutos (propia o de un amigo). |
-| `ResultScreen.kt` | UI / Presentation | Pantalla de veredicto final en Android tras cerrarse la votación (*"¡Cómpralo!"* / porcentajes y votos). |
+| `CapriceViewModel.kt` / `CreateCapriceViewModel.swift` + `CapriceFeedViewModel.swift` | UI / Presentation | Gestiona el estado reactivo (`CapriceState`) del formulario y de la carga paginada/progresiva de feeds. |
+| `HomeScreen.kt` / `CapriceFeedView.swift` | UI / Presentation | Inicio con pestañas Amigos/General, tarjetas oscuras, secciones 50 km, paginación 20 en 20 y reloj de 60s. |
+| `CapriceScreen.kt` / `CreateCapriceView.swift` | UI / Presentation | Creación con selector Compra/Plan, audiencia selectiva, toggle General, foto WebP y botón fijo de publicación. |
+| `ActivePollScreen.kt` / `ActivePollView.swift` | UI / Presentation | Pantalla de encuesta en vivo con cuenta atrás segundo a segundo de 5 minutos (propia, amigo o General) y `CapriceLocationPill`. |
+| `ResultScreen.kt` / `ResultView.swift` | UI / Presentation | Pantalla de veredicto final tras cerrarse la votación (porcentajes, `CapriceLocationPill` y decisión final con rectificación). |
 
 ---
 
@@ -98,7 +98,7 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
 1. **Chain of Responsibility (`Validator<T>`):** Cada validador comprueba una regla concreta (`NotBlankValidator` $\to$ `MinLengthValidator` $\to$ `DifferentOptionsValidator`) y delega al siguiente eslabón.
 2. **Builder (`Caprice.Builder`):** Reúne los datos y valida los campos de creación antes de entregar un modelo inmutable. En iOS se conserva el inicializador ordinario para lectura de documentos y fixtures.
 3. **UDF / Estado Reactivo (`StateFlow<CapriceState>` / `@Observable`):** El ViewModel expone interruptores claros (`isFeedLoading` para la carga del feed de amigos, `isLoading` para el botón de publicar) evitando mezclar estados entre pantallas.
-4. **Caché de Imágenes en Memoria (`LruCache`):** Evita decodificar el texto Base64 en cada segundo de la cuenta atrás de `ActivePollScreen` o al hacer scroll en `HomeScreen`.
+4. **Caché de Imágenes acotada en RAM (`BoundedImageByteCache` — 4 MiB):** Evita decodificar el texto Base64 en cada segundo de la cuenta atrás de `ActivePollScreen` o al hacer scroll en `HomeScreen`, controlando estrictamente la memoria ocupada.
 
 
 ## 4. Visor de fotos iOS — votación y resultados (9 de noviembre de 2026)
