@@ -8,24 +8,29 @@ Guías y contrato de datos compartidos de Caprichómetro para Android e iOS. Las
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | Entrada para la IA y reglas para mantener esta documentación. |
 | [Guía común](agent-guides/common.md) | Acuerdos compartidos de producto, arquitectura y desarrollo. |
-| [Guía Android](agent-guides/android.md) | Particularidades de la aplicación Android. |
+| [Guía Android](agent-guides/android.md) | Particularidades de Kotlin, Jetpack Compose, Gradle, App Check y pruebas en Android. |
 | [Guía iOS](agent-guides/ios.md) | Particularidades de SwiftUI, composición y pruebas de iOS. |
-| [Roadmap Android y ampliación iOS](roadmaps/ROADMAP.md) | Copia íntegra del original Android y tareas técnicas de paridad añadidas por Codex. |
-| [Contrato de Firebase](architecture/firebase-data-contract.md) | Colecciones, campos, estados de amistad y bloqueos. |
-| [Módulos de Arquitectura](architecture/README.md) | Diseños modulares: Arquitectura Hexagonal, Usuarios/Perfil, Caprichos y Notificaciones. |
-| [Flujo de Git](development/git-workflow.md) | Ramas, commits y actualización de `shared-docs`. |
+| [Roadmap Android y ampliación iOS](roadmaps/ROADMAP.md) | Hoja de ruta compartida, estado real por plataforma, auditoría técnica y tareas pendientes. |
+| [Contrato de Firebase](architecture/firebase-data-contract.md) | Colecciones, campos, estados de amistad, ubicación aproximada (`nearbyCell` / `locationCell`) y bloqueos. |
+| [Módulos de Arquitectura](architecture/README.md) | Índice de arquitectura: Hexagonal, Usuarios/Perfil, Caprichos, Votaciones (`voting.md`) y Notificaciones. |
+| [Arquitectura Hexagonal](architecture/modules/hexagonal-architecture.md) | Capas, diagrama de dependencias, patrones de diseño, fábrica manual y QA/CI. |
+| [Usuarios, Amigos y Perfil](architecture/modules/users-and-profile.md) | Auth/Google Sign-In, amistades/bloqueos/invitaciones VIP, recuerdos y estadísticas. |
+| [Caprichos y Feeds](architecture/modules/caprices.md) | Validación, WebP/Base64, audiencia selectiva, feeds *Amigos* / *General* cache-first y distancias. |
+| [Votaciones y Veredicto](architecture/modules/voting.md) | Voto transaccional, `PollState`, `StandardVerdictStrategy`, ubicación y decisión final. |
+| [Temporizador y Notificaciones](architecture/modules/notifications.md) | Ventana de 5 minutos (`PollTiming`), alarmas locales, escucha unificada y deep-link por ID. |
+| [Flujo de Git](development/git-workflow.md) | Ramas funcionales, commits atómicos (`docs:`) y actualización de `shared-docs`. |
 
 ## Estructura
 
 ```text
 agent-guides/             Instrucciones comunes y de cada plataforma.
 product/                  Carpeta reservada para flujos de producto.
-architecture/             Contrato de datos compartido y arquitecturas de subsistemas.
+architecture/             Contrato de datos compartido, rendimiento y arquitecturas modulares.
 architecture/decisions/   Carpeta reservada para decisiones técnicas.
 development/              Convenciones de Git.
-roadmaps/                 Hojas de ruta y ampliaciones de paridad por plataforma.
+roadmaps/                 Hoja de ruta y paridad por plataforma.
 ```
 
-El estado actual por plataforma está en la [hoja de ruta](roadmaps/ROADMAP.md), que distingue funciones completas de las diferencias abiertas. iOS ya incluye Inicio/Amigos, Para ti con publicaciones públicas optativas por ubicación aproximada, Crear, Perfil, recuerdos/estadísticas, fotos, votaciones en tiempo real, resultados y avisos locales. El contrato de `nearbyCell`, la audiencia y las consultas está en el [contrato Firebase](architecture/firebase-data-contract.md). Las diferencias y optimizaciones opcionales están ordenadas al final del roadmap: Pase de Círculo Privado en iOS, verificar Para ti en Android, seguridad de la audiencia selectiva y la optimización de bloqueos. La matriz indica el estado real de cada plataforma.
+El estado actual detallado por plataforma figura en la [hoja de ruta](roadmaps/ROADMAP.md), distinguiendo lo implementado de las diferencias abiertas. Ambas apps cubren autenticación (email y Google), amistades/bloqueos/invitaciones por `@username`, creación con fotos WebP y audiencia selectiva, perfil con recuerdos/estadísticas/foto/bio, votaciones en tiempo real con decisión final y avisos locales, además del feed público optativo por cercanía (**General** en Android / **Para ti** en iOS). Android añade carga progresiva *cache-first* (`5 -> 20`), distancia aproximada también en **Amigos** (`locationCell`), secciones `< 50 km` / `> 50 km`, rectificación de decisión final, R8 en `release`, Firebase App Check y pipeline CI con `147` tests unitarios JUnit 5. El contrato compartido está en [firebase-data-contract.md](architecture/firebase-data-contract.md).
 
 El flujo de Git permite integrar una rama funcional en `develop` directamente cuando trabaja una sola persona. Las pull requests son opcionales, salvo que las reglas del repositorio las exijan.

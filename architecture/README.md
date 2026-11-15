@@ -6,10 +6,12 @@ Este directorio reúne las especificaciones técnicas, contratos y diseños modu
 
 ## Contenido
 
-* [**Contrato de Firebase**](firebase-data-contract.md): Estructura de colecciones Firestore, esquemas de documentos y estados.
+* [**Contrato de Firebase**](firebase-data-contract.md): Estructura de colecciones Firestore, esquemas de documentos, diferencias entre clientes y estados.
 * [**Módulos de Arquitectura**](modules/):
-  * [**Arquitectura Hexagonal (Ports & Adapters)**](modules/hexagonal-architecture.md): Diagrama de capas, aislamiento del dominio y fábrica de dependencias.
-  * [**Gestión de Usuarios, Amigos y Perfil**](modules/users-and-profile.md): Autenticación, `@username` único, solicitudes y diseño de perfil.
-  * [**Creación y Ciclo de Caprichos**](modules/caprices.md): Validaciones (Chain of Responsibility), patrón Builder y persistencia.
-  * [**Temporizador y Notificaciones**](modules/notifications.md): Ventana de 5 minutos, AlarmManager en Android y UserNotifications en iOS.
+  * [**Arquitectura Hexagonal (Ports & Adapters)**](modules/hexagonal-architecture.md): Diagrama de capas, regla de dependencia, catálogo de patrones, DI manual y verificación.
+  * [**Gestión de Usuarios, Amigos y Perfil**](modules/users-and-profile.md): Autenticación (email/Google + App Check), `@username` único, solicitudes/bloqueos, tarjeta VIP e interfaz de perfil.
+  * [**Creación, Fotos WebP y Feeds de Caprichos**](modules/caprices.md): Validaciones (`Chain of Responsibility`), `Builder`, compresión WebP, audiencia selectiva y feeds *Amigos* / *General* (`< 50 km` / `> 50 km`, carga *cache-first* 5 en 5 y paginación 20 en 20).
+  * [**Votaciones en Tiempo Real y Veredicto (`voting`)**](modules/voting.md): Transacciones idempotentes, `PollState`, `StandardVerdictStrategy`, votos públicos, `CapriceLocationPill` y decisión final con rectificación.
+  * [**Temporizador y Notificaciones**](modules/notifications.md): Reglas `PollTiming` (5 min), `AlarmManager` / `UserNotifications`, escucha unificada en vivo por amigo y deep-link por `capriceId`.
+* [**Mediciones de Rendimiento en iOS (10 nov 2026)**](ios-performance-measurements-2026-11-10.md): Tiempos de referencia medidos en iPhone físico antes de las optimizaciones de carga.
 * [**Decisiones Técnicas**](decisions/): Registro de decisiones de diseño acordadas por el equipo.
