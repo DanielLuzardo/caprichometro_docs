@@ -103,6 +103,7 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 | **Decisión final del autor tras el cierre + aviso a amigos** | ✅ Selector en `ResultScreen`, badge `Pendiente` y avisos (`finalDecision`) | ✅ Selector en `ResultView`, badge de Recuerdos y avisos locales a amigos visibles | 🟢 **Paridad total** |
 | **Foto de perfil del usuario (`photoUrl`)** | ✅ `UserAvatar` en todas las pantallas, WebP Base64 e invalidación de caché (`ProfileCacheControl`) | ✅ Cámara/galería, edición y borrado; avatares en Perfil, Feed, poll, Amigos, bloqueados, `ResultView` y selector de audiencia. Listener en vivo por UID mientras el avatar está visible | 🟢 **Paridad total en ramas feature** |
 | **Pase de Círculo Privado (tarjeta VIP) y extracción al pegar texto** | ✅ Tarjeta VIP en `AddFriendScreen` y extracción con `InviteDeepLink` | ⚠️ Botón/hoja nativa; sin tarjeta VIP ni extracción al pegar | 🔵 **Falta en iOS** |
+| **Feed público opcional «Para ti» por cercanía** | ⏳ Estado Android por verificar | ✅ Descubrimiento global optativo, sin radio máximo; orden aproximado cerca → lejos | 🔵 Diferencia de paridad por revisar |
 
 ---
 
@@ -111,7 +112,7 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 ```text
 [ Fase 1: Autenticación y Cuentas (feature/authentication) ] ────► ✅ 100% Completada en Android e iOS
 [ Fase 2: Amistades y Bloqueos (feature/friendships) ] ──────────► ✅ Enlaces por username y solicitud manual en ambos
-[ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► Base y visor de fotos en feed/poll/resultados en ambos
+[ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► Amigos en ambas plataformas; Para ti implementado en iOS, paridad Android por verificar
 [ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► Perfil, bio y estadísticas en ambos; foto de perfil en curso en iOS
 [ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► Guardado, escucha, resultados, recuerdos y PollState en ambos
 ```
@@ -282,3 +283,10 @@ La hoja y el desbloqueo están en `b001eec`. La eliminación de cuenta compila c
 - [x] **iOS — edición y datos:** selección desde cámara o galería, compresión local a WebP Base64 (300 px, calidad 75), actualización parcial de `users/{uid}.photoUrl` y eliminación guardando `""`.
 - [x] **iOS — avatares disponibles:** perfil propio/visitante, feed, votación activa, ResultView (`feature/voting`), detalle abierto desde aviso, Amigos, solicitudes, opciones de amistad, bloqueados y selector de audiencia (`feature/caprices`); usa la inicial como respaldo.
 - [x] **iOS — actualización en vivo:** `UserAvatarStore` mantiene una escucha Firestore compartida por UID mientras haya instancias visibles y la libera al desaparecer el último suscriptor; todas esas instancias reaccionan a cambios de `photoUrl`.
+
+### Tarea 13: 📍 Feed público opcional «Para ti» por cercanía
+- [x] **iOS:** pestaña Amigos/Para ti, opción explícita al crear, celda `nearbyCell` de 0,05° sin guardar coordenadas precisas, consulta global paginada de 20 documentos y orden por distancia aproximada ascendente; a igual distancia, publicación más reciente. Sin radio máximo.
+- [x] El detalle permite votar a usuarios autenticados que no son amigos en caprichos públicos, sujeto al plazo y a las comprobaciones existentes de bloqueos/autor.
+- [x] Daniel confirma que Para ti carga las publicaciones.
+- [ ] **Android:** comprobar el repositorio Android y completar la implementación si todavía falta; no se actualizó `android.md`.
+- [ ] **Reglas de Firestore:** confirmar que las reglas desplegadas permiten consultar caprichos con `nearbyCell` y los votos de usuarios no amigos. Esta implementación iOS no cambió ni desplegó reglas. Recordar que `nearbyCell` habilita descubrimiento desde cualquier distancia y no limita lecturas directas; véase el [contrato de Firebase](../architecture/firebase-data-contract.md#amistades-y-caprichos).

@@ -223,3 +223,21 @@ Android `1645d98` e iOS `df209da` permiten elegir qué amigos aceptados reciben 
 El cliente filtra caprichos ajenos en el feed, los recuerdos de perfil visitante, la apertura desde notificación y el poll; la transacción de voto vuelve a comprobar el campo antes de escribir. Android aplica los filtros correspondientes en feed, avisos y perfil. Las consultas siguen siendo por `userId`, por lo que la compatibilidad se resuelve después de descargar documentos.
 
 **Límite de seguridad:** esta comprobación es lógica de las apps. No se cambiaron las reglas de Firestore y no impide que un cliente autenticado consulte datos directamente si las reglas lo permiten. Para que la audiencia sea confidencial se deben endurecer las reglas y adaptar consultas de ambas plataformas; el detalle está en el [contrato de Firebase](../firebase-data-contract.md#amistades-y-caprichos) y el [roadmap](../../roadmaps/ROADMAP.md). No afirmar que `visibleToUserIds` por sí solo protege los documentos.
+
+## 11. Feed público opcional «Para ti» por cercanía (15 de noviembre de 2026)
+
+La pestaña Inicio alterna entre **Amigos** y **Para ti**. Amigos conserva su feed de publicaciones recientes de amistades. Para ti descubre publicaciones que el autor marcó expresamente como públicas al crear el capricho.
+
+### Publicar y consultar
+
+- Al activar «Mostrar también en Para ti», `CreateCapriceView` solicita la ubicación necesaria y `SaveCapriceUseCase` guarda una celda aproximada `nearbyCell` junto al capricho. `NearbyCellGrid` usa celdas de 0,05 grados (`v1_<índiceLatitud>_<índiceLongitud>`); no se guarda la coordenada precisa.
+- Al abrir Para ti, `CoreLocationLocationRepository` obtiene la ubicación aproximada actual con permiso «Al usar la app». `FirestoreNearbyCapriceRepository` consulta desde servidor todos los documentos con `nearbyCell` no vacío, paginando en grupos de 20. No hay radio máximo ni corte a 10 km.
+- `GetNearbyCapricesUseCase` descarta publicaciones propias, calcula la distancia al centro de cada celda y ordena de menor a mayor distancia; los empates se ordenan por fecha más reciente y después por ID. La distancia que se muestra es aproximada.
+- El feed resuelve los perfiles de autor, pero no habilita el perfil de personas desconocidas desde Para ti. El detalle permite votar a usuarios autenticados no amigos en publicaciones públicas, conservando las restricciones de autor, plazo y bloqueos.
+- `NearbyCapriceFeedViewModel` mantiene los resultados durante 60 segundos y los recarga al actualizar manualmente. Cada carga recorre todas las páginas públicas; las lecturas y el tiempo de carga aumentan según crezca la colección.
+
+### Visibilidad y Firebase
+
+Una publicación con `nearbyCell` puede descubrirse desde cualquier distancia; no se limita a amistades ni a `visibleToUserIds`. La celda solo aproxima el lugar y no demuestra la presencia física del autor. Las reglas de Firestore deben permitir listar estos documentos y leer/escribir los votos permitidos. Esta funcionalidad no desplegó ni modificó reglas. Consulta el [contrato de Firebase](../firebase-data-contract.md#amistades-y-caprichos) antes de cambiar campos o consultas.
+
+**Paridad:** la implementación descrita corresponde a iOS. El estado Android debe verificarse en su repositorio antes de marcar esta función como paridad total.
