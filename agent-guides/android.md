@@ -38,7 +38,7 @@ app/
 │   │   │   │   ├── friendship/ (SearchUserByUsernameUseCase, SendFriendRequestUseCase, GetIncomingFriendRequestsUseCase, RespondToFriendRequestUseCase, GetAcceptedFriendsUseCase, RemoveFriendUseCase, BlockUserUseCase, UnblockUserUseCase, GetBlockedUsersUseCase)
 │   │   │   │   ├── profile/ (UpdateBioUseCase, UpdateProfilePhotoUseCase)
 │   │   │   │   ├── voting/ (CastVoteUseCase, ObserveVotesUseCase, CalculateVerdictUseCase)
-│   │   │   │   └── (SaveCapriceUseCase, GetCapricesUseCase, GetFriendsCapricesUseCase, UploadCapriceImageUseCase, NotifyFriendCapriceUseCase, ObserveFriendCapricesUseCase, GetNotificationCapriceUseCase)
+│   │   │   │   └── (SaveCapriceUseCase, GetCapricesUseCase, GetFriendsCapricesUseCase, UploadCapriceImageUseCase, UpdateFinalDecisionUseCase, NotifyFriendCapriceUseCase, ObserveFriendCapricesUseCase, GetNotificationCapriceUseCase)
 │   │   │   └── infrastructure/
 │   │   │       ├── auth/ (FirebaseAuthRepository)
 │   │   │       ├── data/ (FirestoreCapriceRepository, FirestoreFriendshipRepository, FirestoreUserProfileRepository, FirestoreVoteRepository, Base64ImageStorageRepository, FirebaseStorageImageRepository)
@@ -96,15 +96,15 @@ shared-docs/ (submódulo git a caprichometro_docs)
   - Recalcula cada 60 segundos la antigüedad relativa (`Ahora`, `Xm`, `Xh`, `Xd`) y la insignia `Activa` / `Cerrada` sin volver a consultar Firestore.
   - Muestra cada tarjeta con `@username`, tipo (*Compra/Plan*), pregunta, foto opcional (`ImageModelHelper` con `LruCache`) y opciones A/B.
   - Al pulsar una tarjeta, abre `ActivePollScreen` con `authorUsername` para ver la cuenta atrás real del amigo sin programar notificaciones locales de autor.
-- En `AuthScreen`, representa de forma reactiva las propiedades de `AuthState`: `isSubmitting`, `errorMessage` e `isAuthSuccessful`.
+- En `AuthScreen`, representa de forma reactiva las propiedades de `AuthState`: `isSubmitting`, `errorMessage` e `isAuthSuccessful`, e incluye `BirthdayPickerDialog` con tema oscuro adaptado (`ZoneOffset.UTC` y restricción de fechas futuras).
 - En `ProfileScreen` ("Perfil · Recuerdos", "Perfil · Estadísticas" y "Perfil · Ajustes"):
   - Carga los datos reales de Firestore mediante `ProfileViewModel` (`GetCapricesUseCase`, `GetAcceptedFriendsUseCase`, `UserProfileRepository`).
   - Muestra el avatar con la inicial pastel del `@username`, la bio editable, y métricas reales calculadas: **dudas** (`state.caprices.size`), **resueltas** (`count`) y **hice caso** (`hiceCasoPercent%`).
-  - **Pestaña Recuerdos**: renderiza la cuadrícula de tarjetas de los caprichos reales publicados con sus preguntas, opciones, fotos, distintivos de estado (tick verde / aspa roja), badge `+2` y pie de página *"Ver mis recuerdos"*.
+  - **Pestaña Recuerdos**: renderiza la cuadrícula de tarjetas de los caprichos reales publicados con sus preguntas, opciones, fotos, distintivos de estado (reloj activo, tick verde, aspa roja o sello verde `Icons.Filled.Verified` cuando hay decisión en empate), etiqueta «Pendiente» y pie de página *"Ver mis recuerdos"*.
   - **Pestaña Estadísticas**: incluye tarjeta con gráfico circular en Canvas (`DecisionDonutChart`) con porcentaje central y desglose *"Hice caso de mis amigos en X de Y dudas"*, y tarjeta *"Mis categorías"* con desglose circular en 4 tipos (*Compras*, *Planes*, *Ropa* y *Otros*).
   - Permite visualizar tanto el perfil propio como el perfil de un amigo (al seleccionarlo desde "Tu gente"), mostrando en el perfil de amigo un botón `<` de vuelta y ocultando los ajustes de cuenta privados.
   - Hoja inferior `ModalBottomSheet` de Ajustes (`⚙`): acceso a *Editar perfil*, *Amigos* (contador reactivo), *Notificaciones* (abre la pantalla nativa de ajustes de notificaciones del sistema de la app con `Settings.ACTION_APP_NOTIFICATION_SETTINGS`), *Privacidad* (lista de usuarios bloqueados con botón *Desbloquear* y eliminación permanente de cuenta), *Idioma* y *Cerrar sesión*.
 - En `AddFriendScreen` ("Tu gente"), gestiona la búsqueda en tiempo real integrada, el listado de solicitudes pendientes con contador, la lista de amigos aceptados con iniciales en tonos pastel y navegación al perfil del amigo (`onViewProfile`), el menú desplegable para eliminar amigos o bloquear usuarios, el botón "Invitar a un amigo" para compartir la invitación con el `@username` del usuario, y el pie de privacidad ("Sin seguidores públicos. Sin desconocidos.").
 - En `ActivePollScreen` y `ResultScreen`:
   - En `ActivePollScreen`: Muestra la cuenta atrás reactiva ("MM:SS"), hora de cierre ("Cierra a las HH:mm"), opciones interactivas para votar, porcentajes animados y recuento real de amigos. Si la encuesta expira, congela los porcentajes, destaca la opción ganadora con `🏆 GANADOR`, muestra un banner explicativo y redirige al autor a la pantalla de veredicto.
-  - En `ResultScreen`: Muestra el titular calculado por la estrategia ("¡Tus amigos han hablado!"), subtítulo detallado, desglose con porcentajes reales, opción ganadora destacada en verde lima y botón para volver al inicio o perfil.
+  - En `ResultScreen`: Muestra el titular calculado por la estrategia ("¡Tus amigos han hablado!"), subtítulo detallado, desglose con porcentajes reales, opción ganadora destacada en verde lima, tarjeta de decisión final (`UpdateFinalDecisionUseCase`) con botón para rectificar opinión final del autor y botón para volver al inicio o perfil.
