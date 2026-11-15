@@ -10,7 +10,7 @@ La base cuenta con selección de fotos con Photo Picker, compresión WebP en mem
 
 ## 2. Reglas generales para modificar el código
 
-- Conserva el ciclo de vida de Jetpack Compose y la inicialización de dependencias delegada en `ViewModelFactory`.
+- Conserva el ciclo de vida de Jetpack Compose, la retención de ViewModels mediante `ViewModelProvider` (`SessionNavigationViewModel` + `rememberSaveable`) y la inicialización de dependencias delegada en `ViewModelFactory.getInstance(applicationContext)`.
 - Mantén las versiones de Gradle (`build.gradle.kts`, `settings.gradle.kts`, `gradle/libs.versions.toml`). Al añadir una dependencia, comprueba que se agregue en el catálogo de versiones y en el bloque `dependencies` correspondiente.
 - Respeta los niveles de API de Android: `compileSdk = 34`, `minSdk = 26`, `targetSdk = 34`.
 - Respeta estrictamente la **Arquitectura Hexagonal (Ports & Adapters)**:
@@ -29,7 +29,7 @@ app/
 │   │   ├── AndroidManifest.xml
 │   │   ├── java/com/example/caprichometro/
 │   │   │   ├── domain/
-│   │   │   │   ├── model/ (Caprice con Builder, nearbyCell, locationCell y effectiveDistanceCell, CapriceFeedItem, CapriceFeedSections, ProgressiveFeedBatch, ApproximateLocation, DeviceLocationException, NearbyCellGrid, User, UserProfile con locationCell, UsernameRules, ProfileCacheControl, IncomingFriendRequest, Vote, PollState, VerdictStrategy, VerdictResult)
+│   │   │   │   ├── model/ (Caprice con Builder, nearbyCell, locationCell y effectiveDistanceCell, CapriceFeedItem, CapriceFeedSections, ProgressiveFeedBatch, ApproximateLocation, DeviceLocationException, NearbyCellGrid, PollTiming, User, UserProfile con locationCell, UsernameRules, ProfileCacheControl, CapriceCacheControl, IncomingFriendRequest, Vote, PollState, VerdictStrategy, VerdictResult)
 │   │   │   │   ├── validation/ (Validator, BaseValidator, ValidationResult, CapriceValidators - Chain of Responsibility)
 │   │   │   │   ├── repository/ (AuthRepository, CapriceRepository, NearbyCapriceRepository, DeviceLocationRepository, ApproximatePlaceNameRepository, UserProfileRepository, ImageStorageRepository, VoteRepository)
 │   │   │   │   └── friendship/ (Friendship, FriendshipStatus, FriendshipRepository)
@@ -42,7 +42,7 @@ app/
 │   │   │   └── infrastructure/
 │   │   │       ├── auth/ (FirebaseAuthRepository)
 │   │   │       ├── data/ (FirestoreCapriceMapper, FirestoreCapriceRepository, FirestoreNearbyCapriceRepository, FirestoreFriendshipRepository, FirestoreUserProfileRepository, FirestoreVoteRepository, Base64ImageStorageRepository, FirebaseStorageImageRepository)
-│   │   │       ├── factory/ (ViewModelFactory - Patrón Creacional Factory)
+│   │   │       ├── factory/ (ViewModelFactory - ViewModelProvider.Factory y singleton de dependencias con applicationContext)
 │   │   │       ├── location/ (AndroidLocationRepository, AndroidApproximatePlaceNameRepository)
 │   │   │       ├── security/ (AppCheckInstaller - Debug en debug / Play Integrity en release)
 │   │   │       ├── util/ (ImageCompressor, ImageModelHelper)
