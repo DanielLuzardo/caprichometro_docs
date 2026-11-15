@@ -12,6 +12,7 @@ Guías y contrato de datos compartidos de Caprichómetro para Android e iOS. Las
 | [Guía iOS](agent-guides/ios.md) | Particularidades de SwiftUI, composición y pruebas de iOS. |
 | [Roadmap Android y ampliación iOS](roadmaps/ROADMAP.md) | Hoja de ruta compartida, estado real por plataforma, auditoría técnica y tareas pendientes. |
 | [Contrato de Firebase](architecture/firebase-data-contract.md) | Colecciones, campos, estados de amistad, ubicación aproximada (`nearbyCell` / `locationCell`) y bloqueos. |
+| [Decisiones Técnicas (ADRs)](architecture/decisions/README.md) | Registro inicial de decisiones de diseño (*Base64/Spark*, *privacidad por celdas 0,05°*, *cache-first sin backend*). |
 | [Módulos de Arquitectura](architecture/README.md) | Índice de arquitectura: Hexagonal, Usuarios/Perfil, Caprichos, Votaciones (`voting.md`) y Notificaciones. |
 | [Arquitectura Hexagonal](architecture/modules/hexagonal-architecture.md) | Capas, diagrama de dependencias, patrones de diseño, fábrica manual y QA/CI. |
 | [Usuarios, Amigos y Perfil](architecture/modules/users-and-profile.md) | Auth/Google Sign-In, amistades/bloqueos/invitaciones VIP, recuerdos y estadísticas. |
@@ -26,7 +27,7 @@ Guías y contrato de datos compartidos de Caprichómetro para Android e iOS. Las
 agent-guides/             Instrucciones comunes y de cada plataforma.
 product/                  Carpeta reservada para flujos de producto.
 architecture/             Contrato de datos compartido, rendimiento y arquitecturas modulares.
-architecture/decisions/   Carpeta reservada para decisiones técnicas.
+architecture/decisions/   Registro inicial de decisiones técnicas (ADR-001..003).
 development/              Convenciones de Git.
 roadmaps/                 Hoja de ruta y paridad por plataforma.
 ```

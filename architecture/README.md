@@ -14,4 +14,4 @@ Este directorio reúne las especificaciones técnicas, contratos y diseños modu
   * [**Votaciones en Tiempo Real y Veredicto (`voting`)**](modules/voting.md): Transacciones idempotentes, `PollState`, `StandardVerdictStrategy`, votos públicos, `CapriceLocationPill` y decisión final con rectificación.
   * [**Temporizador y Notificaciones**](modules/notifications.md): Reglas `PollTiming` (5 min), `AlarmManager` / `UserNotifications`, escucha unificada en vivo por amigo y deep-link por `capriceId`.
 * [**Mediciones de Rendimiento en iOS (10 nov 2026)**](ios-performance-measurements-2026-11-10.md): Tiempos de referencia medidos en iPhone físico antes de las optimizaciones de carga.
-* [**Decisiones Técnicas**](decisions/): Registro de decisiones de diseño acordadas por el equipo.
+* [**Decisiones Técnicas (ADRs)**](decisions/README.md): Registro inicial de decisiones arquitectónicas (*Base64/Spark*, *celdas de privacidad 0,05°*, *cache-first y seguridad sin backend*).
