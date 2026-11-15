@@ -1,7 +1,7 @@
 # 🗺️ Hoja de Ruta Compartida — Caprichómetro (Android e iOS)
 
-> [!WARNING]
-> **Registro de usuarios:** Android corrigió el orden de registro en `014395b`; iOS ya tiene el mismo flujo integrado en el código local. Bajo reglas privadas, la app crea primero la cuenta en Firebase Auth y, ya autenticada, consulta/reserva `usernames/{username}` y guarda el perfil. Si Firestore falla o el nombre está ocupado, intenta borrar la cuenta recién creada y cierra sesión como respaldo. El código y el bundle de tests iOS compilaron; el runner se interrumpió al no poder arrancar Simulator, y falta comprobar el recorrido con Firebase real. Si `PERMISSION_DENIED` persiste tras Auth, revisar **Firebase Console → App Check → Cloud Firestore** y los tokens de debug de Tarea 10.
+> [!NOTE]
+> **Estado actualizado el 15 de noviembre de 2026:** Daniel confirma los flujos iOS implementados. El registro Auth-first y App Check están completados. iOS `feature/caprices` incluye Para ti en `864f6fe`; Daniel confirma que carga publicaciones. La paridad Android de Para ti queda **por verificar** en el repositorio Android actual. Los pendientes reales aparecen juntos al final.
 
 Actualización de autenticación y avatares Android del **13 de noviembre de 2026**:
 - **`feature/authentication` (`014395b`):** corrige `RegisterUseCase` para autenticar primero en Firebase Auth antes de consultar `usernames/{username}` y añade rollback automático (`deleteAccount()` con respaldo `signOut()`) si el `@username` ya está ocupado o falla `saveProfile`. Nuevos tests en `AuthUseCasesTest` verificando orden de ejecución y rollback.
@@ -10,7 +10,7 @@ Actualización de autenticación y avatares Android del **13 de noviembre de 202
 
 **Validación manual confirmada por Daniel el 8 de noviembre de 2026:** ha probado todos los flujos iOS implementados, incluidos los que este documento dejaba pendientes de revisión en dispositivo o con Firebase. Esas comprobaciones se dan por completadas; las tareas abiertas siguientes corresponden a funciones o cambios de código todavía pendientes. Los registros de compilación y tests automáticos conservan las ejecuciones realmente realizadas por el agente.
 
-Estado contrastado directamente con el código de ambos repositorios el **7 de noviembre de 2026**: Android `develop`/`feature/voting` revisado hasta `851d2dc`; iOS `feature/profile` revisado hasta `7ab995b`, que añade Estadísticas con consulta de votos de dudas cerradas sobre la base de bio persistida de `a8aace0`. La ampliación local de iOS del mismo día añade al borrado de cuenta los caprichos propios, sus votos y los bloqueos salientes, con propagación de errores. La compilación y las comprobaciones de lógica están verificadas.
+La última revisión detallada de Android registrada en este documento corresponde a sus commits y verificaciones fechados más abajo. El checkout Android disponible durante esta actualización es histórico; por eso no se afirma que Para ti falte en Android hasta revisar el repositorio separado y su rama actual. La parte de iOS se contrastó con `feature/caprices` en `864f6fe` y con la confirmación funcional de Daniel.
 
 Actualización de perfiles del **8 de noviembre de 2026**: Android `develop`/`feature/voting` contrastado hasta `057fad1` ya conecta los tres puntos del visitante a una hoja con eliminar/bloquear y confirmaciones. iOS añade ese mismo acceso reutilizando las acciones compartidas. Compilación y 41 comprobaciones locales verificadas. Se conserva el estado de las demás tareas de la revisión anterior.
 
@@ -98,7 +98,7 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 | **Enlace HTTPS por username y búsqueda tras login** | ✅ `InviteDeepLink`, GitHub Pages y búsqueda diferida | ✅ Mismo GitHub Pages, scheme, router y búsqueda diferida; solicitud manual | 🟢 Paridad total |
 | **Icono de app con el logo de Caprichómetro** | ✅ Adaptive Icon (`ic_launcher_background` `#0D0D0D` + `ic_launcher_foreground` con el logo vectorial) | ✅ `AppIcon` con el logo del login, PNG RGB de 1024 × 1024 | 🟢 Paridad total |
 | **Audiencia selectiva (elegir amigos por capricho)** | ✅ `visibleToUserIds` + selector en `CapriceScreen` y filtrado de cliente | ✅ `visibleToUserIds` + selector en `CreateCapriceView` y filtrado de cliente | 🟢 **Paridad total** |
-| **Registro seguro bajo `isSignedIn()` (Auth antes de `usernames` + rollback)** | ✅ `RegisterUseCase` (`014395b`) | ✅ `RegisterUserUseCase` autentica primero, comprueba y guarda después; rollback con `deleteAccount()` y respaldo `signOut()` | 🟢 **Flujo alineado; faltan pruebas en Simulator y Firebase real** |
+| **Registro seguro bajo `isSignedIn()` (Auth antes de `usernames` + rollback)** | ✅ `RegisterUseCase` (`014395b`) | ✅ `RegisterUserUseCase` autentica primero, comprueba y guarda después; rollback con `deleteAccount()` y respaldo `signOut()` | 🟢 **Paridad total; flujo confirmado por Daniel** |
 | **Seguridad: Firebase App Check (cliente)** | ✅ `AppCheckInstaller` (`Debug` + `Play Integrity`) | ✅ `AppCheckDebugProviderFactory` (`DEBUG`) + `AppAttestProvider`/`DeviceCheckProvider` (Release), commit `902a086`; configuración completa confirmada por Daniel | 🟢 **Paridad total** |
 | **Decisión final del autor tras el cierre + aviso a amigos** | ✅ Selector en `ResultScreen`, badge `Pendiente` y avisos (`finalDecision`) | ✅ Selector en `ResultView`, badge de Recuerdos y avisos locales a amigos visibles | 🟢 **Paridad total** |
 | **Foto de perfil del usuario (`photoUrl`)** | ✅ `UserAvatar` en todas las pantallas, WebP Base64 e invalidación de caché (`ProfileCacheControl`) | ✅ Cámara/galería, edición y borrado; avatares en Perfil, Feed, poll, Amigos, bloqueados, `ResultView` y selector de audiencia. Listener en vivo por UID mientras el avatar está visible | 🟢 **Paridad total en ramas feature** |
@@ -113,7 +113,7 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 [ Fase 1: Autenticación y Cuentas (feature/authentication) ] ────► ✅ 100% Completada en Android e iOS
 [ Fase 2: Amistades y Bloqueos (feature/friendships) ] ──────────► ✅ Enlaces por username y solicitud manual en ambos
 [ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► Amigos en ambas plataformas; Para ti implementado en iOS, paridad Android por verificar
-[ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► Perfil, bio y estadísticas en ambos; foto de perfil en curso en iOS
+[ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► Perfil, bio, estadísticas y foto de perfil disponibles en ambas plataformas
 [ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► Guardado, escucha, resultados, recuerdos y PollState en ambos
 ```
 
@@ -166,9 +166,9 @@ Referencia: [Contrato de Firebase — Usuarios](../architecture/firebase-data-co
 
 ---
 
-## 🍎 4. Tareas Pendientes en iOS (Daniel) — Para igualar los módulos de Android
+## 🍎 4. Estado de iOS, diferencias abiertas y plan Android para Para ti
 
-Revisando el árbol de código de `caprichometro_ios` (`Caprichometro/Domain`, `Application`, `Infrastructure`), estos son los módulos y mejoras pendientes en iOS:
+Las tareas completadas permanecen marcadas aquí arriba. Las diferencias todavía abiertas se detallan al final; no se vuelven a marcar como pendientes las comprobaciones que Daniel ya confirmó.
 
 ### Tarea 0: 🔐 Registro bajo reglas `isSignedIn()` y diagnóstico de App Check (`PERMISSION_DENIED`)
 
@@ -188,7 +188,6 @@ Revisando el árbol de código de `caprichometro_ios` (`Caprichometro/Domain`, `
 - [x] `CachedUserProfileRepository` conectado en la composición del feed: caché por UID, 60 segundos, aislamiento por cuenta e invalidación/actualización tras escrituras. No cachea ausencias/errores ni sustituye bloqueos/amistades.
 - [x] `CapriceFeedViewModel.loadIfNeeded` reutiliza cargas correctas por cuenta/amigos, incluso vacías; `.task(id:)` reacciona a cambios y `load()` conserva refresco manual/reintento. Se mantiene la instancia en `LoggedInView` y el diseño existente.
 - [x] 19 tests permanentes de estas mejoras, target iOS compilado con `build-for-testing` (SDK 27.2) y 69 XCTest totales verificados en macOS sobre los mismos fuentes. Sin simulador ni Firebase real; no se atribuyen mediciones de rendimiento ni lecturas reales a estos tests.
-- [ ] **Alinear optimizaciones adicionales de carga (opcional):** Android ya incorporó TTL 60 s, pool de 4, bloqueos propios en lote, carga de Perfil en dos fases y `loadFriendsFeedIfNeeded()`. iOS ya cuenta con TTL 60 s, pool de 4 y `loadIfNeeded`; queda opcional si desea añadir lectura de bloqueos propios en lote.
 
 ### Tarea 2: 👤 Pantalla de Perfil e Historial de Recuerdos (`ProfileView` + `ProfileViewModel`)
 - [x] Añadir la tercera pestaña **Perfil** en `LoggedInView` y cargar el `UserProfile` propio por UID mediante `GetUserProfileUseCase`, con avatar de inicial y `@username` (`75d8a0a`).
@@ -263,7 +262,7 @@ La hoja y el desbloqueo están en `b001eec`. La eliminación de cuenta compila c
 ### Tarea 9: 👥 Audiencia selectiva de caprichos
 - [x] Selector de amigos aceptados al crear; todos seleccionados por defecto. Las escrituras explícitas incluyen el UID del autor y los UID seleccionados en `visibleToUserIds`.
 - [x] Filtrado de cliente en ambas plataformas para feed, avisos, detalle, perfil visitante y votos; los documentos antiguos sin lista conservan el comportamiento anterior.
-- [ ] **Seguridad compartida de Firestore:** las reglas no se cambiaron y el filtrado de la app no bloquea consultas directas. Diseñar reglas específicas y actualizar las consultas de Android e iOS antes de tratar la audiencia como confidencial. Probar lecturas, consultas y votos con Firebase Emulator antes de desplegar reglas. Véase el [contrato de Firebase](../architecture/firebase-data-contract.md#amistades-y-caprichos).
+El selector y el filtrado de `visibleToUserIds` están implementados en ambos clientes. El filtro del cliente no es una frontera de seguridad de Firestore; el endurecimiento de reglas sigue abierto en el apartado final.
 
 ### Tarea 10: 🛡️ Seguridad — Firebase App Check en iOS (completada según confirmación de Daniel)
 
@@ -284,9 +283,39 @@ La hoja y el desbloqueo están en `b001eec`. La eliminación de cuenta compila c
 - [x] **iOS — avatares disponibles:** perfil propio/visitante, feed, votación activa, ResultView (`feature/voting`), detalle abierto desde aviso, Amigos, solicitudes, opciones de amistad, bloqueados y selector de audiencia (`feature/caprices`); usa la inicial como respaldo.
 - [x] **iOS — actualización en vivo:** `UserAvatarStore` mantiene una escucha Firestore compartida por UID mientras haya instancias visibles y la libera al desaparecer el último suscriptor; todas esas instancias reaccionan a cambios de `photoUrl`.
 
-### Tarea 13: 📍 Feed público opcional «Para ti» por cercanía
-- [x] **iOS:** pestaña Amigos/Para ti, opción explícita al crear, celda `nearbyCell` de 0,05° sin guardar coordenadas precisas, consulta global paginada de 20 documentos y orden por distancia aproximada ascendente; a igual distancia, publicación más reciente. Sin radio máximo.
-- [x] El detalle permite votar a usuarios autenticados que no son amigos en caprichos públicos, sujeto al plazo y a las comprobaciones existentes de bloqueos/autor.
-- [x] Daniel confirma que Para ti carga las publicaciones.
-- [ ] **Android:** comprobar el repositorio Android y completar la implementación si todavía falta; no se actualizó `android.md`.
-- [ ] **Reglas de Firestore:** confirmar que las reglas desplegadas permiten consultar caprichos con `nearbyCell` y los votos de usuarios no amigos. Esta implementación iOS no cambió ni desplegó reglas. Recordar que `nearbyCell` habilita descubrimiento desde cualquier distancia y no limita lecturas directas; véase el [contrato de Firebase](../architecture/firebase-data-contract.md#amistades-y-caprichos).
+### Tarea 13: 📍 Feed público opcional «Para ti» por cercanía — iOS completado
+- [x] iOS ofrece Amigos/Para ti en Inicio. Amigos conserva su feed y Para ti carga publicaciones públicas desde cualquier distancia, sin radio máximo.
+- [x] Crear tiene una opción explícita «Mostrar también en Para ti». Al activarla solicita ubicación «Al usar la app»; escribe `nearbyCell` aproximada de 0,05° y no guarda las coordenadas del dispositivo.
+- [x] iOS consulta desde Firestore todas las publicaciones con `nearbyCell` no vacío en páginas de 20; ordena en memoria por distancia aproximada ascendente, fecha descendente e ID estable. La lista se conserva 60 segundos y se puede actualizar manualmente.
+- [x] La tarjeta indica distancia aproximada; el detalle obtiene una ciudad/zona del centro de la celda. Usuarios autenticados no amigos pueden votar en publicaciones públicas mientras estén abiertas, manteniendo las restricciones de autor y bloqueos.
+- [x] Daniel confirma que Para ti carga publicaciones. El contrato y la consulta se describen en [Firebase](../architecture/firebase-data-contract.md) y [Caprichos](../architecture/modules/caprices.md).
+
+## 🟡 Pendientes reales — todos al final
+
+### 1. Verificar e implementar Para ti en el repositorio Android
+
+El estado Android se deja **por verificar**, no como ausente: hay que revisar la rama actual del repositorio Android separado antes de duplicar trabajo. Si ya existe la función, comparar contrato, ubicación, orden y votación con este plan y actualizar solo las diferencias.
+
+Mantener el alcance acordado: usar `feature/caprices` dentro de las cinco ramas existentes; Kotlin/Compose, nombres de código en inglés y arquitectura hexagonal; no reorganizar otras capas, modificar iOS, añadir un backend/Cloud Function ni tocar `android.md` desde esta tarea de documentación. Reutilizar la composición y servicios existentes siempre que encajen.
+
+1. [ ] **Dominio y contrato:** añadir `nearbyCell: String?` al modelo `Caprice`, ausente/null en documentos antiguos. Mantener el nombre persistido exacto. Añadir puertos de dominio para ubicación aproximada y caprichos descubribles, más `GetNearbyCapricesUseCase`; el dominio no importa Android ni Firebase.
+2. [ ] **Celda interoperable:** implementar un único `NearbyCellGrid` compatible con iOS: formato `v1_<latitudeIndex>_<longitudeIndex>`, tamaño `0.05°`, índice de latitud `min(3599, floor((latitude + 90) / 0.05))` e índice de longitud `floor((longitude + 180) / 0.05)` normalizado módulo 7200 al rango `0..<7200`. Calcular distancias con el centro de la celda y Haversine; no guardar latitud/longitud exactas.
+3. [ ] **Permiso y adaptador de ubicación:** implementar el puerto en Infrastructure con el proveedor de ubicación ya utilizado por el proyecto. Declarar y pedir solo `ACCESS_COARSE_LOCATION` al activar la opción de publicación o abrir Para ti; no pedir ubicación al arrancar, no solicitar permiso preciso ni usar seguimiento en segundo plano y tratar denegación/servicios desactivados como estados visibles con reintento.
+4. [ ] **Publicación optativa:** añadir en `CapriceScreen` una opción apagada por defecto. Activarla solicita ubicación y prepara `nearbyCell`; apagarla guarda el capricho sin ese campo. Explicar en el texto que activar Para ti publica la tarjeta para usuarios autenticados de la app desde cualquier distancia. No cambiar el comportamiento de `visibleToUserIds`: ese campo sigue controlando qué amigos ven la publicación en Amigos, pero no limita Para ti cuando existe `nearbyCell`.
+5. [ ] **Adaptador Firestore paginado:** añadir `FirestoreNearbyCapriceRepository` sin cambiar el lector del feed de amigos. Consultar `caprices` con `whereNotEqualTo("nearbyCell", "")`, `orderBy("nearbyCell")` y `limit(20)`; continuar con `startAfter(lastDocument)` hasta agotar páginas. Descartar documentos mal formados individualmente y propagar errores reales de permiso/red al ViewModel. No aplicar corte de 10 km ni otro radio máximo.
+6. [ ] **Caso de uso y orden:** `GetNearbyCapricesUseCase` obtiene la ubicación actual y las publicaciones, excluye las propias, calcula distancia al centro de cada celda y ordena por distancia ascendente; si empatan, `timestamp` descendente y después ID. Resolver cada perfil de autor una sola vez por UID con el cargador/caché existente; no habilitar perfiles de desconocidos desde estas tarjetas.
+7. [ ] **Inicio y estado de pantalla:** integrar Amigos/Para ti en `HomeScreen`, manteniendo consulta, errores, lista y carga de Amigos separados. Cargar Para ti al seleccionar esa pestaña, reutilizar resultados durante 60 segundos, conservar actualización manual y mostrar carga, vacío, permiso denegado, error/reintento. Las tarjetas muestran distancia aproximada, no coordenadas.
+8. [ ] **Detalle y voto público:** en `ActivePollScreen` mostrar ciudad/zona aproximada obtenida a partir del centro de `nearbyCell`, sin mostrar coordenadas. Permitir voto de usuario autenticado no amigo únicamente cuando el capricho tenga `nearbyCell`; conservar voto único, autor sin voto, límite de cinco minutos y bloqueos en ambos sentidos.
+9. [ ] **Reglas de Firebase:** revisar las reglas actuales antes de tocarlas. Para que funcione el feed global deben permitir la consulta de publicaciones optativas y los votos previstos; si hay que cambiarlas, hacerlo de forma acotada sin abrir colecciones o escrituras ajenas. El cliente no protege los datos de una consulta directa. No cambiar ni desplegar reglas como parte de este plan de documentación.
+10. [ ] **Cerrar y documentar:** probar manualmente publicación con opción activada/desactivada, permiso denegado, celdas cercanas/lejos, orden distancia/fecha, y voto no amigo dentro/fuera del plazo. Daniel confirma la validación funcional; entonces marcar la fila Android de la matriz como terminada y añadir solo los detalles específicos Kotlin a la guía de plataforma por su responsable.
+
+**Criterio compartido:** una publicación con `nearbyCell` es una publicación pública voluntaria que puede aparecer a cualquier distancia; `visibleToUserIds` no la hace privada. Las coordenadas exactas nunca se persisten. Esta feature no requiere backend propio, Cloud Functions, notificaciones remotas ni nuevas colecciones. El coste de Para ti aumenta con el total de publicaciones públicas porque hay que recorrer las páginas para ordenar globalmente.
+
+### 2. Seguridad de la audiencia selectiva en Firestore
+- [ ] `visibleToUserIds` hoy filtra en cliente; diseñar y comprobar reglas/consultas de Android e iOS antes de describir esa audiencia como confidencial. Mantener la lectura pública explícita para los caprichos con `nearbyCell`. Véase el [contrato de Firebase](../architecture/firebase-data-contract.md#amistades-y-caprichos).
+
+### 3. Diferencia iOS: Pase de Círculo Privado
+- [ ] Implementar en iOS la tarjeta VIP y la extracción de username al pegar texto, disponibles en Android. La hoja nativa de compartir y el enlace HTTPS ya funcionan.
+
+### 4. Optimización opcional de carga iOS
+- [ ] Valorar el filtrado por lotes de bloqueos propios en iOS. TTL de 60 segundos, concurrencia de cuatro peticiones y reutilización de feed ya están implementados; esta mejora no bloquea la paridad funcional.

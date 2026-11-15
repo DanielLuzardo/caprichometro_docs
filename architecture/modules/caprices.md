@@ -236,8 +236,12 @@ La pestaña Inicio alterna entre **Amigos** y **Para ti**. Amigos conserva su fe
 - El feed resuelve los perfiles de autor, pero no habilita el perfil de personas desconocidas desde Para ti. El detalle permite votar a usuarios autenticados no amigos en publicaciones públicas, conservando las restricciones de autor, plazo y bloqueos.
 - `NearbyCapriceFeedViewModel` mantiene los resultados durante 60 segundos y los recarga al actualizar manualmente. Cada carga recorre todas las páginas públicas; las lecturas y el tiempo de carga aumentan según crezca la colección.
 
+iOS solicita la ubicación solo al activar la opción o cargar Para ti. `CoreLocationLocationRepository` usa permiso durante el uso, solicita precisión de unos 3 km y rechaza lecturas antiguas o con precisión peor que 20 km antes de convertirlas en celda. En la tarjeta se muestra la distancia aproximada; `CoreLocationPlaceNameRepository` obtiene para el detalle la localidad o zona administrativa del centro de la celda. Si no hay nombre disponible, el detalle puede continuar sin él.
+
+El plan Kotlin paso a paso y los criterios de alcance/paridad están en la [Tarea 13 del roadmap](../../roadmaps/ROADMAP.md). Debe reutilizar el mismo formato de celda, orden y significado público para que los documentos sean compatibles entre plataformas.
+
 ### Visibilidad y Firebase
 
-Una publicación con `nearbyCell` puede descubrirse desde cualquier distancia; no se limita a amistades ni a `visibleToUserIds`. La celda solo aproxima el lugar y no demuestra la presencia física del autor. Las reglas de Firestore deben permitir listar estos documentos y leer/escribir los votos permitidos. Esta funcionalidad no desplegó ni modificó reglas. Consulta el [contrato de Firebase](../firebase-data-contract.md#amistades-y-caprichos) antes de cambiar campos o consultas.
+Una publicación con `nearbyCell` puede descubrirse desde cualquier distancia por usuarios autenticados permitidos por las reglas; no se limita a amistades ni a `visibleToUserIds`. La celda solo aproxima el lugar y no demuestra la presencia física del autor. Las reglas de Firestore deben permitir listar estos documentos y leer/escribir los votos permitidos. Esta funcionalidad no desplegó ni modificó reglas. Consulta el [contrato de Firebase](../firebase-data-contract.md#amistades-y-caprichos) antes de cambiar campos o consultas.
 
 **Paridad:** la implementación descrita corresponde a iOS. El estado Android debe verificarse en su repositorio antes de marcar esta función como paridad total.
