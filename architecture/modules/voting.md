@@ -7,10 +7,10 @@ Documento técnico y de referencia compartida para Android e iOS sobre el módul
 ## 🎯 1. Responsabilidad del Módulo
 
 El módulo de votaciones es el núcleo interactivo de Caprichómetro. Permite que:
-1. Los amigos aceptados emitan un voto irrevocable por la opción 1 (`answer1`) o la opción 2 (`answer2`) de una duda activa (< 5 minutos).
-2. Se garantice la **idempotencia total** (un usuario solo puede votar una vez por capricho; no existe el voto duplicado).
-3. Tanto el autor del capricho como los amigos que ya hayan votado observen los **porcentajes y recuentos en vivo** mediante un canal en tiempo real (`Flow` / `Combine` / `SnapshotListener`).
-4. Al expirar la cuenta atrás de 5 minutos, se cierre la recepción de votos y se calcule el veredicto definitivo según la estrategia aplicable, mostrando claramente el ganador y el desglose de votos.
+1. Los amigos aceptados (en caprichos privados / de audiencia selectiva) y los usuarios autenticados no bloqueados (en caprichos públicos marcados con `nearbyCell` para **General / Para ti**) emitan un voto irrevocable por la opción 1 (`answer1`) o la opción 2 (`answer2`) dentro de los 5 minutos (`PollTiming.POLL_DURATION_MILLIS = 300_000L`).
+2. Se garantice la **idempotencia total** mediante documento por `voterId` y transacción en servidor (`db.runTransaction` en Android e iOS).
+3. Tanto el autor del capricho como quienes ya hayan votado observen los **porcentajes y recuentos en vivo** mediante un canal en tiempo real (`Flow` / `AsyncThrowingStream` / `SnapshotListener`).
+4. Al expirar la cuenta atrás de 5 minutos, se cierre la recepción de votos, se calcule el veredicto definitivo mediante `StandardVerdictStrategy` y el autor pueda confirmar (o rectificar en Android) su **decisión final (`finalDecision`)** avisando a sus amigos.
 
 ---
 
@@ -76,32 +76,25 @@ stateDiagram-v2
 
 ### B. Patrón Estrategia (`Strategy Pattern`) — Veredicto Final
 
-Para resolver el resultado de la votación al expirar los 5 minutos sin código espagueti:
+Para resolver el resultado de la votación al expirar los 5 minutos de forma desacoplada y 100% testable:
 
 ```mermaid
 classDiagram
     class VerdictStrategy {
         <<interface>>
-        +calculate(option1Votes: Int, option2Votes: Int, question: String, answer1: String, answer2: String) VerdictResult
+        +calculate(option1Votes: Int, option2Votes: Int, answer1Text: String, answer2Text: String) VerdictResult
     }
-    class MajorityVerdictStrategy {
-        +calculate() VerdictResult
-    }
-    class TieVerdictStrategy {
-        +calculate() VerdictResult
-    }
-    class NoQuorumVerdictStrategy {
-        +calculate() VerdictResult
+    class StandardVerdictStrategy {
+        +calculate(...) VerdictResult
     }
 
-    VerdictStrategy <|.. MajorityVerdictStrategy
-    VerdictStrategy <|.. TieVerdictStrategy
-    VerdictStrategy <|.. NoQuorumVerdictStrategy
+    VerdictStrategy <|.. StandardVerdictStrategy
 ```
 
-1. **`MajorityVerdictStrategy`:** Cuando una opción obtiene más del 50% de los votos. Veredicto: *"¡Tus amigos han hablado! Elige la opción ganadora"*.
-2. **`TieVerdictStrategy`:** Cuando ambas opciones obtienen el mismo número de votos (> 0). Veredicto: *"¡Empate técnico! Sigue tu intuición"*.
-3. **`NoQuorumVerdictStrategy`:** Cuando nadie votó en los 5 minutos (0 votos en total). Veredicto: *"Tus amigos te han dejado con la duda"*.
+`StandardVerdictStrategy` implementa `VerdictStrategy` en Android e iOS cubriendo de manera uniforme las tres resoluciones posibles:
+1. **Mayoría (`winningOption = 1` o `2`):** Cuando una opción supera a la otra. Veredicto: *"¡Tus amigos han hablado!"*.
+2. **Empate técnico (`winningOption = null`, `totalVotes > 0`):** Igualdad de votos entre ambas opciones. Veredicto: *"¡Empate técnico (50/50)!"*.
+3. **Sin votos (`winningOption = null`, `totalVotes == 0`):** Nadie votó durante los 5 minutos. Veredicto: *"Sin respuestas — Tus amigos te han dejado con la duda"*.
 
 ---
 
@@ -109,24 +102,27 @@ classDiagram
 
 ### 🌿 Capa de Dominio (`Domain`)
 - **`Vote` (Data Class / Struct):** Modelo puro e inmutable con `capriceId`, `voterId`, `option` (1 o 2) y `timestamp`.
+- **`PollTiming` (Object / extensión en `Caprice`):** Constante pura `300_000L` (5 min), `calculateTriggerTime`, `isPollExpired` y `remainingMillis` sin dependencias del sistema.
 - **`PollState` (Sealed Interface / Enum con estado):** Define los 4 estados del Patrón Estado (`Active`, `Voted`, `Author`, `Expired`).
-- **`VerdictResult` (Data Class):** Representa el resultado calculado (ganador, porcentajes, total de votos, mensaje).
-- **`VerdictStrategy` (Interface):** Interfaz del Patrón Estrategia con las 3 implementaciones (`Majority`, `Tie`, `NoQuorum`).
+- **`VerdictResult` (Data Class):** Representa el resultado calculado (`winningOption`, porcentajes, `totalVotes`, titular y subtítulo).
+- **`VerdictStrategy` (Interface) + `StandardVerdictStrategy`:** Contrato e implementación estándar para mayoría, empate y ausencia de votos.
 - **`VoteRepository` (Puerto de Dominio):**
   - `castVote(vote: Vote): Result<Unit>`
-  - `observeVotes(capriceId: String): Flow<List<Vote>>` / `AnyPublisher`
+  - `observeVotes(capriceId: String): Flow<List<Vote>>` / `AsyncThrowingStream`
   - `getUserVote(capriceId: String, voterId: String): Result<Vote?>`
+  - `getVotesForCaprice(capriceId: String): Result<List<Vote>>`
 
 ### ⚙️ Capa de Aplicación (`Application` / Casos de Uso)
-- **`CastVoteUseCase`:** Valida que el capricho no haya expirado (< 5 min), que el usuario no vote su propio capricho y persiste el voto en Firestore.
-- **`ObserveVotesUseCase`:** Expone un flujo en tiempo real de los votos de un capricho específico.
-- **`CalculateVerdictUseCase`:** Recibe la lista de votos y aplica la estrategia adecuada para emitir el veredicto.
+- **`CastVoteUseCase`:** Valida usuario, no-autoría, visibilidad (`visibleToUserIds` o `nearbyCell` público), ventana activa (< 5 min), amistad/bloqueos y delega en `VoteRepository`.
+- **`ObserveVotesUseCase`:** Expone el flujo en tiempo real de votos de un capricho.
+- **`CalculateVerdictUseCase`:** Aplica `VerdictStrategy` filtrando votos pertenecientes al `caprice.id`.
+- **`UpdateFinalDecisionUseCase` / `ConfirmFinalDecisionUseCase`:** Valida autoría y cierre del plazo y persiste `finalDecision` (`1`/`2`) y `finalDecisionAt`.
 
 ### 🔌 Capa de Infraestructura (`Infrastructure`)
-- **`FirestoreVoteRepository` (Adaptador de Persistencia):** Implementa `VoteRepository` interactuando con la subcolección `caprices/{capriceId}/votes`. Mantiene el listener vivo ante desconexiones transitorias.
-- **`ActivePollViewModel`:** Gestiona el estado de la pantalla activa escuchando votos en vivo y actualizando el `PollState`. Soporta reseteo de sesión y reconexión atómica.
-- **`ActivePollScreen` / `ActivePollView`:** Vistas declarativas que reaccionan a los cambios de estado. Muestra porcentajes congelados y badge de ganador cuando la encuesta expira.
-- **`ResultScreen` / `ResultView`:** Pantalla de veredicto definitivo con desglose numérico, barras animadas y trofeo al ganador.
+- **`FirestoreVoteRepository` (Adaptador de Persistencia):** Implementa `VoteRepository` sobre `caprices/{capriceId}/votes/{voterId}` con **`db.runTransaction`** en ambas plataformas y `callbackFlow` / `snapshots` para escucha en vivo.
+- **`ActivePollViewModel`:** Orquesta `PollState`, cuenta atrás segundo a segundo, emisión de voto, resolución de zona aproximada (`GetApproximatePlaceNameUseCase`) y guardado/rectificación de `finalDecision`.
+- **`ActivePollScreen` / `ActivePollView`:** Vista declarativa reactiva con visor ampliable (`FullScreenImageViewer`), avatar/perfil interactivo y píldora compartida de ubicación (`CapriceLocationPill` en Android).
+- **`ResultScreen` / `ResultView`:** Pantalla de veredicto definitivo con barras animadas `ResultBar`, tarjeta de decisión final (`FinalDecisionCard`) con rectificación en Android y retorno al feed o perfil.
 
 
 ## 🍎 5. Estado iOS — primer paso: guardar el voto (8 de noviembre de 2026)
@@ -317,3 +313,22 @@ Flujo de aviso: `FirestoreCapriceObservationRepository.observeFinalDecisions(fri
 - La notificación solo llega a amigos incluidos en `visibleToUserIds`. El listener entrega avisos mientras la app está activa; al volver, se recupera la decisión pendiente más reciente de cada amigo. iOS no usa FCM/Cloud Functions ni manda push con la app cerrada.
 - El listener usa una consulta por UID y filtra `MODIFIED` en el cliente para no exigir índice compuesto; su snapshot inicial lee los caprichos del amigo. Es una optimización pendiente si crece el volumen. La recuperación usa la lectura existente de caprichos del amigo.
 - Compilación verificada para dispositivo iOS con SDK 27.2. No se ejecutaron tests, simulador ni consultas a Firebase real.
+
+---
+
+## 🟢 13. Estado Android — Transacciones, General, Ubicación y Rectificación (15 de noviembre de 2026)
+
+La implementación actual en Android (`develop` / `feature/caprices`) cierra la paridad completa y amplía el módulo con:
+
+1. **Voto transaccional idempotente (`FirestoreVoteRepository.castVote`):**
+   - Sustituye el `set` inicial por `db.runTransaction`: revalida existencia del capricho, `authorId != voterId`, visibilidad (`nearbyCell != null || visibleToUserIds`), ventana activa (`now < timestamp + 300_000L`), ausencia de voto previo en `votes/{voterId}`, amistad aceptada (cuando `nearbyCell == null`) y ausencia de bloqueos bidireccionales en `userBlocks`.
+2. **Voto público en «General» (`nearbyCell`):**
+   - `CastVoteUseCase` y `FirestoreVoteRepository` permiten votar a usuarios autenticados no amigos únicamente cuando `!caprice.nearbyCell.isNullOrBlank()`, manteniendo intacto el bloqueo bidireccional y la regla de no votar dudas propias o expiradas.
+3. **Píldora de ubicación compartida (`CapriceLocationPill`) y navegación de perfiles:**
+   - Tanto `ActivePollScreen` como `ResultScreen` muestran la insignia `GENERAL` (si tiene `nearbyCell`) y `CapriceLocationPill` (`📍 En tu zona · <zona>` / `📍 Aprox. X km · <zona>`), alimentada por `ActivePollViewModel` mediante `caprice.effectiveDistanceCell(authorLocationCell)` y `GetApproximatePlaceNameUseCase` (`AndroidApproximatePlaceNameRepository` con `Geocoder`).
+   - Pulsar cabecera o `@autor` en `ActivePollScreen` o `ResultScreen` usa `resolveAuthorTapAction`: abre perfil propio/amigo si aplica (`canOpenAuthorProfile == true`), o despliega `GeneralAuthorProfileSheet` para buscar/enviar solicitud en «Tu gente» cuando el autor procede del feed público.
+4. **Confirmación, rectificación y sello en empate (`UpdateFinalDecisionUseCase` + `ResultScreen`):**
+   - Cuando la encuesta cierra con al menos 1 voto, `FinalDecisionCard` permite al autor confirmar A/B (`finalDecision`, `finalDecisionAt`) y **rectificar su opinión final** («Rectificar opinión final»), emitiendo una nueva actualización observada por el listener unificado de amigos (`ObserveFriendCapricesUseCase.observeAllUpdates`).
+   - En `ProfileMemoriesTab`, los recuerdos cerrados muestran etiqueta `Pendiente` si falta decisión, ✅/❌ según coincidencia con el ganador por mayoría y un sello circular verde (`Icons.Filled.Verified`) cuando el autor guarda su decisión tras un empate con votos.
+5. **Verificación automatizada en Android:**
+   - Cubierto por suites JUnit 5 permanents (`VotingUseCasesTest.kt`, `ActivePollViewModelTest.kt`, `UpdateFinalDecisionUseCaseTest.kt`, `FinalDecisionNotificationsTest.kt`) y smoke tests Compose UI (`CapriceUiSmokeTest.kt` para `ActivePollScreen` y `ResultScreen`), verificados en CI (`.github/workflows/android-ci.yml`).
