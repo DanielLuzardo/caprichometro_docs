@@ -29,20 +29,21 @@ app/
 │   │   ├── AndroidManifest.xml
 │   │   ├── java/com/example/caprichometro/
 │   │   │   ├── domain/
-│   │   │   │   ├── model/ (Caprice con Builder, CapriceFeedItem, User, UserProfile, UsernameRules, ProfileCacheControl, IncomingFriendRequest, Vote, PollState, VerdictStrategy, VerdictResult)
+│   │   │   │   ├── model/ (Caprice con Builder y nearbyCell, CapriceFeedItem, ApproximateLocation, DeviceLocationException, NearbyCellGrid, User, UserProfile, UsernameRules, ProfileCacheControl, IncomingFriendRequest, Vote, PollState, VerdictStrategy, VerdictResult)
 │   │   │   │   ├── validation/ (Validator, BaseValidator, ValidationResult, CapriceValidators - Chain of Responsibility)
-│   │   │   │   ├── repository/ (AuthRepository, CapriceRepository, UserProfileRepository, ImageStorageRepository, VoteRepository)
+│   │   │   │   ├── repository/ (AuthRepository, CapriceRepository, NearbyCapriceRepository, DeviceLocationRepository, ApproximatePlaceNameRepository, UserProfileRepository, ImageStorageRepository, VoteRepository)
 │   │   │   │   └── friendship/ (Friendship, FriendshipStatus, FriendshipRepository)
 │   │   │   ├── application/usecase/
 │   │   │   │   ├── auth/ (SignInUseCase, RegisterUseCase, SignInWithGoogleUseCase, SignOutUseCase, DeleteAccountUseCase, GetCurrentUserUseCase)
 │   │   │   │   ├── friendship/ (SearchUserByUsernameUseCase, SendFriendRequestUseCase, GetIncomingFriendRequestsUseCase, RespondToFriendRequestUseCase, GetAcceptedFriendsUseCase, RemoveFriendUseCase, BlockUserUseCase, UnblockUserUseCase, GetBlockedUsersUseCase)
 │   │   │   │   ├── profile/ (UpdateBioUseCase, UpdateProfilePhotoUseCase)
 │   │   │   │   ├── voting/ (CastVoteUseCase, ObserveVotesUseCase, CalculateVerdictUseCase)
-│   │   │   │   └── (SaveCapriceUseCase, GetCapricesUseCase, GetFriendsCapricesUseCase, UploadCapriceImageUseCase, UpdateFinalDecisionUseCase, NotifyFriendCapriceUseCase, ObserveFriendCapricesUseCase, GetNotificationCapriceUseCase)
+│   │   │   │   └── (SaveCapriceUseCase, GetCapricesUseCase, GetFriendsCapricesUseCase, GetNearbyCapricesUseCase, GetApproximatePlaceNameUseCase, UploadCapriceImageUseCase, UpdateFinalDecisionUseCase, NotifyFriendCapriceUseCase, ObserveFriendCapricesUseCase, GetNotificationCapriceUseCase)
 │   │   │   └── infrastructure/
 │   │   │       ├── auth/ (FirebaseAuthRepository)
-│   │   │       ├── data/ (FirestoreCapriceRepository, FirestoreFriendshipRepository, FirestoreUserProfileRepository, FirestoreVoteRepository, Base64ImageStorageRepository, FirebaseStorageImageRepository)
+│   │   │       ├── data/ (FirestoreCapriceMapper, FirestoreCapriceRepository, FirestoreNearbyCapriceRepository, FirestoreFriendshipRepository, FirestoreUserProfileRepository, FirestoreVoteRepository, Base64ImageStorageRepository, FirebaseStorageImageRepository)
 │   │   │       ├── factory/ (ViewModelFactory - Patrón Creacional Factory)
+│   │   │       ├── location/ (AndroidLocationRepository, AndroidApproximatePlaceNameRepository)
 │   │   │       ├── security/ (AppCheckInstaller - Debug en debug / Play Integrity en release)
 │   │   │       ├── util/ (ImageCompressor, ImageModelHelper)
 │   │   │       ├── notification/ (PollNotificationHelper, PollNotificationScheduler, PollExpiredReceiver)
@@ -58,7 +59,7 @@ app/
 │       ├── auth/ (AuthViewModelTest, AuthUseCasesTest)
 │       ├── friendship/ (FriendshipUseCasesTest)
 │       ├── profile/ (ProfileViewModelTest)
-│       ├── caprice/ (SaveCapriceUseCaseTest, CapricePatternsTest)
+│       ├── caprice/ (SaveCapriceUseCaseTest, CapricePatternsTest, CapriceAudienceVisibilityTest, NearbyCellGridTest, GetNearbyCapricesUseCaseTest, GetApproximatePlaceNameUseCaseTest, CapriceNearbyTest, CapriceViewModelNearbyTest)
 │       ├── notification/ (PollNotificationTest)
 │       ├── voting/ (VotingUseCasesTest)
 │       └── domain/ (UsernameRulesTest)
@@ -91,11 +92,14 @@ shared-docs/ (submódulo git a caprichometro_docs)
   - `DarkSurface = Color(0xFF1E1E1E)`
   - `LimeGreen = Color(0xFFB8E636)` / `Color(0xFFD4FF00)` con texto en `Color.Black`.
 - En `MainActivity`, la barra de navegación inferior (`Bottom Bar`) muestra 3 pestañas: Inicio/Home (`HomeScreen`), Cámara (`CapriceScreen`) y Perfil (`ProfileScreen`).
-- En `HomeScreen` (Feed de Amigos):
-  - Consulta al entrar las 20 dudas más recientes de los amigos aceptados mediante `GetFriendsCapricesUseCase` y `CapriceViewModel.loadFriendsFeed()`.
+- En `HomeScreen` (Feed de Amigos y Feed público opcional «Para ti»):
+  - Incorpora el selector superior **Amigos** | **Para ti** manteniendo estados, errores, refresco y caché de 60 segundos totalmente separados.
+  - **Amigos:** consulta al entrar las 20 dudas más recientes de los amigos aceptados mediante `GetFriendsCapricesUseCase` y `CapriceViewModel.loadFriendsFeedIfNeeded()`.
+  - **Para ti:** solicita `ACCESS_COARSE_LOCATION` únicamente al abrir la pestaña (o al activar la opción en `CapriceScreen`, nunca en el arranque). Si se concede, obtiene la ubicación aproximada (`AndroidLocationRepository`), consulta de servidor todas las páginas con `nearbyCell` no vacío (`FirestoreNearbyCapriceRepository`, lotes de 20 con `startAfter`, sin radio máximo), ordena por distancia ascendente → `timestamp` descendente → `id` ascendente (`GetNearbyCapricesUseCase`) y muestra la distancia aproximada («En tu zona» / «Aprox. X km») sin abrir perfiles de desconocidos ni exponer coordenadas. Ante denegación o ubicación desactivada muestra estados claros con botones de reintento y acceso a Ajustes.
   - Recalcula cada 60 segundos la antigüedad relativa (`Ahora`, `Xm`, `Xh`, `Xd`) y la insignia `Activa` / `Cerrada` sin volver a consultar Firestore.
   - Muestra cada tarjeta con `@username`, tipo (*Compra/Plan*), pregunta, foto opcional (`ImageModelHelper` con `LruCache`) y opciones A/B.
-  - Al pulsar una tarjeta, abre `ActivePollScreen` con `authorUsername` para ver la cuenta atrás real del amigo sin programar notificaciones locales de autor.
+  - Al pulsar una tarjeta, abre `ActivePollScreen` con `authorUsername` (y `canOpenAuthorProfileOverride = false` si proviene de «Para ti») para ver la cuenta atrás real sin programar notificaciones locales de autor.
+- En `CapriceScreen`, añade el interruptor optativo **«Mostrar también en Para ti»** (apagado por defecto) que prepara `nearbyCell` mediante `NearbyCellGrid` (`0.05°`) al activarlo y explica que será visible para cualquier usuario autenticado de la app manteniendo intacta la audiencia de `visibleToUserIds` en Amigos.
 - En `AuthScreen`, representa de forma reactiva las propiedades de `AuthState`: `isSubmitting`, `errorMessage` e `isAuthSuccessful`, e incluye `BirthdayPickerDialog` con tema oscuro adaptado (`ZoneOffset.UTC` y restricción de fechas futuras).
 - En `ProfileScreen` ("Perfil · Recuerdos", "Perfil · Estadísticas" y "Perfil · Ajustes"):
   - Carga los datos reales de Firestore mediante `ProfileViewModel` (`GetCapricesUseCase`, `GetAcceptedFriendsUseCase`, `UserProfileRepository`).
