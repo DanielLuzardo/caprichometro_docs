@@ -1,6 +1,6 @@
 # 🗺️ Hoja de Ruta Compartida — Caprichómetro (Android e iOS)
 
-> **Estado actualizado el 15 de noviembre de 2026:** Daniel confirma los flujos iOS implementados (Auth-first, App Check e iOS «Para ti» en `864f6fe`). Android `feature/caprices` añade carga progresiva *cache-first* (**5 primeros ítems instantáneos y revelado/hidratación de 5 en 5 hasta 20 por página**, con perfiles perezosos por página mediante `observeNextPage`), distancia aproximada **tanto en «General» como en «Amigos»** (con permiso unificado en Inicio, banner no bloqueante si se deniega, recálculo automático en memoria sin reconsultar Firestore y píldora en detalle `ActivePollScreen`/`ResultScreen`) y división en dos secciones (**`< 50 km`** sin cabecera ni texto arriba + **`«Caprichos más lejanos > 50 km»`** debajo) en ambos feeds (**130 tests JUnit5 en verde** y verificación en emulador). Los pendientes reales —incluidos estos matices que aún faltan en iOS— permanecen al final.
+> **Estado actualizado el 16 de noviembre de 2026:** iOS feature/caprices (461a95b) renombra «Para ti» a General, añade emisión progresiva de caprichos públicos (caché local, primera página de servidor de 5 y páginas de 20) y una sección para publicaciones a más de 50 km titulada «Caprichos lejos de ti». La carga de perfiles se hace en grupos de hasta 5 y el conjunto se reordena conforme llegan lotes. Esta actualización no añade paginación manual ni división por distancia en Amigos. Android feature/caprices mantiene su flujo más amplio: revelado de 5 en 5, paginación manual y distancia/secciones en ambos feeds; los detalles y diferencias reales permanecen abajo.
 
 Actualización progresiva *cache-first* (Opción A: 5 primeros + 5 en 5 hasta 20 por página), distancia en «Amigos» y secciones `< 50 km` / `> 50 km` Android del **15 de noviembre de 2026** (`feature/caprices`):
 - **Carga progresiva *cache-first* por páginas de 20 (5 primeros instantáneos + resto de 5 en 5 en `Amigos` y `General`):**
@@ -46,7 +46,7 @@ Actualización de autenticación y avatares Android del **13 de noviembre de 202
 
 **Validación manual confirmada por Daniel el 8 de noviembre de 2026:** ha probado todos los flujos iOS implementados, incluidos los que este documento dejaba pendientes de revisión en dispositivo o con Firebase. Esas comprobaciones se dan por completadas; las tareas abiertas siguientes corresponden a funciones o cambios de código todavía pendientes. Los registros de compilación y tests automáticos conservan las ejecuciones realmente realizadas por el agente.
 
-La última revisión detallada de Android registrada en este documento corresponde a sus commits y verificaciones fechados más abajo. El checkout Android disponible durante esta actualización es histórico; por eso no se afirma que Para ti falte en Android hasta revisar el repositorio separado y su rama actual. La parte de iOS se contrastó con `feature/caprices` en `864f6fe` y con la confirmación funcional de Daniel.
+La revisión Android descrita en los apartados históricos corresponde a su checkout anterior. La sección superior registra las incorporaciones Android del 15 de noviembre; después, iOS feature/caprices añadió el commit 461a95b y actualizó la Tarea 13 y la matriz de feeds.
 
 Actualización de perfiles del **8 de noviembre de 2026**: Android `develop`/`feature/voting` contrastado hasta `057fad1` ya conecta los tres puntos del visitante a una hoja con eliminar/bloquear y confirmaciones. iOS añade ese mismo acceso reutilizando las acciones compartidas. Compilación y 41 comprobaciones locales verificadas. Se conserva el estado de las demás tareas de la revisión anterior.
 
@@ -139,7 +139,7 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 | **Decisión final del autor tras el cierre + aviso a amigos** | ✅ Selector en `ResultScreen`, botón de rectificación, sello en empates, badge `Pendiente` y avisos (`finalDecision`) | ✅ Selector en `ResultView` (re-editable), sello en empates, badge de Recuerdos y avisos locales a amigos visibles | 🟢 **Paridad total** |
 | **Foto de perfil del usuario (`photoUrl`)** | ✅ `UserAvatar` en todas las pantallas, WebP Base64 e invalidación de caché (`ProfileCacheControl`) | ✅ Cámara/galería, edición y borrado; avatares en Perfil, Feed, poll, Amigos, bloqueados, `ResultView` y selector de audiencia. Listener en vivo por UID mientras el avatar está visible | 🟢 **Paridad total en ramas feature** |
 | **Pase de Círculo Privado (tarjeta VIP) y extracción al pegar texto** | ✅ Tarjeta VIP en `AddFriendScreen` y extracción con `InviteDeepLink` | ⚠️ Botón/hoja nativa; sin tarjeta VIP ni extracción al pegar | 🔵 **Falta en iOS** |
-| **Feed público opcional («General» en Android / «Para ti» en iOS)** | ✅ Pestaña `General`, carga cache-first + streaming desde 5, pin + distancia, secciones `< 50 km` / `«Caprichos más lejanos > 50 km»`, paginación 20 en 20 | ✅ Pestaña «Para ti», descubrimiento global sin radio máximo y orden por cercanía (sin renombrar, paginar, hacer streaming ni dividir en 50 km) | 🔵 **Falta en iOS: «General», paginación, streaming 5 + resto y secciones `<50/>50 km`** *(+ validar voto vivo no amigo)* |
+| **Feed público opcional (General)** | ✅ General, carga cache-first + streaming desde 5, pin/distancia, secciones de 50 km y paginación manual 20 en 20 | ✅ General, caché local + primera página de servidor de 5 y páginas de 20, orden progresivo y sección >50 km «Caprichos lejos de ti» | 🔵 **Aún falta en iOS:** revelado visual 5→10→15→20, paginación manual en memoria y distancia/secciones en Amigos; el título del divisor de General es distinto por decisión de producto |
 
 ---
 
@@ -148,7 +148,7 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 ```text
 [ Fase 1: Autenticación y Cuentas (feature/authentication) ] ────► ✅ 100% Completada en Android e iOS
 [ Fase 2: Amistades y Bloqueos (feature/friendships) ] ──────────► ✅ Enlaces por username y solicitud manual en ambos
-[ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► ✅ Amigos y General / Para ti en Android e iOS (Android suma «General», paginación 20 en 20 y optimización de arranque)
+[ Fase 3: Caprichos, Feed, Cámara y Avisos (feature/caprices) ] ─► ✅ Amigos y General en Android e iOS; Android suma revelado por tramos, paginación manual y distancias en Amigos
 [ Fase 4: Perfil, Recuerdos y Estadísticas (feature/profile) ] ──► Perfil, bio, estadísticas y foto de perfil disponibles en ambas plataformas
 [ Fase 5: Votaciones en Tiempo Real (feature/voting) ] ──────────► Guardado, escucha, resultados, recuerdos y PollState en ambos
 ```
@@ -204,7 +204,7 @@ Referencia: [Contrato de Firebase — Usuarios](../architecture/firebase-data-co
 
 ---
 
-## 🍎 4. Estado de iOS, diferencias abiertas y plan Android para Para ti
+## 🍎 4. Estado de iOS, diferencias abiertas y plan Android para General
 
 Las tareas completadas permanecen marcadas aquí arriba. Las diferencias todavía abiertas se detallan al final; no se vuelven a marcar como pendientes las comprobaciones que Daniel ya confirmó.
 
@@ -321,18 +321,20 @@ El selector y el filtrado de `visibleToUserIds` están implementados en ambos cl
 - [x] **iOS — avatares disponibles:** perfil propio/visitante, feed, votación activa, ResultView (`feature/voting`), detalle abierto desde aviso, Amigos, solicitudes, opciones de amistad, bloqueados y selector de audiencia (`feature/caprices`); usa la inicial como respaldo.
 - [x] **iOS — actualización en vivo:** `UserAvatarStore` mantiene una escucha Firestore compartida por UID mientras haya instancias visibles y la libera al desaparecer el último suscriptor; todas esas instancias reaccionan a cambios de `photoUrl`.
 
-### Tarea 13: 📍 Feed público opcional «Para ti» por cercanía — iOS completado
-- [x] iOS ofrece Amigos/Para ti en Inicio. Amigos conserva su feed y Para ti carga publicaciones públicas desde cualquier distancia, sin radio máximo.
-- [x] Crear tiene una opción explícita «Mostrar también en Para ti». Al activarla solicita ubicación «Al usar la app»; escribe `nearbyCell` aproximada de 0,05° y no guarda las coordenadas del dispositivo.
-- [x] iOS consulta desde Firestore todas las publicaciones con `nearbyCell` no vacío en páginas de 20; ordena en memoria por distancia aproximada ascendente, fecha descendente e ID estable. La lista se conserva 60 segundos y se puede actualizar manualmente.
-- [x] La tarjeta indica distancia aproximada; el detalle obtiene una ciudad/zona del centro de la celda. Usuarios autenticados no amigos pueden votar en publicaciones públicas mientras estén abiertas, manteniendo las restricciones de autor y bloqueos.
-- [x] Daniel confirma que Para ti carga publicaciones. El contrato y la consulta se describen en [Firebase](../architecture/firebase-data-contract.md) y [Caprichos](../architecture/modules/caprices.md).
+### Tarea 13: Feed público por cercanía — iOS General
+- [x] La pestaña de Inicio y los textos de publicación usan General en iOS; el campo Firestore `nearbyCell` se mantiene para compatibilidad.
+- [x] Crear permite publicar opcionalmente en General. Al activarlo, iOS solicita ubicación «Al usar la app» y guarda solo una celda aproximada de 0,05°, nunca coordenadas exactas.
+- [x] FirestoreNearbyCapriceRepository consulta la caché local disponible, emite ese lote si no está vacío y después consulta el servidor con una página inicial de 5 y páginas posteriores de 20, deduplicando documentos. No aplica radio máximo. Los lotes se acumulan; los resultados provisionales se ordenan entre sí y el resultado final se ordena por distancia ascendente, fecha descendente e ID estable.
+- [x] `GetNearbyCapricesUseCase.observeProgressiveFeed` excluye al usuario actual y autores bloqueados, resuelve perfiles en grupos de hasta 5 y publica actualizaciones incrementales a `NearbyCapriceFeedViewModel`. Este conserva la caché durante 60 segundos y permite refresco manual. Los autores sin perfil resoluble no se muestran y los perfiles desconocidos no se abren desde la tarjeta.
+- [x] En General, los elementos a más de 50 km aparecen bajo «Caprichos lejos de ti»; los de hasta 50 km aparecen arriba sin cabecera. Esta división no se aplica todavía a Amigos. El texto iOS difiere deliberadamente del título Android.
+- [x] Las tarjetas muestran distancia aproximada; el detalle puede resolver localidad/zona desde el centro de la celda. Usuarios autenticados no amigos pueden votar en publicaciones públicas abiertas, sujetos a las restricciones existentes.
+- [x] La implementación incluida en el commit iOS 461a95b añade el flujo progresivo y la UI descritos; no se modificaron reglas de Firebase.
 
 ## 🟡 Pendientes reales — todos al final
 
-### 1. Verificar e implementar Para ti en el repositorio Android
+### 1. Feed público Android — implementación documentada; validación restante
 
-El estado Android se deja **por verificar**, no como ausente: hay que revisar la rama actual del repositorio Android separado antes de duplicar trabajo. Si ya existe la función, comparar contrato, ubicación, orden y votación con este plan y actualizar solo las diferencias.
+Android ya tiene la implementación de General descrita en las actualizaciones superiores. Las casillas completadas que siguen sirven como registro técnico; quedan abiertas la confirmación de reglas/voto entre dos cuentas y las diferencias de paridad indicadas en la sección 6.
 
 Mantener el alcance acordado: usar `feature/caprices` dentro de las cinco ramas existentes; Kotlin/Compose, nombres de código en inglés y arquitectura hexagonal; no reorganizar otras capas, modificar iOS, añadir un backend/Cloud Function ni tocar `android.md` desde esta tarea de documentación. Reutilizar la composición y servicios existentes siempre que encajen.
 
@@ -363,13 +365,12 @@ Mantener el alcance acordado: usar `feature/caprices` dentro de las cinco ramas 
 - [ ] **Acción de «Ver todas» en Perfil > Estadísticas > Mis categorías (pendiente en iOS):** **Android ✅** abre `ProfileCategoriesSheet` desde «Ver todas» o cualquiera de las 4 categorías (*Compras*, *Planes*, *Ropa*, *Otros*) con chips filtrables y navegación directa a cada capricho (`ProfileCategory.kt`, `ProfileCategoryTest.kt`); falta replicarlo en iOS.
 - [ ] **Notificaciones push remotas con la app cerrada (FCM / Cloud Functions):** los avisos entre amigos dependen hoy de listeners con la app abierta y recuperación al volver a abrirla; valorar FCM / Cloud Functions si se quieren alertas push en segundo plano o con la app cerrada.
 
-### 6. Diferencias nuevas introducidas en Android pendientes de replicar en iOS (paridad total)
-- [ ] **Renombrar la pestaña y textos «Para ti» → «General» en iOS:** Android ya usa **General** en Inicio, Crear (`Mostrar también en General` / `Publicar en General`), detalle (`GENERAL · ...`) y errores de ubicación manteniendo `nearbyCell` sin cambios; falta aplicar el mismo cambio de nomenclatura en las vistas/ViewModels de iOS (`CapriceFeedView`, `CreateCapriceView`, detalle).
-- [ ] **Paginación incremental de 20 en 20 con barra inferior en iOS (`Amigos` y `General`):** Android carga hasta `200` ítems en Amigos y todos los públicos en General, muestra inicialmente los **20 más recientes/cercanos** y añade la barra inferior **«Mostrando X de Y caprichos» + «Cargar N más»** para avanzar de 20 en 20 en memoria; iOS sigue mostrando un máximo fijo de 20 en Amigos y lista plana sin barra de avance en Para ti.
-- [ ] **Carga progresiva *cache-first* con 5 primeros ítems instantáneos y revelado/hidratación de 5 en 5 hasta 20 por página en iOS:** Android muestra al instante hasta `5` ítems de la caché local de Firestore (`Source.CACHE`, o `5` en frío), escalona de `5` en `5` los hasta `20` de cada página con `LinearProgressIndicator` no bloqueante y pospone la resolución de perfiles de páginas posteriores a `observeNextPage` al pulsar «Cargar N más»; iOS sigue esperando a completar la carga o paginación antes de renderizar la lista final.
-- [ ] **Distancia aproximada en `Amigos` (`caprice.locationCell` + respaldo `users/{uid}.locationCell`, sin abrir visibilidad pública) y píldora de ubicación en detalle en iOS:** Android solicita el permiso una sola vez al entrar en Inicio (sin bloquear ni entrar en bucles si el proveedor devuelve timeout), muestra un banner compacto y descartable cuando falta el permiso (`Activa ubicación para ver distancias en Amigos · Activar/Ajustes`), recalcula en memoria las distancias de `Amigos` sin lecturas adicionales al concederlo incluso durante la carga inicial, sincroniza `users/{uid}.locationCell` una sola vez por sesión/cambio cuando hay permiso y adjunta `locationCell` (`0.05°`) al guardar caprichos privados, resolviendo `📍 En tu zona · …` / `📍 Aprox. X km · …` en tarjeta y detalle (`ActivePollScreen`/`ResultScreen`) mediante `effectiveDistanceCell(authorLocationCell)` para cubrir también caprichos históricos; iOS solo muestra distancia en «Para ti».
-- [ ] **Navegación interactiva desde todos los avatares y cabeceras de perfil en iOS:** Android ya enlaza mediante `resolveAuthorTapAction` e `openProfile` cada avatar/cabecera visible (`HomeScreen`, `ActivePollScreen`, `ResultScreen`, tarjeta VIP/búsqueda/solicitudes de `AddFriendScreen`, ampliación `FullScreenImageViewer` en `ProfileScreen` de amigo y hoja `GeneralAuthorProfileSheet` en «General» para abrir búsqueda/solicitud en «Tu gente»); revisar paridad en iOS para evitar avatares estáticos.
-- [ ] **División de `Amigos` y `General` en dos secciones por radio de 50 km en iOS:** Android divide ambos feeds en un primer bloque `< 50 km` (y dudas heredadas sin celda en `Amigos`) arriba **sin cabecera ni texto alguno** y un segundo bloque `> 50 km` debajo bajo la cabecera **«Caprichos más lejanos > 50 km»** cuando existan ítems lejanos.
+### 6. Diferencias pendientes en los feeds iOS respecto a Android
+- [ ] **Paginación manual en memoria con barra inferior en iOS (Amigos y General):** Android muestra «Mostrando X de Y caprichos» + «Cargar N más» para avanzar de 20 en 20; iOS descarga General progresivamente desde Firestore, pero todavía no tiene esa barra ni el control manual para revelar más resultados. En Amigos sigue pendiente igualar la paginación de Android.
+- [ ] **Igualar el revelado progresivo Android en iOS:** General ya emite primero la caché local disponible, luego 5 documentos de servidor y páginas de 20, y resuelve perfiles por grupos de hasta 5; todavía no revela cada página visualmente en tramos 5 → 10 → 15 → 20 con un indicador no bloqueante, no difiere la hidratación de páginas futuras hasta pulsar «Cargar N más» y Amigos tampoco usa este flujo progresivo. Android aplica esos comportamientos a ambos feeds.
+- [ ] **Distancia aproximada en Amigos (locationCell privada + respaldo users/{uid}.locationCell, sin abrir visibilidad pública) y píldora de ubicación en detalle en iOS:** Android solicita permiso una sola vez al entrar en Inicio, ofrece un banner descartable si se deniega, recalcula distancias en memoria, sincroniza la celda privada del perfil y resuelve distancia/localidad en tarjetas y detalle. iOS muestra distancia en General, pero aún no sincroniza ni usa locationCell privado en Amigos ni tiene la píldora correspondiente en el detalle de caprichos de Amigos.
+- [ ] **Abrir perfiles de autores desconocidos desde General en iOS:** Android permite abrir GeneralAuthorProfileSheet desde General y llegar a búsqueda/solicitud en «Tu gente»; iOS todavía representa esos autores sin habilitar su perfil desde las tarjetas públicas.
+- [ ] **Secciones de 50 km en Amigos y paridad del divisor en iOS:** General ya muestra primero los elementos de hasta 50 km sin cabecera y después los de más de 50 km bajo «Caprichos lejos de ti». Android aplica el corte también a Amigos y usa «Caprichos más lejanos > 50 km»; iOS aún no muestra distancia/secciones en Amigos y conserva el título pedido para General.
 - [ ] **Optimización de arranque frío, caché y listener unificado equivalente en iOS:** Android ya implementa compuerta escalonada en el arranque priorizando el feed de Inicio, listener único por amigo para altas + decisiones, caché de caprichos/bloqueos con `Mutex` single-flight y sonda paralela + caché de ubicación aproximada de 10 minutos; valorar adoptar las partes aplicables en iOS para igualar la velocidad de apertura.
 
 ### 7. Auditoría técnica y mejoras pendientes en Android (calidad, ciclo de vida, escalado y testing)
