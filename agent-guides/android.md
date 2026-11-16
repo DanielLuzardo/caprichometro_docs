@@ -53,11 +53,11 @@ app/
 │   │   │           ├── components/ (UserAvatar, FullScreenImageViewer)
 │   │   │           ├── friendship/ (AddFriendScreen, FriendshipViewModel)
 │   │   │           ├── home/ (HomeFeedComponents)
-│   │   │           ├── profile/ (ProfileScreen, ProfileMemoriesTab, ProfileStatsTab, ProfileSettingsSheet, ProfileViewModel)
+│   │   │           ├── profile/ (ProfileScreen, ProfileMemoriesTab, ProfileStatsTab, ProfileCategoriesSheet, ProfileCategory, ProfileSettingsSheet, ProfileViewModel)
 │   │   │           ├── (MainActivity, HomeScreen, CapriceScreen, ActivePollScreen, ResultScreen, CapriceViewModel, ActivePollViewModel)
 │   │   │           └── theme/ (Color, Theme, Type)
 │   │   └── res/ (drawables, mipmap-anydpi, values, xml)
-│   ├── androidTest/java/com/example/caprichometro/ (ExampleInstrumentedTest, CapriceUiSmokeTest)
+│   ├── androidTest/java/com/example/caprichometro/ (ExampleInstrumentedTest, UiSmokeTestFixtures, CapriceUiSmokeTest, ProfileAndAuthUiSmokeTest)
 │   └── test/java/com/example/caprichometro/
 │       ├── auth/ (AuthViewModelTest, AuthUseCasesTest)
 │       ├── caprice/ (SaveCapriceUseCaseTest, CapricePatternsTest, CapriceAudienceVisibilityTest, NearbyCellGridTest, GetNearbyCapricesUseCaseTest, GetApproximatePlaceNameUseCaseTest, CapriceNearbyTest, CapriceViewModelNearbyTest, ActivePollViewModelTest, FeedTimeFormattingTest)
@@ -65,7 +65,7 @@ app/
 │       ├── domain/ (UsernameRulesTest)
 │       ├── friendship/ (FriendshipUseCasesTest)
 │       ├── notification/ (PollNotificationTest)
-│       ├── profile/ (ProfileViewModelTest)
+│       ├── profile/ (ProfileViewModelTest, ProfileCategoryTest)
 │       ├── util/ (ImageModelHelperTest)
 │       └── voting/ (VotingUseCasesTest)
 ├── proguard-rules.pro
@@ -112,7 +112,7 @@ shared-docs/ (submódulo git a caprichometro_docs)
   - Carga los datos reales de Firestore mediante `ProfileViewModel` (`GetCapricesUseCase`, `GetAcceptedFriendsUseCase`, `UserProfileRepository`).
   - Muestra el avatar con la inicial pastel del `@username` (en el perfil de un amigo, pulsar su avatar grande abre la foto ampliada en `FullScreenImageViewer` o informa si aún no tiene foto), la bio editable, y métricas reales calculadas: **dudas** (`state.caprices.size`), **resueltas** (`count`) y **hice caso** (`hiceCasoPercent%`).
   - **Pestaña Recuerdos**: renderiza la cuadrícula de tarjetas de los caprichos reales publicados con sus preguntas, opciones, fotos, distintivos de estado (reloj activo, tick verde, aspa roja o sello verde `Icons.Filled.Verified` cuando hay decisión en empate), etiqueta «Pendiente» y pie de página *"Ver mis recuerdos"*.
-  - **Pestaña Estadísticas**: incluye tarjeta con gráfico circular en Canvas (`DecisionDonutChart`) con porcentaje central y desglose *"Hice caso de mis amigos en X de Y dudas"*, y tarjeta *"Mis categorías"* con desglose circular en 4 tipos (*Compras*, *Planes*, *Ropa* y *Otros*).
+  - **Pestaña Estadísticas**: incluye tarjeta con gráfico circular en Canvas (`DecisionDonutChart`) con porcentaje central y desglose *"Hice caso de mis amigos en X de Y dudas"*, y tarjeta *"Mis categorías"* con desglose circular en 4 tipos (*Compras*, *Planes*, *Ropa* y *Otros*) y acceso interactivo desde «Ver todas» o cualquier categoría hacia `ProfileCategoriesSheet` (chips filtrables y salto directo al capricho).
   - Permite visualizar tanto el perfil propio como el perfil de un amigo (al seleccionarlo desde "Tu gente" o desde la cabecera/avatar de una duda o veredicto), mostrando en el perfil de amigo un botón `<` de vuelta y ocultando los ajustes de cuenta privados.
   - Hoja inferior `ModalBottomSheet` de Ajustes (`⚙`): acceso a *Editar perfil*, *Amigos* (contador reactivo), *Notificaciones* (abre la pantalla nativa de ajustes de notificaciones del sistema de la app con `Settings.ACTION_APP_NOTIFICATION_SETTINGS`), *Privacidad* (lista de usuarios bloqueados con filas interactivas, botón *Desbloquear* y eliminación permanente de cuenta), *Idioma* y *Cerrar sesión*.
 - En `AddFriendScreen` ("Tu gente"), gestiona la búsqueda en tiempo real integrada (con fila interactiva en resultados: perfil propio, perfil de amigo o aviso guiado para no amigos/bloqueados), el listado de solicitudes pendientes con contador y aviso al pulsar, la lista de amigos aceptados con iniciales en tonos pastel y navegación al perfil del amigo (`onViewProfile`), el menú desplegable para eliminar amigos o bloquear usuarios, el botón "Invitar a un amigo" con tarjeta VIP (avatar interactivo que abre el perfil propio vía `onOpenOwnProfile`) para compartir la invitación con el `@username` del usuario, y el pie de privacidad ("Sin seguidores públicos. Sin desconocidos.").

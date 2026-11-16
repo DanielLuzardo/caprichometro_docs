@@ -414,7 +414,7 @@ Verificado: compilación con SDK 27.2 para iOS Simulator arm64 y **69 comprobaci
 | `ProfileViewModel.kt` / `.swift` | UI / Presentation | Coordina perfil, caprichos (hasta 50), estadísticas, veredictos (con `finalDecision` / empates), edición de bio/foto y acciones de visitante. |
 | `ProfileScreen.kt` / `ProfileView.swift` | UI / Presentation | Cabecera adaptativa (propio vs visitante con `<` y `BackHandler`), `UserAvatar` ampliable (`FullScreenImageViewer`) y métricas reales. |
 | `ProfileMemoriesTab.kt` / `ProfileMemoryCard.swift` | UI / Presentation | Cuadrícula de 3 columnas con miniaturas WebP, etiqueta `Pendiente`, reloj activo, ✅/❌ y sello `Verified` en empates decididos. |
-| `ProfileStatsTab.kt` / `ProfileStatisticsView.swift` | UI / Presentation | Gráfico circular `DecisionDonutChart` (*"Hice caso en X de Y dudas"*) y desglose en 4 categorías (*Compras*, *Planes*, *Ropa*, *Otros*). |
+| `ProfileStatsTab.kt` / `ProfileStatisticsView.swift` | UI / Presentation | Gráfico circular `DecisionDonutChart` (*"Hice caso en X de Y dudas"*) y 4 categorías interactivas (*Compras*, *Planes*, *Ropa*, *Otros*) con `ProfileCategoriesSheet` («Ver todas») en Android. |
 | `ProfileSettingsSheet.kt` / `ProfileSettingsView.swift` | UI / Presentation | Hoja inferior oscura de Ajustes: *Editar perfil*, *Amigos*, *Notificaciones* nativas, *Privacidad* (desbloqueo/borrado), *Idioma* y *Cerrar sesión*. |
 | `UserAvatar.kt` / `UserAvatarView.swift` | UI / Presentation | Renderiza `photoUrl` (`ImageModelHelper` 4 MiB en Android / `UserAvatarStore` en iOS) con inicial pastel como respaldo. |
 | `FullScreenImageViewer.kt` / `.swift` | UI / Presentation | Visor ampliable con pellizco/doble toque para fotos de caprichos y avatares grandes de amigos. |
