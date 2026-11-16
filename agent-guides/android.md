@@ -45,7 +45,7 @@ app/
 │   │   │       ├── factory/ (ViewModelFactory - ViewModelProvider.Factory y singleton de dependencias con applicationContext)
 │   │   │       ├── location/ (AndroidLocationRepository, AndroidApproximatePlaceNameRepository)
 │   │   │       ├── security/ (AppCheckInstaller - Debug en debug / Play Integrity en release)
-│   │   │       ├── util/ (ImageCompressor, ImageModelHelper con BoundedImageByteCache)
+│   │   │       ├── util/ (ImageCompressor, ImageModelHelper con BoundedImageByteCache, AppLocaleManager)
 │   │   │       ├── notification/ (PollNotificationHelper, PollNotificationScheduler, PollExpiredReceiver)
 │   │   │       └── ui/
 │   │   │           ├── auth/ (AuthScreen, AuthViewModel)
@@ -56,7 +56,7 @@ app/
 │   │   │           ├── profile/ (ProfileScreen, ProfileMemoriesTab, ProfileStatsTab, ProfileCategoriesSheet, ProfileCategory, ProfileSettingsSheet, ProfileViewModel)
 │   │   │           ├── (MainActivity, HomeScreen, CapriceScreen, ActivePollScreen, ResultScreen, CapriceViewModel, ActivePollViewModel)
 │   │   │           └── theme/ (Color, Theme, Type)
-│   │   └── res/ (drawables, mipmap-anydpi, values, xml)
+│   │   └── res/ (drawables, mipmap-anydpi, values, values-en, xml)
 │   ├── androidTest/java/com/example/caprichometro/ (ExampleInstrumentedTest, UiSmokeTestFixtures, CapriceUiSmokeTest, ProfileAndAuthUiSmokeTest)
 │   └── test/java/com/example/caprichometro/
 │       ├── auth/ (AuthViewModelTest, AuthUseCasesTest)
@@ -66,7 +66,7 @@ app/
 │       ├── friendship/ (FriendshipUseCasesTest)
 │       ├── notification/ (PollNotificationTest)
 │       ├── profile/ (ProfileViewModelTest, ProfileCategoryTest)
-│       ├── util/ (ImageModelHelperTest)
+│       ├── util/ (ImageModelHelperTest, AppLocaleManagerTest)
 │       └── voting/ (VotingUseCasesTest)
 ├── proguard-rules.pro
 .github/workflows/android-ci.yml
@@ -114,7 +114,7 @@ shared-docs/ (submódulo git a caprichometro_docs)
   - **Pestaña Recuerdos**: renderiza la cuadrícula de tarjetas de los caprichos reales publicados con sus preguntas, opciones, fotos, distintivos de estado (reloj activo, tick verde, aspa roja o sello verde `Icons.Filled.Verified` cuando hay decisión en empate), etiqueta «Pendiente» y pie de página *"Ver mis recuerdos"*.
   - **Pestaña Estadísticas**: incluye tarjeta con gráfico circular en Canvas (`DecisionDonutChart`) con porcentaje central y desglose *"Hice caso de mis amigos en X de Y dudas"*, y tarjeta *"Mis categorías"* con desglose circular en 4 tipos (*Compras*, *Planes*, *Ropa* y *Otros*) y acceso interactivo desde «Ver todas» o cualquier categoría hacia `ProfileCategoriesSheet` (chips filtrables y salto directo al capricho).
   - Permite visualizar tanto el perfil propio como el perfil de un amigo (al seleccionarlo desde "Tu gente" o desde la cabecera/avatar de una duda o veredicto), mostrando en el perfil de amigo un botón `<` de vuelta y ocultando los ajustes de cuenta privados.
-  - Hoja inferior `ModalBottomSheet` de Ajustes (`⚙`): acceso a *Editar perfil*, *Amigos* (contador reactivo), *Notificaciones* (abre la pantalla nativa de ajustes de notificaciones del sistema de la app con `Settings.ACTION_APP_NOTIFICATION_SETTINGS`), *Privacidad* (lista de usuarios bloqueados con filas interactivas, botón *Desbloquear* y eliminación permanente de cuenta), *Idioma* y *Cerrar sesión*.
+  - Hoja inferior `ModalBottomSheet` de Ajustes (`⚙`): acceso a *Editar perfil*, *Amigos* (contador reactivo), *Notificaciones* (abre la pantalla nativa de ajustes de notificaciones del sistema de la app con `Settings.ACTION_APP_NOTIFICATION_SETTINGS`), *Privacidad* (lista de usuarios bloqueados con filas interactivas, botón *Desbloquear* y eliminación permanente de cuenta), *Idioma* (subhoja real `LanguagePickerSubSheet` con *Seguir idioma del sistema*, *Español* y *English* vía `AppLocaleManager`) y *Cerrar sesión*.
 - En `AddFriendScreen` ("Tu gente"), gestiona la búsqueda en tiempo real integrada (con fila interactiva en resultados: perfil propio, perfil de amigo o aviso guiado para no amigos/bloqueados), el listado de solicitudes pendientes con contador y aviso al pulsar, la lista de amigos aceptados con iniciales en tonos pastel y navegación al perfil del amigo (`onViewProfile`), el menú desplegable para eliminar amigos o bloquear usuarios, el botón "Invitar a un amigo" con tarjeta VIP (avatar interactivo que abre el perfil propio vía `onOpenOwnProfile`) para compartir la invitación con el `@username` del usuario, y el pie de privacidad ("Sin seguidores públicos. Sin desconocidos.").
 - En `ActivePollScreen` y `ResultScreen`:
   - Comparten el componente `CapriceLocationPill` alimentado por `ActivePollViewModel` sobre `caprice.effectiveDistanceCell(authorLocationCell)` (`nearbyCell ?: locationCell ?: authorLocationCell`, conservando `approximateDistanceMeters`) para mostrar `📍 En tu zona · <zona>` / `📍 Aprox. X km · <zona>` tanto al abrir caprichos de `Amigos` como de `General`.
