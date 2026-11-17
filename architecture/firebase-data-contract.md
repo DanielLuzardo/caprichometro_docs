@@ -31,6 +31,7 @@ caprices/{documentID}
   question: string
   answer1: string
   answer2: string
+  price: number (opcional; euros; si falta, el capricho no muestra precio)
   timestamp: entero en milisegundos desde Unix epoch
   imageUrl: string (opcional, URL HTTPS o data URI "data:image/webp;base64,...")
   visibleToUserIds: array de UID (opcional en documentos antiguos; escrituras nuevas con audiencia explícita incluyen al autor)
@@ -70,6 +71,7 @@ caprices/{documentID}/votes/{voterId}
 - Android añade un campo `id` a las amistades. Es adicional: iOS utiliza el ID del documento y Android puede leerlo si falta ese campo.
 - Ambos clientes observan las amistades cuyo `memberIDs` contiene el UID de la sesión y separan solicitudes pendientes de amigos aceptados. Los perfiles y bloqueos se consultan al procesar cada actualización; cambiar solo esos documentos no dispara por sí mismo una actualización de `friendships`.
 - Los caprichos usan ID automático. La clave guardada del propietario es exactamente `userId`, aunque la propiedad Swift se llame `userID`.
+- iOS admite el campo opcional `caprices.price` como número en euros: lo omite si el usuario deja vacío el campo y lo interpreta como ausente en documentos antiguos. Android debe conservar compatibilidad con la ausencia del campo para mantener el contrato compartido; esta integración Android queda pendiente.
 - Android e iOS consultan caprichos con un filtro simple por `userId`, ordenan los documentos localmente por `timestamp` descendente y después aplican el límite (`getCaprices(userID:limit:)` en iOS). Esta lectura puntual no necesita un índice compuesto de usuario/fecha, pero descarga todos los documentos del propietario; el límite no restringe las lecturas del servidor.
 - El feed iOS obtiene caprichos de amigos aceptados y no bloqueados: selecciona hasta 20 por amigo tras la lectura, con un máximo de cuatro peticiones de caprichos concurrentes, combina las listas, ordena por `timestamp` descendente y muestra hasta 20 en total. Son lecturas puntuales, no una escucha de caprichos. El feed no añade los propios.
 - Los avisos iOS usan una escucha independiente por amigo aceptado/no bloqueado: `userId == amigo`, `timestamp > inicio de escucha` y orden descendente. Solo detecta novedades mientras la app está abierta; no actualiza automáticamente el feed.

@@ -70,7 +70,7 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
 
 | Clase (Android `.kt` / iOS `.swift`) | Capa | ¿Qué hace en una frase? |
 | --- | --- | --- |
-| `Caprice.kt` / `Caprice.swift` | Domain | Entidad inmutable de una duda (`id`, `userId`, `type`, `question`, `options`, `timestamp`, `imageUrl`) y `Builder`. |
+| `Caprice.kt` / `Caprice.swift` | Domain | Entidad inmutable de una duda (`id`, `userId`, `type`, `question`, `options`, `price?`, `timestamp`, `imageUrl`) y `Builder`. |
 | `CapriceFeedItem.kt` / `.swift` | Domain | Modelo que empareja un `Caprice` con el `UserProfile` de su autor para mostrar su `@username` en el feed. |
 | `CapriceValidators.kt` / `.swift` | Domain | Cadena de validadores de pregunta/opciones; iOS conserva el mínimo de seis caracteres y sus reglas actuales. |
 | `CapriceRepository.kt` / `.swift` | Domain | Puerto (interfaz) para guardar un capricho y consultar los últimos caprichos de un usuario. |
@@ -265,6 +265,12 @@ Implementado en `feature/caprices`, commit iOS `461a95b`. La pestaña y los text
 4. Cada lote del servidor incluye los documentos ya recogidos; el caso de uso vuelve a calcular y ordenar los candidatos conocidos por distancia al centro de celda, fecha descendente e ID. La UI se actualiza durante la lectura; el orden final es global al terminar la última página. Mientras carga, cada orden provisional solo cubre lo recibido hasta ese momento.
 5. `CapriceFeedView` muestra los resultados de hasta 50 km primero sin cabecera y, si hay elementos más lejanos, añade «Caprichos lejos de ti» antes del grupo de más de 50 km. El corte se aplica a General, no a Amigos.
 La lista de UID aceptados llega desde `FriendRequestsViewModel.friends` en `CapriceFeedView`. `NearbyCapriceFeedViewModel` incorpora esos UID a su identidad de caché y vuelve a consultar General cuando cambia. Al aceptar a alguien, sus publicaciones desaparecen de General; al eliminar la amistad, su publicación pública puede volver a aparecer en el siguiente lote. El filtro es de la app y no modifica la consulta ni las reglas Firestore. Android todavía no tiene esta exclusión.
+
+## 14. Precio opcional del capricho en iOS (17 de noviembre de 2026)
+
+`CreateCapriceView` ofrece un campo opcional de precio en euros. `CreateCapriceViewModel` acepta coma o punto decimal, interpreta el campo vacío como `nil` e impide publicar si el valor escrito no es numérico o es negativo. `SaveCapriceUseCase` lo pasa al `Caprice.Builder`; la entidad conserva `price: Double?`.
+
+`FirestoreCapriceRepository` escribe `price` solo cuando existe y todos los lectores iOS de caprichos lo convierten a `Double?`. Los documentos antiguos sin ese campo siguen cargando y no muestran precio. `CapricePriceLabel` lo presenta con formato EUR en español en el feed, la votación activa y el veredicto. No requiere migración, índice ni cambio de reglas. El contrato está en [firebase-data-contract.md](../firebase-data-contract.md); la paridad Android sigue pendiente.
 
 El repositorio sigue recorriendo todas las páginas públicas del servidor: el flujo incremental no limita el total consultado ni garantiza que solo se lea una ventana cercana. No se añadió paginación manual en memoria ni una barra «Cargar más». Android, además, revela cada página en tramos de 5 hasta 20 y ofrece paginación manual. iOS conserva el título solicitado por el usuario, mientras Android muestra «Caprichos más lejanos > 50 km».
 

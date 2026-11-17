@@ -1,5 +1,7 @@
 # 🗺️ Hoja de Ruta Compartida — Caprichómetro (Android e iOS)
 
+> **Actualización del 17 de noviembre de 2026 — precio opcional:** iOS permite introducir un precio en euros al crear un capricho y lo muestra en el feed, la votación y el veredicto. Firestore guarda el campo numérico opcional `price`; si falta, los documentos antiguos siguen siendo válidos. Android debe alinearse con el campo opcional. No se modificaron reglas ni código Android.
+
 > **Estado actualizado el 17 de noviembre de 2026:** iOS feature/caprices (461a95b) renombra «Para ti» a General, añade emisión progresiva de caprichos públicos (caché local, primera página de servidor de 5 y páginas de 20) y una sección para publicaciones a más de 50 km titulada «Caprichos lejos de ti». La carga de perfiles se hace en grupos de hasta 5 y el conjunto se reordena conforme llegan lotes. Esta actualización no añade paginación manual ni división por distancia en Amigos. Android feature/caprices mantiene su flujo más amplio: revelado de 5 en 5, paginación manual y distancia/secciones en ambos feeds; los detalles y diferencias reales permanecen abajo. Además, iOS muestra en las tarjetas cerradas los porcentajes de ambas opciones, el ganador y hasta tres avatares de los primeros votantes por opción; la paridad de este detalle con Android queda pendiente de contrastar.
 
 Actualización progresiva *cache-first* (Opción A: 5 primeros + 5 en 5 hasta 20 por página), distancia en «Amigos» y secciones `< 50 km` / `> 50 km` Android del **15 de noviembre de 2026** (`feature/caprices`):
@@ -99,6 +101,7 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 | **Autenticación, Registro y `@username` único** | ✅ Completado | ✅ Completado | 🟢 Paridad total |
 | **Amistades en Tiempo Real, Solicitudes y Bloqueos** | ✅ Completado | ✅ Completado | 🟢 Paridad total |
 | **Creación de Caprichos (Pregunta + 2 opciones)** | ✅ Completado | ✅ Completado | 🟢 Paridad total |
+| **Precio opcional del capricho en euros (`price`)** | ⚠️ Falta alinear el modelo con el campo opcional y documentos sin precio | ✅ Campo opcional en creación; mostrado en feed, votación y veredicto | 🔵 **Pendiente de paridad Android** |
 | **Diseño de creación oscuro/lima y botón fijo** | ✅ `CapriceScreen` | ✅ `CreateCapriceView`, foto y hoja cámara/galería | 🟢 Paridad total |
 | **Compresión local WebP (800 px / 75%)** | ✅ `ImageCompressor` | ✅ `CapriceImageProcessor` | 🟢 Paridad total |
 | **Almacenamiento Base64 a 0€ (`imageUrl` en Firestore)** | ✅ `Base64ImageStorageRepository` | ✅ `Base64ImageStorageRepository` | 🟢 Paridad total |
