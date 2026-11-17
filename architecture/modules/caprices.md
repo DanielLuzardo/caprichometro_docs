@@ -47,7 +47,7 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
        ▼ (2. Ejecuta el caso de uso del feed social)
 [ 🧠 GetFriendsCapricesUseCase — Descarga y combina las dudas de tus amigos ]
        ├── 1º Pide a GetAcceptedFriendsUseCase los amigos aceptados y sin bloqueo
-       ├── 2º Consulta caprichos por userId y ordena/recorta localmente; en iOS, hasta cuatro peticiones en vuelo
+       ├── 2º Consulta caprichos por userId y ordena/recorta localmente; en iOS, hasta ocho peticiones en vuelo con emisiones parciales
        ├── 3º Une cada duda con el perfil de su autor en CapriceFeedItem (Caprice + UserProfile)
        └── 4º Ordena por fecha descendente y devuelve las 20 dudas más recientes globales
        │
@@ -272,7 +272,7 @@ La lista de UID aceptados llega desde `FriendRequestsViewModel.friends` en `Capr
 
 `FirestoreCapriceRepository` escribe `price` solo cuando existe y todos los lectores iOS de caprichos lo convierten a `Double?`. Los documentos antiguos sin ese campo siguen cargando y no muestran precio. `CapricePriceLabel` lo presenta con formato EUR en español en el feed, la votación activa y el veredicto. No requiere migración, índice ni cambio de reglas. El contrato está en [firebase-data-contract.md](../firebase-data-contract.md); la paridad Android sigue pendiente.
 
-El repositorio sigue recorriendo todas las páginas públicas del servidor: el flujo incremental no limita el total consultado ni garantiza que solo se lea una ventana cercana. No se añadió paginación manual en memoria ni una barra «Cargar más». Android, además, revela cada página en tramos de 5 hasta 20 y ofrece paginación manual. iOS conserva el título solicitado por el usuario, mientras Android muestra «Caprichos más lejanos > 50 km».
+En el estado documentado el 16 de noviembre, General recorría todas las páginas públicas del servidor y todavía no tenía barra «Cargar más». La actualización del 17 de noviembre de este documento añade paginación visual y carga diferida de perfiles; sigue recorriendo todos los documentos públicos para ordenar la cercanía global. iOS conserva el título solicitado por el usuario, mientras Android muestra «Caprichos más lejanos > 50 km».
 
 ## 13. Resultados cerrados en tarjetas del feed iOS (17 de noviembre de 2026)
 
@@ -286,3 +286,24 @@ Al cerrarse una encuesta, las tarjetas de Amigos y General muestran el porcentaj
 4. `FeedPollResult` entrega a la vista el veredicto y los perfiles parciales. `UserAvatarView` reutiliza `UserAvatarStore` para cargar las fotos de perfil y mantiene la inicial como respaldo.
 
 Esta lectura se hace solo para encuestas cerradas que aparecen en pantalla; no añade listeners por tarjeta, campos, colecciones ni cambios en las reglas de Firestore. Android no se contrastó para esta presentación concreta en esta actualización; no se declara paridad total.
+
+## 15. Paginación progresiva de Amigos y General en iOS (17 de noviembre de 2026)
+
+`CapriceFeedView` reutiliza un pie de paginación para ambos feeds. Cada ViewModel enseña 5 caprichos al principio y añade 5 más cada 60 ms hasta completar una página de 20. Después, «Cargar N más» revela la siguiente parte ya almacenada en memoria. El pie informa «Mostrando X de Y caprichos» y permanece oculto mientras se carga o revela una tanda.
+
+### Amigos
+
+1. `CapriceComposition.makeFeedViewModel` crea lecturas `FirestoreSource.cache` y `FirestoreSource.server` separadas.
+2. `GetFriendsCapricesUseCase.observeProgressiveFeed` carga amistades aceptadas una vez. Intenta primero lecturas `FirestoreSource.cache` y emite subtotales no vacíos según terminan las consultas; después repite con `FirestoreSource.server` y emite el resultado completo confirmado. Mantiene hasta ocho consultas concurrentes, un máximo de 100 caprichos por amigo y 200 en el feed, ordenados por fecha descendente e ID.
+3. `CapriceFeedViewModel` conserva el resultado confirmado al refrescar hasta recibir la respuesta completa del servidor. El pie permite revelar páginas en memoria sin repetir esas consultas.
+
+El adaptador actual filtra por `userId`, descarga los documentos de ese amigo y ordena/aplica el límite en memoria; por tanto, `limit` no reduce las lecturas de Firestore. La paginación de la interfaz tampoco es paginación real de servidor.
+
+### General
+
+1. `FirestoreNearbyCapriceRepository.streamDiscoverableCaprices` conserva la lectura local y la consulta de servidor con primera tanda de 5 y cursores de 20.
+2. `GetNearbyCapricesUseCase.observeCandidates` filtra candidatos propios, bloqueados, amistades aceptadas y documentos sin `nearbyCell`, y ordena distancia ascendente, fecha descendente e ID. `NearbyCapriceCandidate` mantiene la publicación y distancia sin resolver el autor.
+3. `NearbyCapriceFeedViewModel` hidrata autores únicamente para los caprichos que va a revelar, en lotes máximos de 5. Al solicitar más, hidrata y muestra la página siguiente. Las tarjetas con perfil inexistente continúan omitiéndose.
+4. El refresco manual conserva la página actual mientras recibe páginas parciales y publica el nuevo orden al finalizar.
+
+Para ordenar globalmente por cercanía, General todavía lee todos los documentos públicos con `nearbyCell`; la paginación visual reduce carga de perfiles e interfaz, pero no limita las lecturas de caprichos ni establece una ventana de distancia. No se modifican el contrato Firestore, reglas ni índices. La distancia privada en Amigos (`locationCell`) y su división visual de 50 km siguen pendientes en iOS.
