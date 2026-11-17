@@ -46,9 +46,10 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
        │
        ▼ (2. Ejecuta el caso de uso del feed social)
 [ 🧠 GetFriendsCapricesUseCase — Descarga y combina las dudas de tus amigos ]
-       ├── 1º Pide a GetAcceptedFriendsUseCase los amigos aceptados y sin bloqueo
-       ├── 2º Consulta caprichos por userId y ordena/recorta localmente; en iOS, hasta ocho peticiones en vuelo con emisiones parciales
-       ├── 3º Une cada duda con el perfil de su autor en CapriceFeedItem (Caprice + UserProfile)
+       ├── Android: GetAcceptedFriendsUseCase resuelve los amigos aceptados y sin bloqueo
+       ├── iOS: reutiliza los UserProfile que FriendRequestsViewModel ya cargó para la sesión
+       ├── Consulta caprichos por userId y ordena/recorta localmente; iOS usa hasta ocho peticiones en vuelo con emisiones parciales
+       ├── Une cada duda con el perfil de su autor en CapriceFeedItem (Caprice + UserProfile)
        └── 4º Ordena por fecha descendente y devuelve las 20 dudas más recientes globales
        │
        ▼ (3. Devuelve la lista al ViewModel)
@@ -153,11 +154,18 @@ Referencia: Android `develop` `2b5dc13` (`FirestoreCapriceRepository`, `GetFrien
 3. **Caché de perfiles del feed.** `CachedUserProfileRepository` decora el puerto existente, conectado desde `CapriceComposition`. Guarda valores por UID durante 60 segundos y se limpia al cambiar de cuenta. No guarda ausencia ni error. El reloj es inyectable; las escrituras delegadas invalidan/actualizan y una revisión impide que lecturas previas repueblen una entrada invalidada. Los adaptadores de amistades/bloqueos siguen verificando acceso.
 4. **Reutilización de Inicio.** `loadIfNeeded(friendIDs:)` no repite cargas correctas para la misma cuenta/amigos, incluso con resultado vacío. La tarea SwiftUI depende de esas identidades y fuerza nueva carga al cambiar. `load()` sigue siendo refresco manual/Reintentar; las versiones y cancelación impiden publicar respuestas antiguas. El diseño se conserva. La recuperación de avisos ya tenía un grupo de tareas y no se modifica.
 
-**Diferencias deliberadas del mecanismo:** Android lanza una petición por amigo y mantiene su caché de perfiles sin expiración explícita; iOS limita a cuatro y usa 60 segundos. Android silencia algunos errores devolviendo listas vacías; iOS conserva sus errores visibles. La paridad corresponde a la consulta simple, concurrencia, reutilización de perfiles y ausencia de recargas al volver a Inicio.
+**Diferencias deliberadas del mecanismo:** Android lanza una petición por amigo y mantiene su caché de perfiles sin expiración explícita; iOS limita a ocho y usa 60 segundos. Android silencia algunos errores devolviendo listas vacías; iOS conserva sus errores visibles. La paridad corresponde a la consulta simple, concurrencia, reutilización de perfiles y ausencia de recargas al volver a Inicio.
 
 **Coste:** ambos enfoques leen todos los documentos del propietario antes de ordenar/limitar localmente. No afirmar que se descargan solo 20/50/1 documentos, ni que reduce lecturas o que será más rápido para cualquier historial. Un historial grande requerirá valorar índices y paginación en otra tarea.
 
 **Verificación:** 19 tests XCTest permanentes en `GetFriendsCapricesUseCaseTests` (5), `CapriceFeedViewModelTests` (7) y `CachedUserProfileRepositoryTests` (7); dobles en `CapriceLoadingTestDoubles.swift`. Se verifica inicio de cuatro peticiones antes de esperar, quinto tras un hueco, orden/límite global, cancelación de hijas, propagación de errores, reutilización, vacío confirmado, refresco, cambio de amigos/cuenta, expiración y coherencia de caché. Target real compilado con `build-for-testing` para iOS Simulator arm64/SDK 27.2; **69 XCTest superados, 0 fallos**, sobre los mismos fuentes en macOS mediante runner temporal, más el ejemplo de Swift Testing. Sin simulador/Canvas ni Firebase real. La forma de la consulta SDK se revisó en código; no se midió latencia de red.
+
+
+### Reutilización de amigos en el feed de iOS (17 de noviembre de 2026)
+
+`FriendRequestsViewModel` carga amigos y solicitudes en paralelo y mantiene la lista de perfiles de la sesión. `CapriceFeedView` espera a `hasLoadedFriends` y entrega esa lista a `CapriceFeedViewModel.loadIfNeeded(friends:)`; las sobrecargas de `GetFriendsCapricesUseCase` reciben los perfiles directamente. De ese modo, la carga del feed no vuelve a consultar y resolver la lista de amistades ni sus perfiles. El caso de uso mantiene las consultas de caprichos cache-first y hasta ocho tareas concurrentes.
+
+Al construir la lista de amigos, `LoadIncomingFriendRequestsUseCase.friends(from:for:)` resuelve hasta ocho perfiles concurrentemente y omite usuarios bloqueados. `FirestoreFriendshipRepository.isBlocked` inicia a la vez las lecturas de bloqueo en ambas direcciones. Esto reduce esperas secuenciales, pero siguen siendo dos lecturas de Firestore por comprobación; no reduce el coste facturable de esas lecturas. No cambia el esquema ni las reglas.
 
 
 ## 7. Chain of Responsibility y Builder en iOS (10 de noviembre de 2026)

@@ -134,6 +134,7 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 | **Abrir el visor de fotos desde el feed** | ✅ Foto de `HomeScreen` abre el visor | ✅ Foto independiente con `PhotoRoute` abre el mismo visor; perfil y capricho conservan su ruta | 🟢 Paridad total |
 | **Tests unitarios de votaciones dentro del repo** | ✅ `VotingUseCasesTest` | ✅ `VotingUseCasesTests` (18) y `ActivePollViewModelTests` (15), dobles y reloj fijo | 🟢 Paridad total |
 | **Optimización de consultas Firestore sin bloqueo de índice compuesto** | ✅ Query simple, orden local, consultas concurrentes, caché de perfiles y feed reutilizado | ✅ Mismo enfoque, hasta ocho peticiones, caché de perfiles 60 s, feed reutilizado y emisiones progresivas | 🟢 Paridad total |
+| **Reutilizar los amigos ya cargados al construir el feed** | ⚠️ `GetFriendsCapricesUseCase` vuelve a derivar amistades/perfiles; reutilizar la lista resuelta de la sesión | ✅ El feed espera a `hasLoadedFriends` y pasa los `UserProfile` existentes a `GetFriendsCapricesUseCase` | 🟠 **Pendiente en Android** |
 | **Validación y construcción (`Chain of Responsibility` + `Builder`)** | ✅ `CapriceValidators` + `Caprice.Builder` | ✅ Cadena de dominio compartida por formulario/Builder y guardado mediante Builder | 🟢 Paridad total |
 | **Compartir Invitación nativa (`Share Sheet`) con `@username`** | ✅ En `AddFriendScreen` | ✅ Hoja nativa con username real y enlace | 🟢 Paridad total |
 | **Enlace HTTPS por username y búsqueda tras login** | ✅ `InviteDeepLink`, GitHub Pages y búsqueda diferida | ✅ Mismo GitHub Pages, scheme, router y búsqueda diferida; solicitud manual | 🟢 Paridad total |
@@ -374,6 +375,15 @@ Mantener el alcance acordado: usar `feature/caprices` dentro de las cinco ramas 
 
 ### Paginación progresiva iOS (17 de noviembre de 2026)
 - [x] **Amigos y General:** ambos feeds muestran primero 5 elementos, revelan tramos de 5 cada 60 ms hasta la página de 20 y ofrecen «Mostrando X de Y caprichos» + «Cargar N más». Amigos emite resultados `.cache` y `.server` según terminan hasta 8 consultas concurrentes, con límite de 100 por amigo y 200 total; General conserva páginas Firestore 5/20 y resuelve perfiles solo para la página visible. Las páginas siguientes se revelan desde memoria.
+
+
+### Optimización iOS del feed de Amigos (17 de noviembre de 2026)
+
+- **Carga paralela de amigos y solicitudes:** `FriendRequestsViewModel` inicia ambas operaciones a la vez, tanto al cargar como al procesar actualizaciones de amistades.
+- **Reutilización de perfiles de sesión:** `CapriceFeedView` espera a `FriendRequestsViewModel.hasLoadedFriends` y llama `CapriceFeedViewModel.loadIfNeeded(friends:)`. `GetFriendsCapricesUseCase` recibe esos `UserProfile` y evita volver a resolver la lista de amistades y perfiles para el feed.
+- **Concurrencia conservada:** `LoadIncomingFriendRequestsUseCase.friends(from:for:)` resuelve hasta ocho amigos en paralelo; `FirestoreFriendshipRepository.isBlocked` consulta en paralelo los dos documentos de bloqueo direccionales. La consulta de caprichos mantiene caché primero y hasta ocho amigos concurrentes.
+- **Pendiente de revisar en Android:** comparar `CapriceViewModel.loadFriendsFeed` y `GetFriendsCapricesUseCase` con la lista de amigos que ya mantiene la sesión. Si el feed vuelve a derivar relaciones o buscar perfiles, pasarle la lista resuelta para evitar trabajo duplicado, conservando filtros de amistad/bloqueo, visibilidad y la concurrencia existente. No cambiar esquema ni reglas para esta mejora.
+- **Coste:** el paralelismo reduce tiempo de espera, pero consultar ambos documentos de bloqueo sigue generando dos lecturas. No describirlo como reducción de lecturas o coste.
 
 ### 6. Diferencias pendientes en los feeds iOS respecto a Android
 - [ ] **Excluir amigos aceptados de General en Android:** iOS ya oculta en General las publicaciones de amigos aceptados y las mantiene en Amigos. Replicar esta regla en Android si se mantiene como comportamiento común del producto.
