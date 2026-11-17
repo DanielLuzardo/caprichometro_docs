@@ -267,3 +267,16 @@ Implementado en `feature/caprices`, commit iOS `461a95b`. La pestaña y los text
 La lista de UID aceptados llega desde `FriendRequestsViewModel.friends` en `CapriceFeedView`. `NearbyCapriceFeedViewModel` incorpora esos UID a su identidad de caché y vuelve a consultar General cuando cambia. Al aceptar a alguien, sus publicaciones desaparecen de General; al eliminar la amistad, su publicación pública puede volver a aparecer en el siguiente lote. El filtro es de la app y no modifica la consulta ni las reglas Firestore. Android todavía no tiene esta exclusión.
 
 El repositorio sigue recorriendo todas las páginas públicas del servidor: el flujo incremental no limita el total consultado ni garantiza que solo se lea una ventana cercana. No se añadió paginación manual en memoria ni una barra «Cargar más». Android, además, revela cada página en tramos de 5 hasta 20 y ofrece paginación manual. iOS conserva el título solicitado por el usuario, mientras Android muestra «Caprichos más lejanos > 50 km».
+
+## 13. Resultados cerrados en tarjetas del feed iOS (17 de noviembre de 2026)
+
+Al cerrarse una encuesta, las tarjetas de Amigos y General muestran el porcentaje de cada opción, resaltan la ganadora y colocan hasta tres avatares de los primeros votantes de cada opción junto a su porcentaje. Si hay más votantes, `+N` resume los perfiles no mostrados. En empate se muestran los avatares por opción sin marcar una ganadora; sin votos se indica que nadie votó.
+
+### Flujo
+
+1. `CapriceFeedView` actualiza el reloj de la tarjeta y pide el resultado cuando detecta que el capricho venció; si la tarjeta ya estaba cerrada al entrar en el feed, lo carga de inmediato.
+2. `FeedPollResultViewModel` conserva los resultados en memoria durante la vida de la pantalla y evita lecturas repetidas para la misma tarjeta.
+3. `GetFeedPollResultUseCase` consulta `VoteRepository.getVotes`, calcula `VoteSummary` y `StandardVerdictStrategy`, y busca como máximo los tres primeros perfiles por opción, ordenados por la fecha del voto. Un perfil inexistente no impide mostrar los porcentajes.
+4. `FeedPollResult` entrega a la vista el veredicto y los perfiles parciales. `UserAvatarView` reutiliza `UserAvatarStore` para cargar las fotos de perfil y mantiene la inicial como respaldo.
+
+Esta lectura se hace solo para encuestas cerradas que aparecen en pantalla; no añade listeners por tarjeta, campos, colecciones ni cambios en las reglas de Firestore. Android no se contrastó para esta presentación concreta en esta actualización; no se declara paridad total.
