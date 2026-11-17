@@ -103,7 +103,7 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 | **Autenticación, Registro y `@username` único** | ✅ Completado | ✅ Completado | 🟢 Paridad total |
 | **Amistades en Tiempo Real, Solicitudes y Bloqueos** | ✅ Completado | ✅ Completado | 🟢 Paridad total |
 | **Creación de Caprichos (Pregunta + 2 opciones)** | ✅ Completado | ✅ Completado | 🟢 Paridad total |
-| **Precio opcional del capricho en euros (`price`)** | ⚠️ Falta alinear el modelo con el campo opcional y documentos sin precio | ✅ Campo opcional en creación; mostrado en feed, votación y veredicto | 🔵 **Pendiente de paridad Android** |
+| **Precio opcional del capricho en euros (`price`)** | ✅ `Caprice.price`, `CapricePrice` (`es`/`en`), creación, feed, votación y veredicto | ✅ Campo opcional en creación; mostrado en feed, votación y veredicto | 🟢 Paridad total |
 | **Diseño de creación oscuro/lima y botón fijo** | ✅ `CapriceScreen` | ✅ `CreateCapriceView`, foto y hoja cámara/galería | 🟢 Paridad total |
 | **Compresión local WebP (800 px / 75%)** | ✅ `ImageCompressor` | ✅ `CapriceImageProcessor` | 🟢 Paridad total |
 | **Almacenamiento Base64 a 0€ (`imageUrl` en Firestore)** | ✅ `Base64ImageStorageRepository` | ✅ `Base64ImageStorageRepository` | 🟢 Paridad total |
@@ -386,7 +386,7 @@ Mantener el alcance acordado: usar `feature/caprices` dentro de las cinco ramas 
 - **Coste:** el paralelismo reduce tiempo de espera, pero consultar ambos documentos de bloqueo sigue generando dos lecturas. No describirlo como reducción de lecturas o coste.
 
 ### 6. Diferencias pendientes en los feeds iOS respecto a Android
-- [ ] **Excluir amigos aceptados de General en Android:** iOS ya oculta en General las publicaciones de amigos aceptados y las mantiene en Amigos. Replicar esta regla en Android si se mantiene como comportamiento común del producto.
+- [x] **Excluir amigos aceptados de General en Android:** Android ya oculta en General las publicaciones de amigos aceptados (`GetNearbyCapricesUseCase` + `CapriceViewModel` con `excludedFriendIds`, invalidando el caché de General al cambiar la lista de amigos en sesión) y las mantiene en Amigos (`154` tests JUnit5 en `35` suites + `lintDebug` 0 errores + `assembleDebug`).
 - [ ] **Distancia aproximada en Amigos (locationCell privada + respaldo users/{uid}.locationCell, sin abrir visibilidad pública) y píldora de ubicación en detalle en iOS:** Android solicita permiso una sola vez al entrar en Inicio, ofrece un banner descartable si se deniega, recalcula distancias en memoria, sincroniza la celda privada del perfil y resuelve distancia/localidad en tarjetas y detalle. iOS muestra distancia en General, pero aún no sincroniza ni usa locationCell privado en Amigos ni tiene la píldora correspondiente en el detalle de caprichos de Amigos.
 - [ ] **Abrir perfiles de autores desconocidos desde General en iOS:** Android permite abrir GeneralAuthorProfileSheet desde General y llegar a búsqueda/solicitud en «Tu gente»; iOS todavía representa esos autores sin habilitar su perfil desde las tarjetas públicas.
 - [ ] **Secciones de 50 km en Amigos y paridad del divisor en iOS:** General ya muestra primero los elementos de hasta 50 km sin cabecera y después los de más de 50 km bajo «Caprichos lejos de ti». Android aplica el corte también a Amigos y usa «Caprichos más lejanos > 50 km»; iOS aún no muestra distancia/secciones en Amigos y conserva el título pedido para General.
