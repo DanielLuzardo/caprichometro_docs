@@ -332,3 +332,10 @@ La implementación actual en Android (`develop` / `feature/caprices`) cierra la 
    - En `ProfileMemoriesTab`, los recuerdos cerrados muestran etiqueta `Pendiente` si falta decisión, ✅/❌ según coincidencia con el ganador por mayoría y un sello circular verde (`Icons.Filled.Verified`) cuando el autor guarda su decisión tras un empate con votos.
 5. **Verificación automatizada en Android:**
    - Cubierto por suites JUnit 5 permanents (`VotingUseCasesTest.kt`, `ActivePollViewModelTest.kt`, `UpdateFinalDecisionUseCaseTest.kt`, `FinalDecisionNotificationsTest.kt`) y smoke tests Compose UI (`CapriceUiSmokeTest.kt` para `ActivePollScreen` y `ResultScreen`), verificados en CI (`.github/workflows/android-ci.yml`).
+
+
+## 🍎 14. Lista de votantes por opción en iOS (17 de noviembre de 2026)
+
+`PollVotersButton` se muestra en `ActivePollView` cuando están disponibles los porcentajes y en `ResultView` cuando hay votos. Usa `ActivePollViewModel.votes`, muestra hasta cuatro avatares de los votos más recientes y el total. Al pulsarlo abre una hoja con todos los votos agrupados en «Votaron A» y «Votaron B», el nombre de usuario y la opción elegida.
+
+`PollVotersViewModel` reutiliza perfiles ya cargados en amistades y resuelve los que faltan mediante `GetUserProfileUseCase`. No vuelve a consultar los votos ni agrega campos, colecciones, índices o reglas. Un perfil ausente no impide mostrar el voto. Android no tiene esta lista en las pantallas `ActivePollScreen` y `ResultScreen` inspeccionadas; queda como diferencia de interfaz para paridad.

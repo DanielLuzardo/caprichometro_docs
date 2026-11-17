@@ -315,3 +315,13 @@ El adaptador actual filtra por `userId`, descarga los documentos de ese amigo y 
 4. El refresco manual conserva la página actual mientras recibe páginas parciales y publica el nuevo orden al finalizar.
 
 Para ordenar globalmente por cercanía, General todavía lee todos los documentos públicos con `nearbyCell`; la paginación visual reduce carga de perfiles e interfaz, pero no limita las lecturas de caprichos ni establece una ventana de distancia. No se modifican el contrato Firestore, reglas ni índices. La distancia privada en Amigos (`locationCell`) y su división visual de 50 km siguen pendientes en iOS.
+
+
+## 16. Pulido visual del feed, creación y detalle iOS (17 de noviembre de 2026)
+
+- La foto de una tarjeta del feed ocupa 230 puntos y se abre tocándola directamente; se quitó el icono de lupa superpuesto. El título conserva su acción separada para abrir el capricho.
+- Las fotos de `ActivePollView` y `ResultView` ocupan 260 puntos, con recorte de relleno y esquinas redondeadas.
+- `CreateCapriceView` registra las áreas de sus campos: un toque fuera de ellos cierra el teclado y tocar otro campo mantiene el foco. El botón fijo deja 45 puntos adicionales respecto a la barra inferior.
+- `ActivePollView` permite volver con un gesto horizontal que empieza en los 28 puntos del borde izquierdo y debe desplazarse al menos 90 puntos, principalmente en horizontal.
+
+Son cambios de presentación e interacción SwiftUI. No cambian el modelo, los casos de uso, el esquema de Firestore ni las reglas. Las diferencias de tamaño respecto a Android quedan registradas en la matriz del [roadmap](../../roadmaps/ROADMAP.md).
