@@ -272,7 +272,7 @@ Implementado en `feature/caprices`, commit iOS `461a95b`. La pestaña y los text
 3. `FirestoreNearbyCapriceRepository.streamDiscoverableCaprices` consulta `caprices` con `nearbyCell != ""` y `order(by: "nearbyCell")`. Primero intenta una lectura local `.cache` y emite los documentos disponibles si hay alguno. Después consulta el servidor: primera página de 5 documentos y páginas posteriores de 20 con `start(afterDocument:)`; deduplica por ID y omite documentos mal formados individualmente. No limita la distancia ni modifica reglas.
 4. Cada lote del servidor incluye los documentos ya recogidos; el caso de uso vuelve a calcular y ordenar los candidatos conocidos por distancia al centro de celda, fecha descendente e ID. La UI se actualiza durante la lectura; el orden final es global al terminar la última página. Mientras carga, cada orden provisional solo cubre lo recibido hasta ese momento.
 5. `CapriceFeedView` muestra los resultados de hasta 50 km primero sin cabecera y, si hay elementos más lejanos, añade «Caprichos lejos de ti» antes del grupo de más de 50 km. El corte se aplica a General, no a Amigos.
-En iOS la lista de UID aceptados llega desde `FriendRequestsViewModel.friends` en `CapriceFeedView` para ocultarlos de General. En Android (`GetNearbyCapricesUseCase`), por decisión de equipo del 17 de noviembre de 2026, se revirtió esa exclusión y vuelven a mostrarse en General las publicaciones públicas (`nearbyCell`) de amigos aceptados, manteniendo únicamente la exclusión de publicaciones propias y de usuarios bloqueados. El filtro es de la app y no modifica la consulta ni las reglas Firestore.
+Android (`a871183`, 17 de noviembre de 2026) e iOS (18 de noviembre de 2026) incluyen en General las publicaciones de amigos aceptados con `nearbyCell` válido. `GetNearbyCapricesUseCase` sigue excluyendo las publicaciones propias y las de autores bloqueados por el usuario. En iOS los UID de amistades se usan para invalidar la caché de General y volver a comprobar bloqueos cuando cambia la lista, por ejemplo, al bloquear a un amigo.
 
 ## 14. Precio opcional del capricho en iOS (17 de noviembre de 2026)
 
@@ -310,7 +310,7 @@ El adaptador actual filtra por `userId`, descarga los documentos de ese amigo y 
 ### General
 
 1. `FirestoreNearbyCapriceRepository.streamDiscoverableCaprices` conserva la lectura local y la consulta de servidor con primera tanda de 5 y cursores de 20.
-2. `GetNearbyCapricesUseCase.observeCandidates` filtra candidatos propios, bloqueados, amistades aceptadas y documentos sin `nearbyCell`, y ordena distancia ascendente, fecha descendente e ID. `NearbyCapriceCandidate` mantiene la publicación y distancia sin resolver el autor.
+2. `GetNearbyCapricesUseCase.observeCandidates` descarta candidatos propios, de autores bloqueados o con `nearbyCell` ausente o inválido, y ordena distancia ascendente, fecha descendente e ID. `NearbyCapriceCandidate` mantiene la publicación y distancia sin resolver el autor.
 3. `NearbyCapriceFeedViewModel` hidrata autores únicamente para los caprichos que va a revelar, en lotes máximos de 5. Al solicitar más, hidrata y muestra la página siguiente. Las tarjetas con perfil inexistente continúan omitiéndose.
 4. El refresco manual conserva la página actual mientras recibe páginas parciales y publica el nuevo orden al finalizar.
 
