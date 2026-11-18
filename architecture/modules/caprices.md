@@ -324,4 +324,4 @@ Para ordenar globalmente por cercanía, General todavía lee todos los documento
 - `CreateCapriceView` registra las áreas de sus campos: un toque fuera de ellos cierra el teclado y tocar otro campo mantiene el foco. El botón fijo deja 45 puntos adicionales respecto a la barra inferior.
 - `ActivePollView` permite volver con un gesto horizontal que empieza en los 28 puntos del borde izquierdo y debe desplazarse al menos 90 puntos, principalmente en horizontal.
 
-Son cambios de presentación e interacción SwiftUI. No cambian el modelo, los casos de uso, el esquema de Firestore ni las reglas. Las diferencias de tamaño respecto a Android quedan registradas en la matriz del [roadmap](../../roadmaps/ROADMAP.md).
+Son cambios de presentación e interacción SwiftUI. No cambian el modelo, los casos de uso, el esquema de Firestore ni las reglas. Android alinea las alturas de imagen (`230.dp` en `HomeFeedComponents` y `260.dp` en `ActivePollScreen` / `ResultScreen`); el resto de detalles queda registrado en la matriz del [roadmap](../../roadmaps/ROADMAP.md).

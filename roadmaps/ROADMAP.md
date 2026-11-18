@@ -103,6 +103,7 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 | **Autenticación, Registro y `@username` único** | ✅ Completado | ✅ Completado | 🟢 Paridad total |
 | **Amistades en Tiempo Real, Solicitudes y Bloqueos** | ✅ Completado | ✅ Completado | 🟢 Paridad total |
 | **Creación de Caprichos (Pregunta + 2 opciones)** | ✅ Completado | ✅ Completado | 🟢 Paridad total |
+| **Precio opcional del capricho en euros (`price`)** | ✅ `Caprice.price`, `CapricePrice` (`es`/`en`), creación, feed, votación y veredicto | ✅ Campo opcional en creación; mostrado en feed, votación y veredicto | 🟢 Paridad total |
 | **Diseño de creación oscuro/lima y botón fijo** | ✅ `CapriceScreen` | ✅ `CreateCapriceView`, foto y hoja cámara/galería | 🟢 Paridad total |
 | **Compresión local WebP (800 px / 75%)** | ✅ `ImageCompressor` | ✅ `CapriceImageProcessor` | 🟢 Paridad total |
 | **Almacenamiento Base64 a 0€ (`imageUrl` en Firestore)** | ✅ `Base64ImageStorageRepository` | ✅ `Base64ImageStorageRepository` | 🟢 Paridad total |
@@ -151,9 +152,9 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 | **Feed Social de Inicio (cache-first, stream progresivo, distancia y `< 50 km` / `> 50 km`)** | ✅ `HomeScreen` (`Amigos`: cache-first + tanda de 5, 20 iniciales con `FeedPaginationFooter`, distancia con `locationCell`, `< 50 km` sin texto / `> 50 km` lejos) | ✅ Cache-first, 5 iniciales + revelado 5/60 ms hasta 20, páginas «Cargar N más» en Amigos y General; perfiles de General bajo demanda | 🔵 **Pendiente en iOS: distancia privada y secciones de 50 km en Amigos** |
 | **Pase de Círculo Privado (tarjeta VIP) y extracción al pegar texto** | ✅ Tarjeta VIP en `AddFriendScreen` y extracción con `InviteDeepLink` | ⚠️ Botón/hoja nativa; sin tarjeta VIP ni extracción al pegar | 🔵 **Falta en iOS** |
 | **Feed público opcional (General)** | ✅ Caché + páginas, orden por distancia y secciones >50 km; incluye publicaciones públicas de amigos aceptados por decisión de equipo | ✅ Caché + páginas, orden por distancia y sección >50 km; aún filtra amigos aceptados | 🔵 **Pendiente en iOS: alinear la inclusión de amigos aceptados en General** |
-| **Foto de la tarjeta del feed: tamaño y acción visual** | ✅ 200 dp, recorte y lupa superpuesta para ampliar | ✅ 230 pt, recorte y toque directo en la foto, sin lupa | 🟠 Diferencia visual documentada: iOS da más espacio a la imagen |
-| **Foto del detalle activo y del veredicto: tamaño visual** | ✅ 200 dp en la pantalla de votación/resultados | ✅ 260 pt en el detalle activo y el veredicto | 🟠 Diferencia visual documentada: iOS usa una foto más alta |
-| **Lista de votantes en votación y resultados** | ⚠️ No aparece en `ActivePollScreen` ni `ResultScreen` inspeccionados | ✅ Vista previa de hasta 4 votantes recientes; hoja completa agrupada por A/B | 🔵 Pendiente de añadir en Android |
+| **Foto de la tarjeta del feed: tamaño y acción visual** | ✅ 230 dp, recorte y lupa superpuesta para ampliar | ✅ 230 pt, recorte y toque directo en la foto, sin lupa | 🟢 Paridad visual de tamaño |
+| **Foto del detalle activo y del veredicto: tamaño visual** | ✅ 260 dp en `ActivePollScreen` y `ResultScreen` | ✅ 260 pt en el detalle activo y el veredicto | 🟢 Paridad total |
+| **Lista de votantes en votación y resultados** | ✅ `PollVotersButton` (hasta 4 avatares) + `PollVotersSheet` agrupada por A/B y `ActivePollViewModel.resolveVoterProfilesIfNeeded` (`157` tests JUnit5 en `36` suites) | ✅ Vista previa de hasta 4 votantes recientes; hoja completa agrupada por A/B | 🟢 Paridad total |
 ---
 
 ## 🗺️ 2. Estado de las Fases del Proyecto
