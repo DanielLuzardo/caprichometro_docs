@@ -70,7 +70,8 @@ app/
 │       └── voting/ (VotingUseCasesTest)
 ├── proguard-rules.pro
 .github/firebase.json
-.github/workflows/android-ci.yml
+.github/workflows/android-ci.yml (CI rápido en push a main/develop)
+.github/workflows/android-e2e-nightly.yml (UI + Firestore Emulator nocturno a las 04:00 UTC con límite temporal y manual)
 shared-docs/ (submódulo git a caprichometro_docs)
 ```
 
