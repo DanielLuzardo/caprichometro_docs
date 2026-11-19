@@ -57,18 +57,19 @@ app/
 │   │   │           ├── (MainActivity, HomeScreen, CapriceScreen, ActivePollScreen, ResultScreen, CapriceViewModel, ActivePollViewModel)
 │   │   │           └── theme/ (Color, Theme, Type)
 │   │   └── res/ (drawables, mipmap-anydpi, values, values-en, xml)
-│   ├── androidTest/java/com/example/caprichometro/ (ExampleInstrumentedTest, UiSmokeTestFixtures, CapriceUiSmokeTest, ProfileAndAuthUiSmokeTest)
+│   ├── androidTest/java/com/example/caprichometro/ (ExampleInstrumentedTest, UiSmokeTestFixtures, CapriceUiSmokeTest, ProfileAndAuthUiSmokeTest, FirestoreIntegrationTest)
 │   └── test/java/com/example/caprichometro/
 │       ├── auth/ (AuthViewModelTest, AuthUseCasesTest)
-│       ├── caprice/ (SaveCapriceUseCaseTest, CapricePatternsTest, CapriceAudienceVisibilityTest, NearbyCellGridTest, GetNearbyCapricesUseCaseTest, GetApproximatePlaceNameUseCaseTest, CapriceNearbyTest, CapriceViewModelNearbyTest, ActivePollViewModelTest, FeedTimeFormattingTest)
+│       ├── caprice/ (SaveCapriceUseCaseTest, CapricePatternsTest, CapriceAudienceVisibilityTest, NearbyCellGridTest, GetNearbyCapricesUseCaseTest, GetApproximatePlaceNameUseCaseTest, CapriceNearbyTest, CapriceViewModelNearbyTest, ActivePollViewModelTest, FeedTimeFormattingTest, GetFeedPollResultUseCaseTest)
 │       ├── data/ (FirestoreCapriceMapperTest)
-│       ├── domain/ (UsernameRulesTest)
+│       ├── domain/ (UsernameRulesTest, CapricePriceTest)
 │       ├── friendship/ (FriendshipUseCasesTest)
 │       ├── notification/ (PollNotificationTest)
 │       ├── profile/ (ProfileViewModelTest, ProfileCategoryTest)
 │       ├── util/ (ImageModelHelperTest, AppLocaleManagerTest)
 │       └── voting/ (VotingUseCasesTest)
 ├── proguard-rules.pro
+.github/firebase.json
 .github/workflows/android-ci.yml
 shared-docs/ (submódulo git a caprichometro_docs)
 ```
