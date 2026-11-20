@@ -178,6 +178,16 @@ CaprichometroTests/
 - `FriendInvitationRouter` conserva el nombre durante el login; `LoggedInView.onOpenURL` navega a Amigos y busca por `searchViewModel.username`. La solicitud y su aceptación siguen siendo manuales y reutilizan los casos existentes. Se conservan las versiones del buscador para descartar respuestas antiguas.
 - Se retiran modelo/puerto/casos/adaptador/pantalla de canje, tokens y uso único. Los enlaces son reutilizables. El parser y las reglas desactivan el sistema anterior; no se eliminan documentos ni cambian otras colecciones. Funciona con Apple gratuita y app instalada, sin Universal Links o instalación diferida. Contrato en [Firebase](../architecture/firebase-data-contract.md).
 
+### Avatar propio y capricho activo en Inicio
+
+- La cabecera muestra la foto propia a la izquierda, Caprichómetro centrado y Amigos a la derecha. Conserva el refresco al arrastrar y sus estados de error. Las tarjetas del feed y los comentarios no se cambian en esta etapa.
+- OwnCapriceAvatarButton reutiliza UserAvatarView/UserAvatarStore, por lo que los cambios de photoUrl siguen viéndose en directo. Sin foto usa la inicial del username cargado.
+- ObserveOwnActiveCapriceUseCase recibe snapshots de OwnCapriceObservationRepository y selecciona el capricho propio más reciente que todavía esté abierto; ignora fechas futuras, documentos inválidos y otros autores. A igualdad de fecha, ordena por ID.
+- FirestoreOwnCapriceObservationRepository consulta caprices por userId y emite también snapshots vacíos, para retirar el anillo si se borra la publicación. La consulta y selección usan los campos existentes; no cambian reglas, índices ni el contrato de Firebase. El snapshot inicial lee el historial propio, como las consultas actuales por autor; no describirlo como una consulta limitada de servidor.
+- OwnActiveCapriceViewModel pertenece a LoggedInView y mantiene una sola escucha por sesión en primer plano, independiente de la carga de amigos. SwiftUI cancela la escucha al pasar a segundo plano o destruir la sesión. El último capricho recién publicado se incorpora inmediatamente y la escucha vuelve a confirmarlo.
+- El contorno lima dura hasta timestamp + cinco minutos. Una tarea de caducidad retira el anillo sin necesitar un nuevo snapshot; también se comprueba el cierre al volver a primer plano y al pulsar. Con anillo, se abre ActivePollView del capricho exacto; sin anillo, se abre la raíz del perfil propio. La pulsación larga permite ir al perfil aun teniendo una duda activa.
+- Se muestran los fallos de la escucha con Reintentar. OwnActiveCapriceTests verifica selección, fecha de cierre, restauración, snapshots vacíos, errores y cambio de cuenta: 10 XCTest superados con los mismos fuentes puros en un paquete SwiftPM temporal para macOS. Las pruebas automatizadas usan dobles y no acreditan Firestore real. Daniel confirmó el funcionamiento de la cabecera el 20 de noviembre de 2026.
+
 ## 6. Validación, pruebas y ejecución
 
 Daniel confirmó el **8 de noviembre de 2026** que ha realizado las comprobaciones manuales de todos los flujos iOS ya implementados. Las notas históricas de esta guía que los dejaban pendientes de revisión manual quedan resueltas por esa confirmación; no representan trabajo abierto.

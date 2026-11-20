@@ -67,6 +67,17 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
 
 ---
 
+### 1.3 Avatar propio y última duda activa en iOS
+
+    LoggedInView (.task por UID, primer plano y reintento)
+        → OwnActiveCapriceViewModel
+        → ObserveOwnActiveCapriceUseCase
+        → OwnCapriceObservationRepository
+        → FirestoreOwnCapriceObservationRepository
+        → caprices.whereField("userId", isEqualTo: uid)
+
+El adaptador emite snapshots completos (incluido vacío). El caso de uso elige la última publicación propia abierta con timestamp + 300.000 ms > ahora. El ViewModel actualiza el avatar y programa su caducidad local; no hace una lectura nueva por segundo. La foto usa la escucha compartida UserAvatarStore. Publicar alimenta inmediatamente recordCreatedCaprice. Pulsar el avatar abre la publicación activa o el perfil propio; los errores de escucha ofrecen reintento. No añade campos, índices ni reglas y no modifica los avisos de amigos.
+
 ## 2. Guía Rápida de Clases del Módulo Caprichos (¿Qué hace cada archivo?)
 
 | Clase (Android `.kt` / iOS `.swift`) | Capa | ¿Qué hace en una frase? |

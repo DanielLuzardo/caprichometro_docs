@@ -159,6 +159,7 @@ Actualización de icono del **11 de noviembre de 2026**: iOS incorpora el logo e
 | **Distancia privada aproximada en Amigos y detalle** | ✅ `locationCell` en capricho/perfil, fila de distancia y ubicación en detalle | ✅ `locationCell` en capricho/perfil, fila de distancia en Amigos y ubicación en votación/veredicto | 🟢 Paridad funcional |
 | **Feed Social de Inicio (cache-first, stream progresivo, distancia y `< 50 km` / `> 50 km`)** | ✅ `HomeScreen` (cache-first + tanda de 5, 20 iniciales, distancia y secciones por 50 km) | ✅ Cache-first, 5 iniciales + revelado 5/60 ms hasta 20, páginas «Cargar N más» en Amigos y General, distancia privada | 🔵 **Pendiente en iOS: secciones de 50 km en Amigos** |
 | **Pase de Círculo Privado (tarjeta VIP) y extracción al pegar texto** | ✅ Tarjeta VIP en `AddFriendScreen` y extracción con `InviteDeepLink` | ⚠️ Botón/hoja nativa; sin tarjeta VIP ni extracción al pegar | 🔵 **Falta en iOS** |
+| **Avatar propio en Inicio con anillo de capricho activo** | La referencia Android `d1e8519` conserva el título Inicio y las acciones de actualizar/amigos | ✅ Foto propia en vivo; Caprichómetro centrado; anillo hasta el cierre, apertura de la última duda propia y acceso al perfil | 🟠 Diferencia visual y funcional iOS en feature/caprices |
 
 ---
 
@@ -353,6 +354,15 @@ El 18 de noviembre de 2026 iOS se alineó con Android (`a871183`) para incluir l
 - [x] General incluye los caprichos con `nearbyCell` de amigos aceptados. También pueden aparecer en Amigos si cumplen el filtro de esa pestaña. General sigue excluyendo los caprichos propios y los autores bloqueados por el usuario.
 - [x] Las tarjetas muestran distancia aproximada; el detalle puede resolver localidad/zona desde el centro de la celda. Usuarios autenticados no amigos pueden votar en publicaciones públicas abiertas, sujetos a las restricciones existentes.
 - [x] La implementación incluida en el commit iOS 461a95b añade el flujo progresivo y la UI descritos; no se modificaron reglas de Firebase.
+
+### Cabecera personal de Inicio en iOS (19 de noviembre de 2026)
+- [x] Avatar de sesión a la izquierda, título Caprichómetro centrado y acceso a Amigos con su contador a la derecha.
+- [x] Contorno lima solo mientras exista un capricho propio abierto. Se elige el más reciente por timestamp e ID, con cierre a los cinco minutos originales.
+- [x] Una escucha propia, snapshots vacíos para borrados, recuperación al abrir la app y actualización inmediata al publicar. La tarea se cancela en segundo plano o al salir de la sesión.
+- [x] Pulsar abre la duda propia exacta; si ya ha caducado o no hay una, abre el perfil propio desde su raíz. Pulsación larga: acceso al perfil sin esperar al cierre.
+- [x] Separación hexagonal: OwnCapriceObservationRepository → ObserveOwnActiveCapriceUseCase → OwnActiveCapriceViewModel → OwnCapriceAvatarButton. Adaptador Firestore con consulta simple por userId; sin cambios del esquema ni de reglas.
+- [x] Daniel confirmó que la cabecera funciona el 20 de noviembre de 2026.
+- Alcance: las publicaciones y los comentarios de la maqueta siguen siendo solo diseño. Referencia Android contrastada: HomeScreen de `d1e8519` aún usa Inicio y acciones actualizar/amigos.
 
 ## 🟡 Pendientes reales — todos al final
 
