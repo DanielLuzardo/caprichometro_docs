@@ -382,3 +382,16 @@ En General, tocar el avatar o `@username` navega a `FriendProfileView` si el aut
 `GetNearbyCapricesUseCase` marca `canOpenAuthorProfile = true` al hidratar los elementos públicos. `CapriceFeedView` usa esa propiedad en las acciones del avatar y del nombre, y conserva el `UserProfile` del propio `CapriceFeedItem`: no hace otra lectura de perfil para abrir la hoja. La hoja enseña el username y la biografía, no recuerdos privados, y ofrece enviar una solicitud.
 
 Para reutilizar el flujo ya existente, la hoja prepara `SearchUserViewModel` con `prepareResult(for:)` usando el perfil recibido; el botón llama a `sendFriendRequest()`, con los mismos estados de carga, solicitud enviada, solicitud existente y errores de la pantalla de búsqueda. No se añaden consultas, colecciones, campos ni reglas de Firestore. El roadmap compartido describe en Android la apertura de `GeneralAuthorProfileSheet` y el acceso a búsqueda/solicitud en «Tu gente», pero queda pendiente revisar su código actual para confirmar si la solicitud también se envía dentro de la hoja. Android debe avisar personalmente a Daniel del comportamiento; si difiere, ambos decidirán qué interacción conservar antes de hacer más cambios.
+
+## 18. Respuestas iniciales según el tipo de capricho en iOS (21 de noviembre de 2026)
+
+`CreateCapriceViewModel` proporciona estos valores iniciales al formulario:
+
+| Tipo | Respuesta 1 | Respuesta 2 | Ejemplo del campo de pregunta |
+| --- | --- | --- | --- |
+| `Compra` | `Sí, cómpratelo` | `No, no te lo compres` | `Ej. ¿Me compro estas zapatillas?` |
+| `Plan` | `Sí, hazlo.` | `No, no lo hagas` | `Ej. ¿Voy a correr?` |
+
+La selección de categoría llama a `selectType(_:)`. El ViewModel compara **las dos** respuestas actuales con los valores predeterminados del tipo anterior. Solo si ambas siguen intactas actualiza las respuestas al par del nuevo tipo; si el usuario ha personalizado cualquiera de ellas, conserva las dos respuestas introducidas. De este modo no se pisan respuestas escritas al alternar Compra/Plan. Los placeholders de pregunta y respuestas siguen el tipo activo. Tras una publicación correcta se limpia el borrador y el formulario vuelve a Compra con sus respuestas iniciales; un error de publicación conserva el borrador.
+
+Esto es comportamiento de presentación y estado del formulario. `Caprice.answer1` y `Caprice.answer2` se guardan como texto normal: no cambia el modelo, la validación, `SaveCapriceUseCase`, el payload de Firestore ni las reglas. El equivalente Android debe seguir el contrato en [roadmaps/ROADMAP.md](../../roadmaps/ROADMAP.md#8-respuestas-iniciales-de-compra-y-plan-en-android).
