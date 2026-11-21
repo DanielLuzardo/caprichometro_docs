@@ -188,6 +188,17 @@ CaprichometroTests/
 - El contorno lima dura hasta timestamp + cinco minutos. Una tarea de caducidad retira el anillo sin necesitar un nuevo snapshot; también se comprueba el cierre al volver a primer plano y al pulsar. Con anillo, se abre ActivePollView del capricho exacto; sin anillo, se abre la raíz del perfil propio. La pulsación larga permite ir al perfil aun teniendo una duda activa.
 - Se muestran los fallos de la escucha con Reintentar. OwnActiveCapriceTests verifica selección, fecha de cierre, restauración, snapshots vacíos, errores y cambio de cuenta: 10 XCTest superados con los mismos fuentes puros en un paquete SwiftPM temporal para macOS. Las pruebas automatizadas usan dobles y no acreditan Firestore real. Daniel confirmó el funcionamiento de la cabecera el 20 de noviembre de 2026.
 
+### Tarjetas sociales del feed y veredicto (20 de noviembre de 2026)
+
+- `CapriceFeedView` da prioridad a la pregunta; usa una tarjeta oscura con borde suave, foto de 250 pt y precio opcional superpuesto abajo a la derecha. Sin imagen, el precio conserva su etiqueta normal.
+- La cabecera muestra avatar y `@username`; debajo, distancia aproximada si está disponible; a la derecha, una sola etiqueta de tiempo («Quedan…» o «Cerró…»). No repite categoría/compra ni antigüedad.
+- Se conserva abrir el perfil desde avatar/nickname, el visor al tocar solo la foto y el detalle desde el resto de la tarjeta. Las respuestas ya no llevan badges A/B; se mantienen el voto activo y los resultados reales de Firestore, con porcentajes, ganador y avatares.
+- `FeedCommentPreviewButton` enseña un comentario de muestra y `FeedCommentsPreviewSheet` muestra ejemplos. El `TextField` «Añade un comentario…» acepta texto temporal en `@State`, pero el botón de envío es decorativo: nada se envía, se consulta o persiste. No hay cambio del contrato Firebase.
+- `ResultView` elimina titulares y frases redundantes, sitúa la pregunta encima de la imagen, hace la foto de 320 pt y coloca la decisión final del autor dentro de la foto, arriba a la izquierda. Si no hay imagen, muestra esa decisión antes de los datos. Las dos opciones comparten una fila, con ganadora/porcentaje arriba y respuesta debajo; su altura se adapta al texto. Se quitó el botón fijo inferior «Volver con mis amigos» y se conserva la flecha superior.
+- `PollVotersView` agrupa por el texto de la respuesta y no repite badges A/B. La ruta de comentarios comparte la presentación en hoja con el perfil de autores de General que no son amigos y conserva ese destino existente.
+- La referencia Android registrada antes de esta actualización es `develop` (`d1e8519`); Adrián debe contrastar su rama actual antes de aplicar los pasos del roadmap. El repositorio Android separado no está montado en este workspace.
+- No se ejecutaron build, XCTest ni comprobación visual para esta actualización.
+
 ## 6. Validación, pruebas y ejecución
 
 Daniel confirmó el **8 de noviembre de 2026** que ha realizado las comprobaciones manuales de todos los flujos iOS ya implementados. Las notas históricas de esta guía que los dejaban pendientes de revisión manual quedan resueltas por esa confirmación; no representan trabajo abierto.
@@ -230,6 +241,15 @@ La consulta real entre cuentas, el banner nativo, la pulsación y el arranque de
 Para compilar y ejecutar pruebas, localiza el proyecto y sus esquemas actuales. En Xcode, usa **Product > Build** (`⌘B`) y **Product > Test** (`⌘U`) con el target y destino adecuados. Si utilizas `xcodebuild`, descubre antes el esquema y un destino disponible; no presupongas un UUID de simulador ni el nombre de un dispositivo concreto.
 
 Un fallo al arrancar el simulador o un problema de codesigning puede impedir la ejecución aunque la lógica compile. Identifica el destino y el error de Xcode antes de modificar el código de la aplicación.
+
+### Integración continua de iOS
+
+- El workflow `.github/workflows/ios-ci.yml` ejecuta `xcodebuild test` al hacer push o abrir una PR hacia `develop` o `main`; también permite el inicio manual. Ignora cambios solo en Markdown o `shared-docs/`.
+- Usa el runner `xcode-27`, el simulador `iPhone 18 Pro` con iOS 27.0 y el esquema compartido `Caprichometro`. Desactiva la firma y el paralelismo de simuladores y ejecuta el target `CaprichometroTests`.
+- Crea en el runner un `GoogleService-Info.plist` ficticio y temporal porque el plist real está excluido de Git. No usa secretos ni accede al proyecto Firebase real; los tests deben seguir usando dobles y no hacer lecturas reales.
+- `GITHUB_TOKEN` solo recibe `contents: read`. `actions/checkout` está fijado a un SHA completo y Dependabot revisa semanalmente las versiones de GitHub Actions.
+- Es un CI rápido de build y pruebas unitarias; no ejecuta pruebas UI/E2E ni un nightly. La primera ejecución queda pendiente hasta subir esta configuración a GitHub.
+
 
 El 7 de noviembre de 2026 compiló el perfil propio básico para iOS Simulator arm64 con SDK 27.2, sin firma ni arranque de simulador. Nueve comprobaciones temporales fuera del repo, con repositorio ficticio, verificaron UID y datos, UID vacío sin consulta, perfil ausente, error de consulta, reintento, ausencia de sesión, cancelación, respuestas fuera de orden y cambio de cuenta. No se accedió a Firebase real ni se añadieron o ejecutaron suites XCTest. La pestaña, la hoja de cuenta y el refresco visual siguen pendientes de comprobación manual.
 
