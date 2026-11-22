@@ -1,5 +1,9 @@
 # 🗺️ Hoja de Ruta Compartida — Caprichómetro (Android e iOS)
 
+> **Actualización del 22 de noviembre de 2026 — índice compuesto `(userId ASC, timestamp DESC)` en Firestore para Android (`ba9f787`):**
+> - **Consulta paginada en servidor (`FirestoreCapriceRepository`):** `fetchSortedCaprices(userId, limit)` pasa a consultar `caprices` con `.whereEqualTo("userId", userId).orderBy("timestamp", DESCENDING).limit(limit)` usando el índice compuesto ya habilitado en Firebase Console (`userId ↑, timestamp ↓`, ID `CICAgOjXh4EK`).
+> - **Caché consciente del límite y fallback seguro:** `userCapricesCache` guarda `fetchedLimit` para reutilizar resultados en memoria o ampliar si se pide una página mayor (p. ej. *Cargar más recuerdos* en Perfil), y ante `FAILED_PRECONDITION` (entorno sin índice) retrocede automáticamente a la ordenación local sin romper la carga. Verificado con `testDebugUnitTest`, `lintDebug` y `compileDebugAndroidTestKotlin` (`BUILD SUCCESSFUL`) y ya integrado en `develop`. iOS puede aprovechar el mismo índice ya creado en Firebase Console cuando lo adopte.
+
 > **Actualización del 21 de noviembre de 2026 — aligeramiento de build, limpieza y sincronización de `develop` en Android (`68497a6`):**
 > - **Dependencias y build:** eliminados `FirebaseStorageImageRepository` y `firebase-storage` (descartado Firebase Storage por plan Blaze) y sustituida la librería pesada `material-icons-extended` por `material-icons-core` + `AppIcons.kt` con únicamente los 12 iconos vectoriales necesarios; corregido el warning de `@param:StringRes` en `ProfileCategory.kt`.
 > - **Ramas y CI:** integrados todos los cambios recientes de Android (`media/image`, paginación de Perfil, modo offline/reintentos, `AuthUseCases.kt` y mejoras de CI) en `develop` (`68497a6`), y añadido `android-ci.yml` en `main` (`55efdd8`) manteniendo `main` sin código nuevo de features hasta cierre de integración.
