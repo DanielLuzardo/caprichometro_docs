@@ -73,12 +73,14 @@
 - [x] **Fugas de `callbackFlow` y caché de imágenes sin límite:** `FirestoreVoteRepository.observeVotes` y `FirestoreCapriceObservationRepository.observeFriendUpdates` cierran el flujo al morir el listener; `FirestoreCapriceMediaRepository` usa `LruCache` acotado a `4 MiB` y `clearCache()` en `invalidateSessionCaches()`.
 - [x] **Bloqueos entrantes en General y fallos en `CastVoteUseCase` / caché de caprichos:** `GetNearbyCapricesUseCase` filtra bloqueos bidireccionales; `CastVoteUseCase` propaga fallos de `getUserVote` en rectificaciones y envuelve `.first()` en `try/catch`; `FirestoreCapriceRepository` usa `rawDocCount` para no truncar páginas con documentos mal formados.
 
-### 🟡 Meh / 🟢 Menores pendientes
-- [ ] `tempCameraUri` usa `remember` en vez de `rememberSaveable` (`CapriceScreen`, `ProfileScreen`).
-- [ ] `ProfileStatsTab` al abrir capricho desde categorías no resuelve `capriceImages`; `selectedTab` no se reinicia al cambiar de usuario en `ProfileScreen`.
-- [ ] Botón de opciones recortado en `MIS AMIGOS` con usernames largos, doble toque en «Añadir» sin bloqueo `isLoading`, y Toast repetido de `requestSentSuccess` en `AddFriendScreen`.
-- [ ] Textos en primera persona al visitar perfil ajeno (`ProfileMemoriesTab`, `ProfileStatsTab`, `ProfileCategoriesSheet`) y `"DECISIÓN FINAL DEL AUTOR"` en `ResultScreen` cuando `isAuthor == true`.
-- [ ] Notificación duplicada al abrir capricho propio expirado en `ActivePollScreen`; error silencioso al fallar «Cargar X más» en Home; `getUserVote` inventa opción `1` si falta el campo; caché `getCached*` sin validar TTL.
+### 🟡 Meh (corregidos el 23 de noviembre de 2026)
+- [x] `tempCameraUri` y `selectedImageUri` migrados a `rememberSaveable` (`CapriceScreen`, `ProfileScreen`).
+- [x] `ProfileStatsTab` resuelve `capriceImages` al abrir caprichos y `selectedTab` usa `rememberSaveable(targetUserId)` en `ProfileScreen`.
+- [x] `AddFriendScreen` / `FriendshipViewModel`: `weight(1f)` + `Ellipsis` en `MIS AMIGOS`, bloqueo `!state.isLoading` en «Añadir» y limpieza de `requestSentSuccess` tras el Toast.
+- [x] Textos neutros en perfiles ajenos (`ProfileMemoriesTab`, `ProfileStatsTab`, `ProfileCategoriesSheet`) y `result_decision_your_final` en `ResultScreen` cuando `isAuthor == true`.
+- [x] Sin notificación duplicada al abrir capricho propio expirado en `ActivePollScreen`; errores visibles al fallar «Cargar X más» en `CapriceViewModel`; `getUserVote` no inventa opción `1`; `getCached*` validan TTL (`FirestoreFriendshipRepository`, `FirestoreUserProfileRepository`).
+
+### 🟢 Menores pendientes (Chill)
 - [ ] Literales sin traducir al inglés (`CapriceLocationPill`, `Geocoder` fijo en `es-ES`, `EsLocale` en `AuthScreen` y textos sueltos en `CapriceScreen`/`ProfileSettingsSheet`), `AppLocaleManager` en API 26–32 al volver a `SYSTEM`, deep link `/invite` sin username, `System.currentTimeMillis()` en `AndroidLocationRepository:261`, y CI (`assembleRelease` ausente en `android-ci.yml`, `NIGHTLY_END_DATE` fija en `2026-12-20`).
 
 ---
