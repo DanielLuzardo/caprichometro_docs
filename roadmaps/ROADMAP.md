@@ -64,14 +64,14 @@
 - [x] **`VotingUseCasesTest` ignorado por Gradle:** estaba en JUnit 4 con encoding Windows-1252 mientras el proyecto usa JUnit 5 (`useJUnitPlatform()`); migrado a JUnit 5 + UTF-8 para que los 7 tests se ejecuten en CI.
 - [x] **Cuentas Auth huérfanas al fallar registro o Google Sign-In:** `FirebaseAuthRepository.register` revierte (`delete()` / `signOut()`) si falla `updateProfile`, y `SignInWithGoogleUseCase` hace `signOut()` si falla `getUserById` o `saveProfile`.
 
-### 🟠 Críticos pendientes
-- [ ] **Cargar más recuerdos offline vacía Perfil:** `ProfileViewModel.loadMoreCaprices()` convierte fallos en `emptyList()` y sobreescribe `caprices` con lista vacía en vez de mostrar error y conservar los cargados.
-- [ ] **Banner offline / reconexión no refresca General:** `MainActivity.triggerReconnectSync` comprueba `isNearbyDiscoveryEnabled` (toggle de Crear) en lugar de `selectedHomeTab == HomeFeedTab.GENERAL`.
-- [ ] **`DisposableEffect` con `state` obsoleto en `HomeScreen`:** al volver de Ajustes tras conceder ubicación, `state.nearbyNeedsLocationPermission` sigue capturado en `false` y no recarga General.
-- [ ] **Razas y estado compartido en `ActivePollViewModel` / `ResultScreen`:** `requestedVoterIds` no se limpia en `initialize()`; `castVote` no valida `caprice.id`/`currentUserId` al volver; `ResultScreen` salta `initialize()` si coincide `caprice.id` heredando `caprice` o `errorMessage` previos de `ActivePollScreen`.
-- [ ] **Navegación Atrás en `MainActivity`:** `add_friend` siempre vuelve a `profile`; `selectedFeedItem` no se limpia al salir de `friend_poll`; avisos de decisión final de amigos vuelven a `profile` en vez de `home`; cerrar sesión fuera de `ProfileScreen` no reinicia rutas locales.
-- [ ] **Fugas de `callbackFlow` y caché de imágenes sin límite:** `FirestoreVoteRepository.observeVotes` y `FirestoreCapriceObservationRepository.observeFriendUpdates` no llaman a `close()` cuando muere el listener por error; `FirestoreCapriceMediaRepository.imageCache` no tiene tope de memoria ni se limpia en `invalidateSessionCaches()`.
-- [ ] **Bloqueos entrantes en General y fallos en `CastVoteUseCase` / caché de caprichos:** `GetNearbyCapricesUseCase` solo filtra bloqueos salientes; `CastVoteUseCase` traga errores de `getUserVote` rompiendo la rectificación y llama `.first()` sin `try/catch`; `FirestoreCapriceRepository` interpreta documentos mal formados como fin de paginación.
+### 🟠 Críticos (corregidos el 23 de noviembre de 2026)
+- [x] **Cargar más recuerdos offline vacía Perfil:** `ProfileViewModel.loadMoreCaprices()` ahora usa `.fold(...)`, conserva los recuerdos ya cargados y muestra `errorMessage` si falla la red.
+- [x] **Banner offline / reconexión no refresca General:** `MainActivity.triggerReconnectSync` comprueba `selectedHomeTab == HomeFeedTab.GENERAL || nearbyFeedItems.isNotEmpty()`.
+- [x] **`DisposableEffect` con `state` obsoleto en `HomeScreen`:** usa `rememberUpdatedState(state.nearbyNeedsLocationPermission)` para recargar General al volver de Ajustes.
+- [x] **Razas y estado compartido en `ActivePollViewModel` / `ResultScreen`:** limpia `requestedVoterIds` al cambiar de capricho, elimina IDs fallidos, añade `hasLoadedVotesForCurrentPoll` para reintentar encuestas expiradas si falló la escucha, valida `caprice.id`/`currentUserId` en `castVote`/`userVoteJob`/`votesJob`, y `ResultScreen` reinicializa con `displayedCaprice` limpiando errores previos de voto.
+- [x] **Navegación Atrás en `MainActivity`:** `previousScreenBeforeAddFriend` devuelve `add_friend` a su origen; `selectedFeedItem` se limpia al salir de `friend_poll`; avisos de decisión final de amigos vuelven a `home`; cerrar sesión reinicia rutas locales.
+- [x] **Fugas de `callbackFlow` y caché de imágenes sin límite:** `FirestoreVoteRepository.observeVotes` y `FirestoreCapriceObservationRepository.observeFriendUpdates` cierran el flujo al morir el listener; `FirestoreCapriceMediaRepository` usa `LruCache` acotado a `4 MiB` y `clearCache()` en `invalidateSessionCaches()`.
+- [x] **Bloqueos entrantes en General y fallos en `CastVoteUseCase` / caché de caprichos:** `GetNearbyCapricesUseCase` filtra bloqueos bidireccionales; `CastVoteUseCase` propaga fallos de `getUserVote` en rectificaciones y envuelve `.first()` en `try/catch`; `FirestoreCapriceRepository` usa `rawDocCount` para no truncar páginas con documentos mal formados.
 
 ### 🟡 Meh / 🟢 Menores pendientes
 - [ ] `tempCameraUri` usa `remember` en vez de `rememberSaveable` (`CapriceScreen`, `ProfileScreen`).
