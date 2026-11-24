@@ -30,12 +30,12 @@
 | :--- | :---: | :---: | :---: |
 | **Almacenamiento de fotos de capricho** | ✅ Nuevas fotos en `caprices/{id}/media/image`, padre con `hasImage`, carga bajo demanda/caché y lectura heredada de `imageUrl` | ✅ Base64 WebP en `caprices/{id}.imageUrl` | 🟠 **Pendiente en iOS: alinear lectura/escritura con la subcolección y sus reglas** |
 | **Abrir autores desconocidos desde General y enviar solicitud** | 📋 Revisar `GeneralAuthorProfileSheet` vs navegación a «Tu gente» | ✅ `GeneralAuthorProfileSheet` envía solicitud directamente | 🟡 Revisar interacción Android y acordar paridad |
-| **Diseño de la sección Amigos: buscador, solicitudes, amigos e invitación** | 📋 Revisar la interfaz actual de `AddFriendScreen` | ✅ `SearchUserView`, tarjetas, contadores y estados | 🟠 **Pendiente comparar y alinear Android visualmente** |
-| **Opciones durante la votación (sin letras A/B)** | ⚠️ Las tarjetas muestran marcadores A/B, progreso y opción seleccionada | ✅ Respuesta y check propio; sin círculo A/B | 🟠 **Pendiente en Android: retirar las letras A/B** |
-| **Resultado cerrado dentro de cada tarjeta del feed** | ✅ `GetFeedPollResultUseCase` + porcentajes, ganadora y avatares | ✅ Porcentajes, avatares y trofeo; sin A/B ni titular «Ganó…/Empate…» | 🟠 **Pendiente en Android: alinear etiquetas y presentación** |
-| **Foto de la tarjeta del feed: tamaño y precio** | ✅ 230 dp, recorte y lupa; precio fuera de la foto | ✅ 250 pt, toque directo sin lupa; precio superpuesto abajo a la derecha | 🟠 **Pendiente en Android: igualar tamaño y posición del precio** |
-| **Foto del veredicto: tamaño visual** | ✅ 260 dp en `ResultScreen` | ✅ 320 pt en el veredicto | 🟠 **Pendiente en Android: foto del veredicto de 320 dp** |
-| **Lista de votantes en votación y resultados** | ✅ `PollVotersButton` + `PollVotersSheet` agrupada por A/B | ✅ Hoja agrupada por texto de respuesta, sin badges A/B | 🟠 **Pendiente en Android: agrupar por respuesta y quitar badges** |
+| **Diseño de la sección Amigos: buscador, solicitudes, amigos e invitación** | ✅ `AddFriendScreen` alineada con tarjetas oscuras, contadores, estados e invitación | ✅ `SearchUserView`, tarjetas, contadores y estados | 🟢 **Paridad total** |
+| **Opciones durante la votación (sin letras A/B)** | ✅ Respuesta y check propio sin círculo A/B | ✅ Respuesta y check propio; sin círculo A/B | 🟢 **Paridad total** |
+| **Resultado cerrado dentro de cada tarjeta del feed** | ✅ `GetFeedPollResultUseCase` + porcentajes, avatares y 🏆 sin A/B | ✅ Porcentajes, avatares y trofeo; sin A/B ni titular «Ganó…/Empate…» | 🟢 **Paridad total** |
+| **Foto de la tarjeta del feed: tamaño y precio** | ✅ 250 dp, toque directo sin lupa; precio superpuesto abajo a la derecha | ✅ 250 pt, toque directo sin lupa; precio superpuesto abajo a la derecha | 🟢 **Paridad total** |
+| **Foto del veredicto: tamaño visual** | ✅ 320 dp en `ResultScreen` | ✅ 320 pt en el veredicto | 🟢 **Paridad total** |
+| **Lista de votantes en votación y resultados** | ✅ `PollVotersSheet` agrupada por texto de respuesta sin badges A/B | ✅ Hoja agrupada por texto de respuesta, sin badges A/B | 🟢 **Paridad total** |
 | **Secciones de 50 km en Amigos** | ✅ Secciones `< 50 km` / `> 50 km` («Caprichos más lejanos > 50 km») | ✅ Distancia en Amigos sin agrupación por 50 km | 🔵 **Pendiente en iOS: secciones de 50 km en Amigos** |
 | **Pase de Círculo Privado (tarjeta VIP) y extracción al pegar** | ✅ Tarjeta VIP en `AddFriendScreen` + `InviteDeepLink` | ⚠️ Hoja nativa sin tarjeta VIP ni extracción al pegar | 🔵 **Falta en iOS** |
 | **Acción de «Ver todas» en Estadísticas > Categorías** | ✅ `ProfileCategoriesSheet` con filtro y apertura de capricho | ⚠️ Texto visual sin hoja interactiva | 🔵 **Falta en iOS** |
