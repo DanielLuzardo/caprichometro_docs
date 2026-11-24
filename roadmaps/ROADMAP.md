@@ -101,6 +101,27 @@ No se modificó Android y esta tarea no afirma que su interfaz actual sea distin
 
 ---
 
+## 🐛 Bugs corregidos en Android (2.ª, 3.ª y 4.ª iteración · 23–24 de noviembre de 2026)
+
+Se separan los hallazgos **compartidos (lógica/Firestore/Auth — revisar en iOS)** de los **exclusivos de Android**:
+
+### ⚠️ Revisar también en iOS (lógica compartida, Firestore, seguridad y escala)
+- [x] **Audiencia selectiva en Amigos cuando también se publica en General (`nearbyCell != null`):** `Caprice.isVisibleInFriendsTo()` separa Amigos y notificaciones de amistad de la visibilidad pública de `General` para no filtrar caprichos a amigos excluidos en `visibleToUserIds`. *(iOS: verificar que `isVisible(to:)` en Amigos/avisos no ignore `visibleToUserIds` cuando `nearbyCell != nil`.)*
+- [x] **Aceptar/rechazar solicitudes en paralelo:** `FirestoreFriendshipRepository.updateFriendshipStatus` exige `status == "pending"` dentro de la transacción y la UI bloquea ambos botones durante el envío. *(iOS: verificar que la transacción de respuesta exija `pending` y deshabilite botones por fila.)*
+- [x] **No cachear veredicto `DECIDED_TIE` / `0` votos ante fallo de red:** `ProfileViewModel` ya no guarda en `verdictCache` ni `voteCountCache` si `getVotes` falla por red, y propaga errores de carga de perfil/caprichos. *(iOS: verificar en Estadísticas/Recuerdos.)*
+- [x] **Cambio de cuenta y notificaciones pendientes (`recipientUserId`):** `MainActivity` ignora avisos cuyo `EXTRA_RECIPIENT_USER_ID` no coincide con `currentUserId` y limpia avisos/alarmas al cerrar sesión; los avisos en foreground llaman a `recordNotification(...)` para no duplicarse al reiniciar. *(iOS: verificar limpieza de avisos pendientes al cambiar de cuenta.)*
+- [x] **Refresco manual de Amigos sin lista en memoria obsoleta y paginación limpia:** `CapriceViewModel` no reutiliza `sessionFriends` en `isManualRefresh = true` y revierte `visiblePageLimit` si falla la carga de siguiente página.
+- [x] **Escala de feeds (`Amigos` y `General`) con miles de usuarios:**
+  - `Amigos`: `BatchCapriceRepository.getCapricesForUsers` agrupa amigos en bloques de 30 con `whereIn("userId", chunk).orderBy("timestamp", DESC)` usando el índice `(userId, timestamp)` (bajando carga fría de `12 s` a `1,7 s` con 7 amigos), y el listener de novedades limita a `orderBy("timestamp", DESC).limit(10)`. *(iOS: valorar `whereIn` por lotes de 30 y límite en escucha/consulta.)*
+  - `General`: consulta primero la cuadrícula 5×5 (25 celdas cercanas) con `whereIn("nearbyCell", ...).orderBy("timestamp", DESC)` antes del respaldo global acotado (bajando de `5,4 s` a `1,5 s`), limita caché local a `50` docs y memoriza bloqueos por flujo. *(iOS: valorar consulta por celdas vecinas antes del barrido global.)*
+- [x] **Límites anti-spam y reglas Firestore (`20k` chars / precio negativo / `WriteBatch`):** Android valida pregunta `<= 200`, opciones `<= 60`, bio `<= 160` y `0 <= price <= 1_000_000`, y las reglas de `media` requieren `getAfter(...)` en `allow create` para `WriteBatch`. *(iOS: alinear mismos límites máximos en UI/dominio.)*
+
+### 🤖 Exclusivos de Android (no aplican a iOS)
+- [x] **Ciclo de vida Compose / Android UI:** bloqueo modal en `deleteAccount` (`isDeletingAccount`), sesión reactiva con `AuthStateListener`, guarda de doble tap síncrona en `CapriceScreen`, cancelación de jobs en `FriendshipViewModel.stopListening()` / `updateSearchQuery`, confirmación al eliminar/bloquear desde `AddFriendScreen`, apertura correcta de `"result"` desde aviso de amigo, y estado `vmState` filtrado por `caprice.id` en `ActivePollScreen`/`ResultScreen`.
+- [x] **Sistema Android / Kotlin:** rotación EXIF y `inSampleSize` en `ImageCompressor` para API 26–27, `CancellationException` relanzada en `FirestoreVoteRepository`/`FirestoreCapriceDetailsRepository`/`GetNotificationCapriceUseCase`, parseo seguro de `timestamp` en `observeVotes`, coordinación de permisos `POST_NOTIFICATIONS` + `ACCESS_COARSE_LOCATION`, `setAutoSelectEnabled(false)` en Google Credential Manager, `rememberSaveable` en `AuthScreen`, `rememberImageModel` con `Base64.decode` en `Dispatchers.Default` y `LazyColumn` en `AddFriendScreen`/`ProfileSettingsSheet`.
+
+---
+
 ## 🎯 Pendientes Abiertos de Producto, Reglas e Infraestructura
 
 - [ ] **Reglas de Firebase en Console:** desplegar `match /media/{mediaId}` con comprobación segura de claves (`'nearbyCell' in caprice` / `!('visibleToUserIds' in caprice)`) y confirmar voto público de no amigos en vivo.
