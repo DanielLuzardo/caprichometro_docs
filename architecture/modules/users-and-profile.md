@@ -50,6 +50,8 @@ Este documento describe la autenticación (email/Google Sign-In + App Check), la
 
 **Interfaz iOS de Amigos (24 de noviembre de 2026):** `SearchUserView` usa un `ScrollView` con `LazyVStack` en orden de encabezado/buscador, solicitudes, amigos e invitación. Las filas usan tarjetas oscuras, iniciales con la paleta de `ProfileStyle` y contadores de sección. Conserva `SearchUserViewModel`, `FriendRequestsViewModel` y `FriendInvitationViewModel`, así como las operaciones de búsqueda, solicitud, aceptar/rechazar, abrir perfil, eliminar, bloquear y compartir. El rediseño solo cambia presentación: no introduce lecturas, escrituras, campos ni reglas de Firestore.
 
+**Autocompletado de usuarios en iOS:** `SearchUserView` solicita hasta diez resultados desde tres caracteres, con demora de 300 ms. `SuggestUsernamesByPrefixUseCase` normaliza, cancela y limita; `FirestoreUserProfileRepository.findUsernames` consulta por rango de IDs en `usernames`. La selección reutiliza la búsqueda exacta; el ViewModel valida consulta/versión y SwiftUI itera por valor. Funciona porque `match /{collection}/{document=**}` concede read/write a usuarios autenticados en casi todas las colecciones, incluyendo `list` de `usernames`; el `allow list: if false` específico no anula ese permiso. Revisar el comodín global antes de tratar las reglas como seguras.
+
 ### 1.3 Flujo de Perfil, Fotos WebP, Recuerdos, Estadísticas y Ajustes (`profile/`)
 
 ```text

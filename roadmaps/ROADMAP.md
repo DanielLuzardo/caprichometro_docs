@@ -2,6 +2,8 @@
 
 > **Actualización del 24 de noviembre de 2026 — interfaz de Amigos en iOS (`feature/friendships`):** `SearchUserView` presenta encabezado, buscador, solicitudes, amigos e invitación en una lista desplazable de tarjetas oscuras. Conserva los ViewModels, búsqueda, solicitudes, navegación a perfiles, eliminar/bloquear e invitación; no cambia Firestore ni la lógica de amistades. **Android pendiente de comparación visual:** revisar `AddFriendScreen` actual y replicar la jerarquía si difiere, conservando operaciones y estados. No se afirma paridad ni cambios Android hasta comprobar su código.
 
+> **Actualización del 24 de noviembre de 2026 — autocompletado de usuarios en iOS (`feature/friendships`):** al escribir al menos tres caracteres, `SearchUserView` solicita hasta diez coincidencias tras 300 ms; seleccionar una reutiliza la búsqueda exacta y el flujo de solicitud existente. `SearchUserViewModel` descarta respuestas canceladas o antiguas y la vista itera usernames por valor para evitar índices obsoletos. La consulta funciona porque la regla general `match /{collection}/{document=**}` autoriza lectura/escritura a cualquier usuario autenticado para casi todas las colecciones; por tanto también autoriza `list` en `usernames`. La regla específica `allow list: if false` no prevalece frente a ese permiso solapado. Esto revela un problema de seguridad global que queda pendiente; no se cambiaron reglas. Android pendiente de comprobar en su repositorio actual.
+
 > **Actualización del 23 de noviembre de 2026 — limpieza de paridad total, sección de bugs Android y corrección de los 5 bugs Muy Críticos:**
 > - Se retiran de este documento las filas y bloques históricos que ya alcanzaron **🟢 Paridad total** en ambas plataformas para mantener el roadmap accionable.
 > - Se añade la sección **[🐛 Bugs detectados en Android](#-bugs-detectados-en-android-auditoría-23-de-noviembre-de-2026)** para que el agente de iOS pueda contrastar si alguno aplica también en su código.
@@ -31,6 +33,7 @@
 | **Almacenamiento de fotos de capricho** | ✅ Nuevas fotos en `caprices/{id}/media/image`, padre con `hasImage`, carga bajo demanda/caché y lectura heredada de `imageUrl` | ✅ Base64 WebP en `caprices/{id}.imageUrl` | 🟠 **Pendiente en iOS: alinear lectura/escritura con la subcolección y sus reglas** |
 | **Abrir autores desconocidos desde General y enviar solicitud** | 📋 Revisar `GeneralAuthorProfileSheet` vs navegación a «Tu gente» | ✅ `GeneralAuthorProfileSheet` envía solicitud directamente | 🟡 Revisar interacción Android y acordar paridad |
 | **Diseño de la sección Amigos: buscador, solicitudes, amigos e invitación** | ✅ `AddFriendScreen` alineada con tarjetas oscuras, contadores, estados e invitación | ✅ `SearchUserView`, tarjetas, contadores y estados | 🟢 **Paridad total** |
+| **Autocompletado por prefijo de `@username` en Amigos** | 📋 Confirmar implementación en el repo Android actual | ✅ Consulta iOS activa gracias a la regla general para usuarios autenticados | 🟠 **Revisar reglas globales**: el comodín permite leer/escribir casi todas las colecciones y hace ineficaz el deny específico |
 | **Opciones durante la votación (sin letras A/B)** | ✅ Respuesta y check propio sin círculo A/B | ✅ Respuesta y check propio; sin círculo A/B | 🟢 **Paridad total** |
 | **Resultado cerrado dentro de cada tarjeta del feed** | ✅ `GetFeedPollResultUseCase` + porcentajes, avatares y 🏆 sin A/B | ✅ Porcentajes, avatares y trofeo; sin A/B ni titular «Ganó…/Empate…» | 🟢 **Paridad total** |
 | **Foto de la tarjeta del feed: tamaño y precio** | ✅ 250 dp, toque directo sin lupa; precio superpuesto abajo a la derecha | ✅ 250 pt, toque directo sin lupa; precio superpuesto abajo a la derecha | 🟢 **Paridad total** |
@@ -123,6 +126,8 @@ Se separan los hallazgos **compartidos (lógica/Firestore/Auth — revisar en iO
 ---
 
 ## 🎯 Pendientes Abiertos de Producto, Reglas e Infraestructura
+
+- [ ] **Seguridad Firestore y búsqueda de usernames:** revisar el comodín `match /{collection}/{document=**}`, que permite lectura/escritura a usuarios autenticados en casi todas las colecciones y hace que el `allow list: if false` de `usernames` no bloquee la búsqueda. Definir permisos por colección y verificar Android.
 
 - [ ] **Reglas de Firebase en Console:** desplegar `match /media/{mediaId}` con comprobación segura de claves (`'nearbyCell' in caprice` / `!('visibleToUserIds' in caprice)`) y confirmar voto público de no amigos en vivo.
 - [ ] **Seguridad de `visibleToUserIds`:** actualmente filtra en cliente; endurecer en `firestore.rules` y consultas antes de considerarla audiencia confidencial.
