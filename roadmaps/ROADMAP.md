@@ -1,5 +1,7 @@
 # 🗺️ Hoja de Ruta Compartida — Caprichómetro (Android e iOS)
 
+> **Actualización del 24 de noviembre de 2026 — interfaz de Amigos en iOS (`feature/friendships`):** `SearchUserView` presenta encabezado, buscador, solicitudes, amigos e invitación en una lista desplazable de tarjetas oscuras. Conserva los ViewModels, búsqueda, solicitudes, navegación a perfiles, eliminar/bloquear e invitación; no cambia Firestore ni la lógica de amistades. **Android pendiente de comparación visual:** revisar `AddFriendScreen` actual y replicar la jerarquía si difiere, conservando operaciones y estados. No se afirma paridad ni cambios Android hasta comprobar su código.
+
 > **Actualización del 23 de noviembre de 2026 — limpieza de paridad total, sección de bugs Android y corrección de los 5 bugs Muy Críticos:**
 > - Se retiran de este documento las filas y bloques históricos que ya alcanzaron **🟢 Paridad total** en ambas plataformas para mantener el roadmap accionable.
 > - Se añade la sección **[🐛 Bugs detectados en Android](#-bugs-detectados-en-android-auditoría-23-de-noviembre-de-2026)** para que el agente de iOS pueda contrastar si alguno aplica también en su código.
@@ -28,6 +30,7 @@
 | :--- | :---: | :---: | :---: |
 | **Almacenamiento de fotos de capricho** | ✅ Nuevas fotos en `caprices/{id}/media/image`, padre con `hasImage`, carga bajo demanda/caché y lectura heredada de `imageUrl` | ✅ Base64 WebP en `caprices/{id}.imageUrl` | 🟠 **Pendiente en iOS: alinear lectura/escritura con la subcolección y sus reglas** |
 | **Abrir autores desconocidos desde General y enviar solicitud** | 📋 Revisar `GeneralAuthorProfileSheet` vs navegación a «Tu gente» | ✅ `GeneralAuthorProfileSheet` envía solicitud directamente | 🟡 Revisar interacción Android y acordar paridad |
+| **Diseño de la sección Amigos: buscador, solicitudes, amigos e invitación** | 📋 Revisar la interfaz actual de `AddFriendScreen` | ✅ `SearchUserView`, tarjetas, contadores y estados | 🟠 **Pendiente comparar y alinear Android visualmente** |
 | **Opciones durante la votación (sin letras A/B)** | ⚠️ Las tarjetas muestran marcadores A/B, progreso y opción seleccionada | ✅ Respuesta y check propio; sin círculo A/B | 🟠 **Pendiente en Android: retirar las letras A/B** |
 | **Resultado cerrado dentro de cada tarjeta del feed** | ✅ `GetFeedPollResultUseCase` + porcentajes, ganadora y avatares | ✅ Porcentajes, avatares y trofeo; sin A/B ni titular «Ganó…/Empate…» | 🟠 **Pendiente en Android: alinear etiquetas y presentación** |
 | **Foto de la tarjeta del feed: tamaño y precio** | ✅ 230 dp, recorte y lupa; precio fuera de la foto | ✅ 250 pt, toque directo sin lupa; precio superpuesto abajo a la derecha | 🟠 **Pendiente en Android: igualar tamaño y posición del precio** |
@@ -38,6 +41,19 @@
 | **Acción de «Ver todas» en Estadísticas > Categorías** | ✅ `ProfileCategoriesSheet` con filtro y apertura de capricho | ⚠️ Texto visual sin hoja interactiva | 🔵 **Falta en iOS** |
 | **Avatar propio en Inicio con anillo activo y comentarios de muestra** | Conserva cabecera Inicio + actualizar/amigos | ✅ Foto en vivo, Caprichómetro centrado, anillo hasta el cierre y comentarios de muestra | 🟠 Diferencia visual iOS |
 | **Optimización de arranque frío, caché TTL/Mutex y listener unificado** | ✅ Compuerta de arranque, listener único por amigo, `Mutex` single-flight | ⚠️ Valorar adoptar partes aplicables en iOS | 🔵 Opcional en iOS |
+
+### Paridad visual de Amigos para Android (`feature/friendships`, solo UI)
+
+iOS ya presenta esta pantalla en `SearchUserView`. Antes de marcar paridad, revisar el código Android actual de `AddFriendScreen`; no asumir que la versión descrita en este documento sigue siendo la última.
+
+1. Ordenar el contenido vertical como **encabezado**, **buscador**, **solicitudes pendientes**, **amigos** e **invitación**.
+2. Dar al buscador una entrada visual prominente. Mantener resultados, errores y estados de envío existentes.
+3. Añadir contador junto a **Solicitudes** y **Amigos**. Usar tarjetas para solicitudes con acciones aceptar/rechazar y para amigos con acceso al perfil y menú de eliminar/bloquear.
+4. Conservar estados de carga, vacío y error; mantener la lista completa de amistades y el refresco actual.
+5. Presentar la invitación en una tarjeta al final y seguir usando el flujo de compartir ya implementado.
+6. Reutilizar `FriendshipViewModel`, estado, listeners y operaciones existentes. Este ajuste no añade colecciones, consultas, datos, permisos ni lógica de amistad.
+
+No se modificó Android y esta tarea no afirma que su interfaz actual sea distinta; la comparación visual de su rama vigente sigue pendiente.
 
 ---
 

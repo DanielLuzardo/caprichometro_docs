@@ -48,6 +48,8 @@ Este documento describe la autenticación (email/Google Sign-In + App Check), la
                    [ ☁️ FirestoreFriendshipRepository — Adaptador Firestore (cache-first + errores reales propagados) ]
 ```
 
+**Interfaz iOS de Amigos (24 de noviembre de 2026):** `SearchUserView` usa un `ScrollView` con `LazyVStack` en orden de encabezado/buscador, solicitudes, amigos e invitación. Las filas usan tarjetas oscuras, iniciales con la paleta de `ProfileStyle` y contadores de sección. Conserva `SearchUserViewModel`, `FriendRequestsViewModel` y `FriendInvitationViewModel`, así como las operaciones de búsqueda, solicitud, aceptar/rechazar, abrir perfil, eliminar, bloquear y compartir. El rediseño solo cambia presentación: no introduce lecturas, escrituras, campos ni reglas de Firestore.
+
 ### 1.3 Flujo de Perfil, Fotos WebP, Recuerdos, Estadísticas y Ajustes (`profile/`)
 
 ```text
