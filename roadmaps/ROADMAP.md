@@ -36,9 +36,9 @@
 | Funcionalidad / Módulo | Android (Adrián) | iOS (Daniel) | Estado Real |
 | :--- | :---: | :---: | :---: |
 | **Almacenamiento de fotos de capricho** | ✅ Nuevas fotos en `caprices/{id}/media/image`, padre con `hasImage`, carga bajo demanda/caché y lectura heredada de `imageUrl` | ✅ Base64 WebP en `caprices/{id}.imageUrl` | 🟠 **Pendiente en iOS: alinear lectura/escritura con la subcolección y sus reglas** |
-| **Abrir autores desconocidos desde General y enviar solicitud** | 📋 Revisar `GeneralAuthorProfileSheet` vs navegación a «Tu gente» | ✅ `GeneralAuthorProfileSheet` envía solicitud directamente | 🟡 Revisar interacción Android y acordar paridad |
+| **Abrir autores desconocidos desde General y enviar solicitud** | ✅ `GeneralAuthorProfileSheet` envía solicitud directamente (y enlace a «Tu gente») | ✅ `GeneralAuthorProfileSheet` envía solicitud directamente | 🟢 **Paridad total** |
 | **Diseño de la sección Amigos: buscador, solicitudes, amigos e invitación** | ✅ `AddFriendScreen` alineada con tarjetas oscuras, contadores, estados e invitación | ✅ `SearchUserView`, tarjetas, contadores y estados | 🟢 **Paridad total** |
-| **Autocompletado por prefijo de `@username` en Amigos** | 📋 Confirmar implementación en el repo Android actual | ✅ Consulta iOS activa gracias a la regla general para usuarios autenticados | 🟠 **Revisar reglas globales**: el comodín permite leer/escribir casi todas las colecciones y hace ineficaz el deny específico |
+| **Autocompletado por prefijo de `@username` en Amigos** | ✅ Sugerencias tras 300 ms al escribir ≥ 3 letras (`FriendshipViewModel` + `AddFriendScreen`) | ✅ Consulta iOS activa gracias a la regla general para usuarios autenticados | 🟠 **Revisar reglas globales**: el comodín permite leer/escribir casi todas las colecciones y hace ineficaz el deny específico |
 | **Opciones durante la votación (sin letras A/B)** | ✅ Respuesta y check propio sin círculo A/B | ✅ Respuesta y check propio; sin círculo A/B | 🟢 **Paridad total** |
 | **Resultado cerrado dentro de cada tarjeta del feed** | ✅ `GetFeedPollResultUseCase` + porcentajes, avatares y 🏆 sin A/B | ✅ Porcentajes, avatares y trofeo; sin A/B ni titular «Ganó…/Empate…» | 🟢 **Paridad total** |
 | **Foto de la tarjeta del feed: tamaño y precio** | ✅ 250 dp, toque directo sin lupa; precio superpuesto abajo a la derecha | ✅ 250 pt, toque directo sin lupa; precio superpuesto abajo a la derecha | 🟢 **Paridad total** |
@@ -105,7 +105,7 @@ No se modificó Android y esta tarea no afirma que su interfaz actual sea distin
 - [x] Sin notificación duplicada al abrir capricho propio expirado en `ActivePollScreen`; errores visibles al fallar «Cargar X más» en `CapriceViewModel`; `getUserVote` no inventa opción `1`; `getCached*` validan TTL (`FirestoreFriendshipRepository`, `FirestoreUserProfileRepository`).
 
 ### 🟢 Menores pendientes (Chill)
-- [ ] Literales sin traducir al inglés (`CapriceLocationPill`, `Geocoder` fijo en `es-ES`, `EsLocale` en `AuthScreen` y textos sueltos en `CapriceScreen`/`ProfileSettingsSheet`), `AppLocaleManager` en API 26–32 al volver a `SYSTEM`, deep link `/invite` sin username y `System.currentTimeMillis()` en `AndroidLocationRepository:261`.
+- [x] Literales sin traducir al inglés (`CapriceLocationPill`, `Geocoder` con `Locale.getDefault()`, `AuthScreen` localizado y textos de `CapriceScreen` en `strings.xml`), `AppLocaleManager` en API 26–32 al volver a `SYSTEM`, deep link `/invite` sin username y `clockMillis()` en `AndroidLocationRepository`.
 - [ ] **Calidad y rendimiento Android (opcional):** subir cobertura unitaria en `CapriceViewModel` (`70.1%`) / `GetFriendsCapricesUseCase` (`77.3%`), ejecutar `:benchmark:connectedBenchmarkAndroidTest` en **dispositivo físico** para métricas reales sin ruido de emulador (y valorar generar Baseline Profile).
 
 ---
