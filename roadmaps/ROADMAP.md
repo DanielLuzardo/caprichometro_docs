@@ -1,5 +1,10 @@
 # 🗺️ Hoja de Ruta Compartida — Caprichómetro (Android e iOS)
 
+> **Actualización del 24 de noviembre de 2026 (noche) — Calidad SonarQube, Cobertura JaCoCo, Macrobenchmark y simplificación de CI en Android (`feature/caprices` y `develop`):**
+> - **SonarQube + Seguridad + Lint (`d1fd50a`, `2fb9369`, `9d14ede`):** plugin `org.sonarqube` actualizado a `7.5.0.8588` para AGP `9.4.1`; `android:usesCleartextTraffic="false"` explícito en `main` y `debug` con `network_security_config.xml` en `debug` limitado a `10.0.2.2`/`localhost`/`127.0.0.1`; `ImageCompressor` migrado a `androidx.exifinterface` y `Bitmap.scale`; eliminados 21 strings sin uso, corregidas elipsis y convertidos 8 `PluralsCandidate` a `<plurals>`. Issues abiertos reducidos de `53` a `5` `MINOR` (0 `MAJOR`, Quality Gate **`OK`**).
+> - **Cobertura JaCoCo (`901cb39`, `adeb381`):** integrado `createDebugUnitTestCoverageReport` en `:sonar`, configuradas exclusiones de Compose UI/wrappers y añadidos tests unitarios para `FriendshipViewModel`, `AuthViewModel`, `AuthSessionUseCases` y `UploadCapriceImageUseCase` (**`69.2%`** cobertura global / **`77.6%`** cobertura de líneas en lógica y ViewModels).
+> - **CI y Macrobenchmark (`11f0780`, `db411ce`, `950270c`, `d3b9dcb`):** eliminado `android-e2e-nightly.yml`, dejado `android-ci.yml` en disparo manual (`workflow_dispatch`), y añadido módulo `:benchmark` (`benchmark-macro-junit4` `1.4.1`) con `StartupBenchmark` y `FeedFrameTimingBenchmark` verificados en emulador API 37.
+
 > **Actualización del 24 de noviembre de 2026 — interfaz de Amigos en iOS (`feature/friendships`):** `SearchUserView` presenta encabezado, buscador, solicitudes, amigos e invitación en una lista desplazable de tarjetas oscuras. Conserva los ViewModels, búsqueda, solicitudes, navegación a perfiles, eliminar/bloquear e invitación; no cambia Firestore ni la lógica de amistades. **Android pendiente de comparación visual:** revisar `AddFriendScreen` actual y replicar la jerarquía si difiere, conservando operaciones y estados. No se afirma paridad ni cambios Android hasta comprobar su código.
 
 > **Actualización del 24 de noviembre de 2026 — autocompletado de usuarios en iOS (`feature/friendships`):** al escribir al menos tres caracteres, `SearchUserView` solicita hasta diez coincidencias tras 300 ms; seleccionar una reutiliza la búsqueda exacta y el flujo de solicitud existente. `SearchUserViewModel` descarta respuestas canceladas o antiguas y la vista itera usernames por valor para evitar índices obsoletos. La consulta funciona porque la regla general `match /{collection}/{document=**}` autoriza lectura/escritura a cualquier usuario autenticado para casi todas las colecciones; por tanto también autoriza `list` en `usernames`. La regla específica `allow list: if false` no prevalece frente a ese permiso solapado. Esto revela un problema de seguridad global que queda pendiente; no se cambiaron reglas. Android pendiente de comprobar en su repositorio actual.
@@ -100,7 +105,8 @@ No se modificó Android y esta tarea no afirma que su interfaz actual sea distin
 - [x] Sin notificación duplicada al abrir capricho propio expirado en `ActivePollScreen`; errores visibles al fallar «Cargar X más» en `CapriceViewModel`; `getUserVote` no inventa opción `1`; `getCached*` validan TTL (`FirestoreFriendshipRepository`, `FirestoreUserProfileRepository`).
 
 ### 🟢 Menores pendientes (Chill)
-- [ ] Literales sin traducir al inglés (`CapriceLocationPill`, `Geocoder` fijo en `es-ES`, `EsLocale` en `AuthScreen` y textos sueltos en `CapriceScreen`/`ProfileSettingsSheet`), `AppLocaleManager` en API 26–32 al volver a `SYSTEM`, deep link `/invite` sin username, `System.currentTimeMillis()` en `AndroidLocationRepository:261`, y CI (`assembleRelease` ausente en `android-ci.yml`, `NIGHTLY_END_DATE` fija en `2026-12-20`).
+- [ ] Literales sin traducir al inglés (`CapriceLocationPill`, `Geocoder` fijo en `es-ES`, `EsLocale` en `AuthScreen` y textos sueltos en `CapriceScreen`/`ProfileSettingsSheet`), `AppLocaleManager` en API 26–32 al volver a `SYSTEM`, deep link `/invite` sin username y `System.currentTimeMillis()` en `AndroidLocationRepository:261`.
+- [ ] **Calidad y rendimiento Android (opcional):** subir cobertura unitaria en `CapriceViewModel` (`70.1%`) / `GetFriendsCapricesUseCase` (`77.3%`), ejecutar `:benchmark:connectedBenchmarkAndroidTest` en **dispositivo físico** para métricas reales sin ruido de emulador (y valorar generar Baseline Profile).
 
 ---
 
@@ -128,8 +134,7 @@ Se separan los hallazgos **compartidos (lógica/Firestore/Auth — revisar en iO
 ## 🎯 Pendientes Abiertos de Producto, Reglas e Infraestructura
 
 - [ ] **Seguridad Firestore y búsqueda de usernames:** revisar el comodín `match /{collection}/{document=**}`, que permite lectura/escritura a usuarios autenticados en casi todas las colecciones y hace que el `allow list: if false` de `usernames` no bloquee la búsqueda. Definir permisos por colección y verificar Android.
-
-- [ ] **Reglas de Firebase en Console:** desplegar `match /media/{mediaId}` con comprobación segura de claves (`'nearbyCell' in caprice` / `!('visibleToUserIds' in caprice)`) y confirmar voto público de no amigos en vivo.
+- [x] **Reglas de Firebase en Console:** desplegado `match /media/{mediaId}` con comprobación segura de claves (`'nearbyCell' in caprice` / `!('visibleToUserIds' in caprice)`).
 - [ ] **Seguridad de `visibleToUserIds`:** actualmente filtra en cliente; endurecer en `firestore.rules` y consultas antes de considerarla audiencia confidencial.
 - [ ] **Decisión sobre `birthday` en registro:** decidir entre persistirlo en `users/{uid}` o retirarlo del formulario.
 - [ ] **Notificaciones push remotas (FCM):** aparcado hasta contar con emisor en servidor (Cloud Functions en Blaze o backend externo).
