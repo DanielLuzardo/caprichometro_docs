@@ -246,7 +246,7 @@ Es presentación en memoria, sin operación de dominio o Firebase. No cambia `Us
        ▼
 [ ProfileViewModel.saveBiography — UID de sesión y perfil propio; descarta resultados antiguos ]
        ▼
-[ UpdateUserBiographyUseCase — Valida UID; admite texto vacío para borrar; llama al puerto ]
+[ UpdateUserBiographyUseCase — Valida UID, texto no vacío y máximo de 160; llama al puerto ]
        ▼
 [ UserProfileRepository.updateBiography(_:for:) ]
        ▼
@@ -261,9 +261,11 @@ Es presentación en memoria, sin operación de dominio o Firebase. No cambia `Us
 
 `bio` es opcional y se interpreta como vacío si falta o no tiene tipo String. No cambia la validez del resto del perfil. El inicializador anterior de `UserProfile` conserva sus llamadas por el valor por defecto. El guardado solo modifica ese campo, sin recrear perfiles ni cambiar username/createdAt. La UI mantiene el borrador ante un error y bloquea acciones simultáneas; una lectura previa no puede sobrescribir una bio recién guardada.
 
-No se rellena la biografía de ejemplo de la fase local. La lectura no es en tiempo real: ocurre al abrir o actualizar. Android `851d2dc` ya adopta `users/{uid}.bio` y la edición parcial. Ambos editores permiten guardar `bio: ""` para borrarla. Android recorta espacios exteriores; iOS conserva el texto introducido. Las pruebas reales entre clientes siguen pendientes. El formato está en el contrato de Firebase.
+No se rellena la biografía de ejemplo de la fase local. La lectura no es en tiempo real: ocurre al abrir o actualizar. Android `851d2dc` ya adopta `users/{uid}.bio` y la edición parcial. Este apartado conserva la implementación y comprobaciones de la edición de biografía de noviembre; su comportamiento de campo vacío es histórico y ya no describe el código actual de iOS. El formato está en el contrato de Firebase.
 
 Actualización del **8 de noviembre de 2026**, directamente en `develop`: `ProfileBiographyEditor` siempre solicita el guardado, también con un borrador vacío; `UpdateUserBiographyUseCase` deja de rechazarlo y se elimina el error `emptyBiography`. Se reutilizan la escritura parcial, la confirmación y los controles de sesión existentes; no cambia el esquema. Compilación con SDK 27.2 y 30 comprobaciones locales de biografía verificadas con repositorios ficticios. La interacción y el guardado real siguen pendientes de prueba en iPhone.
+
+**Comportamiento actual de iOS (24 de noviembre de 2026):** el editor cierra sin escribir si el texto está vacío o solo contiene espacios; `UpdateUserBiographyUseCase` rechaza esos valores y limita la bio a 160 caracteres. Por tanto, no se borra una biografía existente con un guardado vacío.
 
 ### 1.11 Estadísticas iOS — 7 de noviembre de 2026
 

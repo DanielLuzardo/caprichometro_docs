@@ -24,13 +24,13 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
        │                         │
        │                         ▼
        │                   [ 🧠 UploadCapriceImageUseCase ──> 💾 Base64ImageStorageRepository ]
-       │                   (Convierte los bytes WebP en cadena "data:image/webp;base64,...")
+       │                   (Genera la cadena WebP data URI para el documento media)
        │
-       ▼ (4. Persiste el capricho con o sin imageUrl)
+       ▼ (4. Persiste el capricho)
 [ 🧠 SaveCapriceUseCase — Caso de uso que envía el Caprice al repositorio del dominio ]
        │
        ▼
-[ ☁️ FirestoreCapriceRepository — Guarda el documento en la colección raíz caprices/{id} ]
+[ ☁️ FirestoreCapriceRepository — Escribe caprices/{id}; con foto añade media/image y hasImage en el mismo WriteBatch ]
        │
        ▼ (5. Navega automáticamente a la pantalla de votación activa)
 [ ⏱️ ActivePollScreen.kt / ActivePollView.swift — Muestra cuenta atrás de 5 min y programa aviso ]
@@ -103,7 +103,7 @@ Las dos opciones del resultado van en una fila equilibrada, con ancho máximo co
 
 | Clase (Android `.kt` / iOS `.swift`) | Capa | ¿Qué hace en una frase? |
 | --- | --- | --- |
-| `Caprice.kt` / `Caprice.swift` | Domain | Entidad inmutable de una duda (`id`, `userId`, `type`, `question`, `options`, `price?`, `timestamp`, `imageUrl`) y `Builder`. |
+| `Caprice.kt` / `Caprice.swift` | Domain | Entidad inmutable de una duda (`id`, `userId`, `type`, `question`, `options`, `price?`, `timestamp`, `hasImage`, `imageUrl` legado) y `Builder`. |
 | `CapriceFeedItem.kt` / `.swift` | Domain | Modelo que empareja un `Caprice` con el `UserProfile` de su autor para mostrar su `@username` en el feed. |
 | `CapriceValidators.kt` / `.swift` | Domain | Cadena de validadores de pregunta/opciones; iOS conserva el mínimo de seis caracteres y sus reglas actuales. |
 | `CapriceRepository.kt` / `.swift` | Domain | Puerto (interfaz) para guardar un capricho y consultar los últimos caprichos de un usuario. |
@@ -112,11 +112,11 @@ Las dos opciones del resultado van en una fila equilibrada, con ancho máximo co
 | `GetCapricesUseCase.kt` / `.swift` | Application | Obtiene las dudas de un usuario concreto ordenadas de más reciente a más antigua. |
 | `GetFriendsCapricesUseCase.kt` / `.swift` | Application | Cruza tus amigos aceptados con sus dudas en paralelo y devuelve las 20 más recientes del grupo. |
 | `UploadCapriceImageUseCase.kt` / `.swift` | Application | Envía la imagen ya comprimida en WebP al adaptador de almacenamiento y devuelve el `imageUrl`. |
-| `FirestoreCapriceRepository.kt` / `.swift` | Infrastructure | Lee y escribe `caprices`; lectura puntual por `userId`, orden y límite locales sin índice compuesto de usuario/fecha. |
-| `Base64ImageStorageRepository.kt` / `.swift` | Infrastructure | Convierte los bytes WebP en un Data URI `data:image/webp;base64,...` sin coste (0€ / plan Spark). |
+| `FirestoreCapriceRepository.kt` / `.swift` | Infrastructure | Lee y escribe `caprices`; fotos nuevas en `media/image` mediante `WriteBatch`, con `hasImage` en el padre y lectura heredada de `imageUrl`. Lectura puntual por `userId`, orden y límite locales sin índice compuesto de usuario/fecha. |
+| `Base64ImageStorageRepository.kt` / `.swift` | Infrastructure | Convierte los bytes WebP en un Data URI `data:image/webp;base64,...`; Firestore lo guarda en `media/image`, no en el padre para nuevas publicaciones. |
 | `FirebaseStorageImageRepository.kt` | Infrastructure | Adaptador alternativo para subir imágenes a Firebase Cloud Storage cuando se dispone de plan Blaze. |
 | `ImageCompressor.kt` / `CapriceImageProcessor.swift` | Infrastructure | Redimensiona fotos de cámara/galería a máx. 800 px corrigiendo rotación EXIF y comprime a WebP (75%). |
-| `ImageModelHelper.kt` / `CapriceImageView.swift` | UI / Helper | Decodifica y cachea en memoria (`BoundedImageByteCache` 4 MiB / `loadedSource`) las fotos Base64 sin parpadeos. |
+| `ImageModelHelper.kt` / `CapriceImageView.swift` | UI / Helper | Muestra fotos sin parpadeos; Android mantiene `BoundedImageByteCache` (4 MiB) y iOS carga `media/image` con `FirestoreCapriceMediaRepository` (`NSCache` de 4 MiB) y estado de `CapriceMediaStore`. |
 | `CapriceCameraPicker.swift` | UI / Helper (iOS) | Envuelve `UIImagePickerController` en SwiftUI para capturar fotos directamente con la cámara nativa. |
 | `CapriceViewModel.kt` / `CreateCapriceViewModel.swift` + `CapriceFeedViewModel.swift` | UI / Presentation | Gestiona el estado reactivo (`CapriceState`) del formulario y de la carga paginada/progresiva de feeds. |
 | `HomeScreen.kt` / `CapriceFeedView.swift` | UI / Presentation | Inicio con pestañas Amigos/General, tarjetas oscuras, secciones 50 km, paginación 20 en 20 y reloj de 60s. |
@@ -132,7 +132,7 @@ Las dos opciones del resultado van en una fila equilibrada, con ancho máximo co
 1. **Chain of Responsibility (`Validator<T>`):** Cada validador comprueba una regla concreta (`NotBlankValidator` $\to$ `MinLengthValidator` $\to$ `DifferentOptionsValidator`) y delega al siguiente eslabón.
 2. **Builder (`Caprice.Builder`):** Reúne los datos y valida los campos de creación antes de entregar un modelo inmutable. En iOS se conserva el inicializador ordinario para lectura de documentos y fixtures.
 3. **UDF / Estado Reactivo (`StateFlow<CapriceState>` / `@Observable`):** El ViewModel expone interruptores claros (`isFeedLoading` para la carga del feed de amigos, `isLoading` para el botón de publicar) evitando mezclar estados entre pantallas.
-4. **Caché de Imágenes acotada en RAM (`BoundedImageByteCache` — 4 MiB):** Evita decodificar el texto Base64 en cada segundo de la cuenta atrás de `ActivePollScreen` o al hacer scroll en `HomeScreen`, controlando estrictamente la memoria ocupada.
+4. **Caché de imágenes acotada en RAM:** Android usa `BoundedImageByteCache` (4 MiB) para los bytes de imagen. iOS carga la URL desde `media/image` bajo demanda y limita `NSCache` a 4 MiB; ambas cachés se invalidan al cambiar de sesión.
 
 
 ## 4. Visor de fotos iOS — votación y resultados (9 de noviembre de 2026)
@@ -395,3 +395,38 @@ Para reutilizar el flujo ya existente, la hoja prepara `SearchUserViewModel` con
 La selección de categoría llama a `selectType(_:)`. El ViewModel compara **las dos** respuestas actuales con los valores predeterminados del tipo anterior. Solo si ambas siguen intactas actualiza las respuestas al par del nuevo tipo; si el usuario ha personalizado cualquiera de ellas, conserva las dos respuestas introducidas. De este modo no se pisan respuestas escritas al alternar Compra/Plan. Los placeholders de pregunta y respuestas siguen el tipo activo. Tras una publicación correcta se limpia el borrador y el formulario vuelve a Compra con sus respuestas iniciales; un error de publicación conserva el borrador.
 
 Esto es comportamiento de presentación y estado del formulario. `Caprice.answer1` y `Caprice.answer2` se guardan como texto normal: no cambia el modelo, la validación, `SaveCapriceUseCase`, el payload de Firestore ni las reglas. El equivalente Android debe seguir el contrato en [roadmaps/ROADMAP.md](../../roadmaps/ROADMAP.md#8-respuestas-iniciales-de-compra-y-plan-en-android).
+
+## 19. Media subcollection, bloqueo bidireccional y validadores anti-spam en iOS (24 de noviembre de 2026)
+
+### 19.1 Fotos en subcolección `caprices/{id}/media/image`
+
+iOS alinea el almacenamiento de fotos de capricho con Android:
+
+- **Escritura:** `FirebaseCapriceRepository` escribe `hasImage: true` en el documento padre y la imagen (`imageUrl`, `userId`, `createdAt`) en `caprices/{id}/media/image` dentro de un `WriteBatch`.
+- **Lectura:** `FirestoreCapriceMediaRepository` carga la imagen bajo demanda desde la subcolección y limita la caché de URL a 4 MiB con `NSCache`. `GetCapriceMediaUseCase` comparte peticiones concurrentes del mismo `capriceId`.
+- **Vista:** `CapriceMediaStore` (observable) gestiona el estado de carga por capricho. `CapriceImageView`, `ActivePollView`, `ResultView`, `ProfileMemoryCard` y `FeedCommentsPreviewSheet` usan `CapriceMediaStore` en lugar de leer `imageUrl` del documento padre.
+- **Retrocompatibilidad:** Los caprichos sin `hasImage` usan `imageUrl` del documento padre como fallback. `FirestoreCapriceDecoder` resuelve `hasImage` como `true` si el campo está presente o si existe `imageUrl` no vacío.
+- **Limpieza:** `CaprichometroApp` limpia la caché de media al cerrar sesión.
+
+### 19.2 Decoder centralizado
+
+`FirestoreCapriceDecoder` unifica la decodificación de documentos Firestore a `Caprice` en todos los repositorios: `FirestoreCapriceDetailsRepository`, `FirestoreCapriceObservationRepository`, `FirestoreNearbyCapriceRepository` y `FirestoreOwnCapriceObservationRepository`. Elimina la duplicación de lógica de parseo de `timestamp`, `hasImage`, `visibleToUserIds` y `nearbyCell`.
+
+### 19.3 Bloqueo bidireccional en General
+
+`GetNearbyCapricesUseCase.observeCandidates` carga ubicación y bloqueos salientes en paralelo; si falla una de esas dependencias, esa carga del feed falla. Después, `hydrateCandidates` comprueba bloqueos en ambos sentidos por autor y carga el perfil. Si falla la comprobación o la lectura del perfil de un autor, omite solo sus tarjetas (cierre seguro); no deja pasar el capricho por un error de red. El modo progresivo también propaga errores de ubicación/bloqueo inicial y omite autores cuyo bloqueo o perfil no se pudo resolver.
+
+### 19.4 Validadores anti-spam
+
+`CapriceValidators` alinea los límites con Android:
+
+| Campo | Límite |
+| --- | --- |
+| Pregunta | ≤ 200 caracteres |
+| Opción (answer1, answer2) | ≤ 60 caracteres |
+| Precio | 0 – 1 000 000 |
+| Biografía | ≤ 160 caracteres |
+
+La pregunta y las opciones pasan por `CapriceValidators` y `Caprice.Builder`; la UI muestra contadores en vivo. El precio se valida al construir el capricho y la bio mediante `UpdateUserBiographyUseCase` (máximo 160; iOS rechaza valores vacíos).
+
+La escritura de media no añade campos raíz nuevos aparte de `hasImage` ni requiere índices. Las reglas de `media` deben autorizar el `WriteBatch` mediante `getAfter(...)`; este commit solo documenta el comportamiento existente y no cambia reglas.
