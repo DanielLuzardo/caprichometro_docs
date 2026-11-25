@@ -41,7 +41,7 @@ app/
 │   │   │   │   └── (SaveCapriceUseCase, GetCapricesUseCase, GetFriendsCapricesUseCase, GetNearbyCapricesUseCase, GetApproximatePlaceNameUseCase, UploadCapriceImageUseCase, UpdateFinalDecisionUseCase, NotifyFriendCapriceUseCase, ObserveFriendCapricesUseCase, GetNotificationCapriceUseCase)
 │   │   │   └── infrastructure/
 │   │   │       ├── auth/ (FirebaseAuthRepository)
-│   │   │       ├── data/ (FirestoreCapriceMapper, FirestoreCapriceRepository, FirestoreNearbyCapriceRepository, FirestoreFriendshipRepository, FirestoreUserProfileRepository, FirestoreVoteRepository, Base64ImageStorageRepository, FirebaseStorageImageRepository)
+│   │   │       ├── data/ (FirestoreCapriceMapper, FirestoreCapriceRepository, FirestoreNearbyCapriceRepository, FirestoreFriendshipRepository, FirestoreUserProfileRepository, FirestoreVoteRepository, Base64ImageStorageRepository, FirestoreCapriceMediaRepository, FirestoreCapriceDetailsRepository, FirestoreCapriceObservationRepository, SharedPreferencesCapriceNotificationHistoryRepository)
 │   │   │       ├── factory/ (ViewModelFactory - ViewModelProvider.Factory y singleton de dependencias con applicationContext)
 │   │   │       ├── location/ (AndroidLocationRepository, AndroidApproximatePlaceNameRepository)
 │   │   │       ├── security/ (AppCheckInstaller - Debug en debug / Play Integrity en release)
@@ -69,9 +69,8 @@ app/
 │       ├── util/ (ImageModelHelperTest, AppLocaleManagerTest)
 │       └── voting/ (VotingUseCasesTest)
 ├── proguard-rules.pro
-.github/firebase.json
-.github/workflows/android-ci.yml (CI rápido en push a main/develop)
-.github/workflows/android-e2e-nightly.yml (UI + Firestore Emulator nocturno a las 04:00 UTC con límite temporal y manual)
+├── benchmark/ (módulo Android Test de Jetpack Macrobenchmark: StartupBenchmark, FeedFrameTimingBenchmark)
+.github/workflows/android-ci.yml (CI manual bajo demanda via workflow_dispatch)
 shared-docs/ (submódulo git a caprichometro_docs)
 ```
 

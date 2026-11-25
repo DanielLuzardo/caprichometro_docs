@@ -1,5 +1,9 @@
 # 🗺️ Hoja de Ruta Compartida — Caprichómetro (Android e iOS)
 
+> **Actualización del 25 de noviembre de 2026 — Endurecimiento tras auditoría Red-Team en Android (`feature/caprices` y `develop`):**
+> - **Memoria, escala y concurrencia:** `ImageCompressor` usa `decoder.setTargetSize(...)` en Android 9+, `||` en `inSampleSize`, `try/finally` de bitmaps y bucle de calidad para garantizar `< 550 KB` WebP (`< 1 MiB` Firestore); `CapriceViewModel` corrige `controller === friendsController` y añade generación sincronizada en `PagedFeedController`; `GetFriendsCapricesUseCase` pasa `totalLimit` al lote `BatchCapriceRepository` y hace *fail-closed* ante fallo en `isBlocked`; `ObserveFriendCapricesUseCase` aísla errores por listener de amigo; `NotifyFriendCapriceUseCase` y `ActivePollViewModel` limitan concurrencia con `Semaphore`; `FirestoreNearbyCapriceRepository` y `FirestoreVoteRepository` aplican timeouts y límite de `500` votos; `NetworkConnectivityMonitor` verifica `NET_CAPABILITY_VALIDATED` en `onAvailable`; `Geocoder` pre-API 33 usa `withTimeoutOrNull`; `MainActivity` + `PollExpiredReceiver` cancelan notificaciones/alarmas antes de desmontar sesión, limpian `votesJob` al salir y evitan bucles en `/invite`.
+> - **Seguridad, i18n, UI y tests:** `ImageModelHelper` y `UpdateProfilePhotoUseCase` restringen URLs externas en Coil; `Caprice.Builder` valida límites (`200`/`60` chars y precio `0..1_000_000`); `CalculateVerdictUseCase` y `ProfileViewModel` deduplican votos por `voterId` (y `ProfileViewModel` acota `capriceImages` a `54` entradas); `AndroidManifest` fija `allowBackup="false"` y mueve `<profileable>` a `src/benchmark/`; `proguard-rules.pro` limpia `Log.v/d/i` en `release`; eliminado `FirebaseAuthManager`; localizado `CapriceLocationPill` (`formatLocalizedDistanceMeters`), `ResultScreen` (`displayedCaprice`), `HomeScreen` (General) y `GeneralAuthorProfileSheet`; `CapriceUiSmokeTest` añade `GrantPermissionRule(ACCESS_COARSE_LOCATION)`.
+
 > **Actualización del 25 de noviembre de 2026 — carga progresiva de General y escucha unificada de notificaciones en iOS (`feature/caprices`):**
 > - **General:** la caché local emite hasta 50 publicaciones de las 25 celdas cercanas; la primera respuesta de servidor contiene hasta 5 publicaciones de esas celdas y la primera página global de 5. iOS conserva un cursor Firestore y carga páginas globales de 20 cuando el usuario se acerca a los últimos cinco elementos visibles; no impone radio máximo. Los autores se resuelven solo al revelar sus publicaciones en lotes de cinco. El orden por distancia/fecha/ID es exacto entre los candidatos ya descargados; para conocer el orden del conjunto completo hay que recorrer todas las páginas. Eso reduce lecturas iniciales si el usuario se detiene antes, pero una lectura completa puede acabar consultando toda la colección.
 > - **Avisos en vivo:** iOS agrupa alta de capricho y decisión final en un listener por amigo, igual que el flujo descrito para Android. La consulta iOS no lleva `limit(10)` porque debe detectar una decisión final de una publicación antigua; Android conserva ese límite para novedades. El historial y la recuperación al volver siguen separados y evitan duplicados.
@@ -75,19 +79,6 @@
 | **Acción de «Ver todas» en Estadísticas > Categorías** | ✅ `ProfileCategoriesSheet` con filtro y apertura de capricho | ✅ `ProfileCategoryCapricesSheet` filtra los últimos 50 caprichos cargados y abre el poll/resultado | 🟡 **Código iOS listo; build/dispositivo pendiente** |
 | **Avatar propio en Inicio con anillo activo y comentarios de muestra** | Conserva cabecera Inicio + actualizar/amigos | ✅ Foto en vivo, Caprichómetro centrado, anillo hasta el cierre y comentarios de muestra | 🟠 Diferencia visual iOS |
 | **Arranque frío, caché TTL/Mutex y listener unificado** | ✅ Compuerta de arranque, un listener por amigo y `Mutex` single-flight | ✅ Avisos esperan el primer resultado útil/vacío/error de Amigos; composición comparte una tarea de ubicación concurrente | 🟡 **Código iOS listo; build/dispositivo pendiente** |
-
-### Paridad visual de Amigos para Android (`feature/friendships`, solo UI)
-
-iOS ya presenta esta pantalla en `SearchUserView`. Antes de marcar paridad, revisar el código Android actual de `AddFriendScreen`; no asumir que la versión descrita en este documento sigue siendo la última.
-
-1. Ordenar el contenido vertical como **encabezado**, **buscador**, **solicitudes pendientes**, **amigos** e **invitación**.
-2. Dar al buscador una entrada visual prominente. Mantener resultados, errores y estados de envío existentes.
-3. Añadir contador junto a **Solicitudes** y **Amigos**. Usar tarjetas para solicitudes con acciones aceptar/rechazar y para amigos con acceso al perfil y menú de eliminar/bloquear.
-4. Conservar estados de carga, vacío y error; mantener la lista completa de amistades y el refresco actual.
-5. Presentar la invitación en una tarjeta al final y seguir usando el flujo de compartir ya implementado.
-6. Reutilizar `FriendshipViewModel`, estado, listeners y operaciones existentes. Este ajuste no añade colecciones, consultas, datos, permisos ni lógica de amistad.
-
-No se modificó Android y esta tarea no afirma que su interfaz actual sea distinta; la comparación visual de su rama vigente sigue pendiente.
 
 ---
 
