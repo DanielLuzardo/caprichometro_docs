@@ -14,6 +14,7 @@ Este documento describe la arquitectura técnica del temporizador de 5 minutos, 
 3. **Notificaciones de caprichos y decisiones finales de amigos (Android e iOS):**
    - **Con la app abierta (*Escucha unificada en vivo*):**
      - Android agrupa ambos eventos en **1 único listener Firestore por amigo** (`ObserveFriendCapricesUseCase.observeAllUpdates` → `FirestoreCapriceObservationRepository.observeFriendUpdates`): detecta altas (`ADDED` con `timestamp > sinceTimestamp` → `"@usuario ha subido un capricho"`) y cambios de decisión final (`MODIFIED` con `finalDecision` 1 o 2 y `finalDecisionAt > sinceTimestamp` → `"@usuario ya tomó una decisión"`), reduciendo a la mitad las escuchas abiertas respecto a listeners separados.
+     - iOS aplica ahora la misma separación de eventos sobre **1 único listener por amigo** (`ObserveFriendCapricesUseCase.observeAllUpdates` → `FirestoreCapriceObservationRepository.observeFriendUpdates`): filtra el snapshot inicial por fechas para no perder eventos ocurridos justo antes de activar la escucha y procesa altas y decisiones finales posteriores. Mantiene el filtro de audiencia y el historial. iOS no limita la consulta a diez documentos para no perder decisiones de caprichos anteriores.
      - Filtrado por audiencia selectiva (`caprice.isVisibleTo(currentUserId)`): nunca notifica caprichos o decisiones donde el receptor fue excluido de `visibleToUserIds`.
    - **Al abrir la app tras estar fuera (*Recuperación en segundo plano de arranque*):**
      - Tras liberar la compuerta de arranque del feed inicial (para no competir en frío), `NotifyFriendCapriceUseCase` consulta de forma concurrente los caprichos visibles recientes de cada amigo aceptado: recupera la última duda no notificada (`checkAndNotifyUnnotifiedFriendCaprices`) y la última decisión final no notificada (`checkAndNotifyFriendFinalDecisions`), registrando puntos de control separados en `SharedPreferences` / `UserDefaults`.
@@ -122,15 +123,17 @@ Este documento describe la arquitectura técnica del temporizador de 5 minutos, 
 | `CapriceNotificationRepository` | Domain | Puerto para programar los dos avisos locales (inicio y cierre a +5 min) de un capricho propio. |
 | `FriendCapriceNotificationRepository` | Domain | Puerto para emitir notificaciones locales `"@usuario ha subido un capricho"` y decisiones finales. |
 | `CapriceNotificationHistoryRepository` | Domain | Puerto para leer y guardar en preferencias locales cuál fue el último capricho o decisión notificados de cada amigo. |
-| `CapriceObservationRepository` | Domain | Puerto para escuchar en tiempo real nuevos caprichos o decisiones finales publicadas por un amigo. |
+| `CapriceObservationRepository` | Domain | Puerto `observeFriendUpdates` que emite nuevas publicaciones y decisiones finales desde una sola escucha por amigo. |
 | `CapriceDetailsRepository` | Domain | Puerto para descargar un único capricho exacto por su `capriceId` al tocar una notificación. |
 | `ScheduleCapriceNotificationsUseCase` | Application | Solicita permiso de notificaciones y registra el aviso inmediato y el temporizador de 5 minutos. |
-| `ObserveFriendCapricesUseCase` | Application | Escucha a los amigos aceptados mientras la app está abierta filtrando por `visibleToUserIDs`. |
+| `ObserveFriendCapricesUseCase` | Application | `observeAllUpdates` unifica altas y decisiones finales de cada amigo aceptado mientras la app está abierta; se filtra por `visibleToUserIDs`. |
 | `NotifyFriendCapriceUseCase` | Application | Comprueba en el historial local si la duda o decisión del amigo ya fue anunciada y evita duplicados. |
 | `GetNotificationCapriceUseCase` | Application | Descarga el capricho por `capriceId`, comprueba acceso (propio o amigo aceptado/visible) y adjunta su `@username`. |
 | `UserNotificationsCapriceRepository` | Infrastructure | Adaptador iOS que usa `UNUserNotificationCenter` y `UNTimeIntervalNotificationTrigger` para mostrar los banners. |
 | `UserDefaultsCapriceNotificationHistoryRepository` | Infrastructure | Guarda en disco (`UserDefaults`) el historial de `capriceId` y `timestamp` notificado por cuenta y amigo. |
-| `FirestoreCapriceObservationRepository` | Infrastructure | Listener Firestore por `userID` para altas y cambios `MODIFIED` de `finalDecisionAt`. |
+| `FirestoreCapriceObservationRepository` | Infrastructure | Un listener Firestore por `userID`; filtra el snapshot inicial por timestamps y emite altas/decisiones finales nuevas. No limita a diez documentos para conservar decisiones de caprichos anteriores. |
 | `FirestoreCapriceDetailsRepository` | Infrastructure | Lee directamente el documento `caprices/{id}` desde el servidor de Firestore. |
 | `FriendCapriceNotificationsViewModel` | UI / Presentation | Arranca la recuperación inicial y mantiene viva la escucha de amigos mientras la sesión está en primer plano. |
 | `CapriceNotificationRouter` + `NotificationCapriceView` | UI / Presentation | Guarda el `capriceId` pulsado en el banner del sistema y abre la pantalla de ese capricho exacto. |
+
+La escucha unificada reduce dos listeners por amigo a uno. La consulta iOS sigue observando la colección completa de caprichos de cada amigo (`userId == friendID`); esta decisión mantiene la cobertura de decisiones finales antiguas, pero no replica el límite de 10 usado por Android para novedades. La recuperación al volver y el filtro de visibilidad siguen siendo independientes de esta escucha.
