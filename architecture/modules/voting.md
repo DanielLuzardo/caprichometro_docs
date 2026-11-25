@@ -343,3 +343,7 @@ La implementación actual en Android (`develop` / `feature/caprices`) cierra la 
 ### Rectificación del voto antes del cierre (Android, 19 de noviembre de 2026)
 
 Mientras no hayan transcurrido los 5 minutos (`!isPollExpired`), `ActivePollScreen` ofrece al votante (`PollState.Voted`) el botón **«Rectificar mi voto»** con el mismo patrón visual que `FinalDecisionCard` en `ResultScreen`: al pulsarlo muestra la tarjeta de aviso (*«RECTIFICANDO TU VOTO»* + cancelar) y habilita de nuevo las tarjetas A/B para emitir `ActivePollViewModel.castVote(option, allowChange = true)` → `CastVoteUseCase(..., allowChange = true)` → `VoteRepository.updateVote(vote)` (`FirestoreVoteRepository`). Las reglas de Firestore para `caprices/{id}/votes/{voterId}` deben permitir `update` del propio votante además de `create`.
+
+## 🍎 15. Reintento de voto al recuperar conexión en iOS (25 de noviembre de 2026)
+
+Si `ActivePollViewModel.castVote` falla, conserva la opción elegida en `pendingVoteOption` y muestra «Reintentar voto». Al recuperar conexión, o al volver a primer plano con conexión, reenvía esa opción mientras el poll siga abierto. Si no hay red, indica que el reintento se hará al reconectar. Un snapshot confirmado que ya contiene el voto propio limpia la opción pendiente. La escritura continúa usando `CastVoteUseCase` y la transacción idempotente existente; no se crea una cola persistente, no cambia el contrato Firestore y un voto pendiente no se envía después del cierre.

@@ -430,3 +430,9 @@ iOS alinea el almacenamiento de fotos de capricho con Android:
 La pregunta y las opciones pasan por `CapriceValidators` y `Caprice.Builder`; la UI muestra contadores en vivo. El precio se valida al construir el capricho y la bio mediante `UpdateUserBiographyUseCase` (máximo 160; iOS rechaza valores vacíos).
 
 La escritura de media no añade campos raíz nuevos aparte de `hasImage` ni requiere índices. Las reglas de `media` deben autorizar el `WriteBatch` mediante `getAfter(...)`; este commit solo documenta el comportamiento existente y no cambia reglas.
+
+## 20. Arranque del feed y ubicación single-flight en iOS (25 de noviembre de 2026)
+
+- `CapriceFeedViewModel.initialFeedReadyUserID` marca el primer resultado utilizable de Amigos (un lote no vacío de caché/servidor, una respuesta final vacía o un error). `LoggedInView` incluye ese estado en el ID de la observación y no inicia el listener de avisos a amigos antes de ese punto; un fallo del feed no deja los avisos bloqueados indefinidamente.
+- `CapriceComposition` crea una sola instancia de `CoreLocationLocationRepository` y la inyecta a Amigos, General, creación y detalle. Las llamadas concurrentes comparten una tarea de `CLLocationManager`; la caché de ubicación aceptada conserva su vigencia de diez minutos.
+- No cambia el contrato Firestore, la precisión de ubicación ni la sincronización de `locationCell`. Reduce solicitudes duplicadas, pero no es una medición de latencia.
