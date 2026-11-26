@@ -67,31 +67,26 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
 
 ---
 
-### 1.3 Avatar propio y última duda activa en iOS
+### 1.3 Avatar propio y última duda activa (Android e iOS)
 
-    LoggedInView (.task por UID, primer plano y reintento)
-        → OwnActiveCapriceViewModel
-        → ObserveOwnActiveCapriceUseCase
-        → OwnCapriceObservationRepository
-        → FirestoreOwnCapriceObservationRepository
-        → caprices.whereField("userId", isEqualTo: uid)
+    iOS: LoggedInView (.task por UID, primer plano y reintento) -> OwnActiveCapriceViewModel -> FirestoreOwnCapriceObservationRepository
+    Android: MainActivity + CapriceViewModel.latestCaprices (fetchUserCaprices + createCaprice) -> HomeScreen.OwnHomeAvatarButton
 
-El adaptador emite snapshots completos (incluido vacío). El caso de uso elige la última publicación propia abierta con timestamp + 300.000 ms > ahora. El ViewModel actualiza el avatar y programa su caducidad local; no hace una lectura nueva por segundo. La foto usa la escucha compartida UserAvatarStore. Publicar alimenta inmediatamente recordCreatedCaprice. Pulsar el avatar abre la publicación activa o el perfil propio; los errores de escucha ofrecen reintento. No añade campos, índices ni reglas y no modifica los avisos de amigos.
+En iOS, el adaptador emite snapshots completos y el caso de uso elige la última publicación propia abierta con `timestamp + 300.000 ms > ahora`. En Android, `HomeScreen` muestra `OwnHomeAvatarButton` en la cabecera con el avatar en vivo y un anillo en lima que descuenta segundo a segundo (`PollTiming.remainingMillis`) mientras exista un capricho propio activo sin lecturas extra de Firestore. En ambos, al pulsar el avatar propio se abre la publicación activa o, si no hay ninguna, el perfil propio.
 
-### 1.4 Tarjeta social del feed y comentarios de muestra en iOS
+### 1.4 Tarjeta social del feed y comentarios de muestra (Android e iOS)
 
-    CapriceFeedView.feedCardContent
+    CapriceFeedView.feedCardContent / HomeFeedComponents.CapriceFeedCard
         ├── cardHeader → avatar/@username, distancia aproximada y estado de tiempo
-        ├── pregunta → abre ActivePollView o ResultView
+        ├── pregunta → abre ActivePollView/ActivePollScreen o ResultView/ResultScreen
         ├── photoButton → FullScreenImageViewer
-        ├── opciones/resultados → FeedPollResultViewModel y datos reales de votos
+        ├── opciones/resultados → porcentajes, avatares y ganador en cerradas
         └── FeedCommentPreviewButton
-              └── FeedSheetRoute.comments
-                    └── FeedCommentsPreviewSheet (muestras locales, sin Firebase)
+              └── FeedCommentsPreviewSheet (muestras locales, sin Firebase)
 
-La cabecera omite categoría/compra y antigüedad para no repetir información ya contenida en la etiqueta de tiempo. La pregunta tiene prioridad visual; la foto mide 250 pt y el precio opcional se superpone abajo a la derecha. Sin imagen, el precio conserva su etiqueta normal. Se preservan las rutas: avatar/nickname abre perfil, tocar la imagen abre solo el visor y tocar el resto de la tarjeta abre el detalle. Las opciones del feed no llevan badges A/B.
+En iOS la cabecera omite categoría/compra y antigüedad; Android conserva la línea breve bajo `@username` junto a la distancia. La foto mide 250 dp/pt y el precio opcional se superpone abajo a la derecha (sin imagen, conserva etiqueta propia), sin badges A/B en las opciones.
 
-`FeedCommentPreviewButton` presenta un comentario de ejemplo; la hoja muestra el contexto y otros ejemplos. El `TextField` inferior acepta un borrador temporal en estado local SwiftUI, y el icono de envío es solo decorativo: no hay repositorio, caso de uso, consulta, envío ni persistencia de comentarios. El cambio queda en Infrastructure y no modifica el contrato de Firestore.
+En ambas plataformas `FeedCommentPreviewButton` presenta un comentario de muestra y abre `FeedCommentsPreviewSheet`, con borrador temporal local en estado de UI y botón de envío puramente visual/local: no hay repositorio, caso de uso, consulta, envío ni persistencia de comentarios en Firestore.
 
 ### 1.5 Presentación del veredicto en iOS
 
