@@ -1,0 +1,8 @@
+{
+  "_documentId": "uid_a_uid_b",
+  "memberIDs": ["uid_a", "uid_b"],
+  "requestedBy": "uid_b",
+  "status": "pending",
+  "createdAtEpochMillis": 1732600000000,
+  "updatedAtEpochMillis": 1732600060000
+}
