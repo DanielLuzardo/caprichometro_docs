@@ -12,7 +12,7 @@ En ambas plataformas las dependencias apuntan siempre **hacia dentro**: ni `Doma
 flowchart TB
     subgraph UI["1. Infrastructure — UI & Presentación"]
         Screens["Compose Screens / SwiftUI Views<br/>(HomeScreen, CapriceScreen, ActivePollScreen, ResultScreen, ProfileScreen, AuthScreen, AddFriendScreen)"]
-        VMs["ViewModels Reactivos (UDF)<br/>(CapriceViewModel, ActivePollViewModel, ProfileViewModel, FriendshipViewModel, AuthViewModel)"]
+        VMs["ViewModels Reactivos (UDF)<br/>(HomeFeedViewModel, CreateCapriceViewModel, ActivePollViewModel, ProfileViewModel, FriendshipViewModel, AuthViewModel)"]
         Screens <-->|"Eventos UI / StateFlow (@Observable)"| VMs
     end
 
@@ -93,7 +93,7 @@ Para mantener cero acoplamiento a frameworks pesados de DI y compilar rápido, a
      AppComposition + CapriceComposition + UserProfileComposition (iOS) ]
        ├── 1. Instancia los Adaptadores (Firestore*, FirebaseAuth*, Base64ImageStorage, AndroidLocation*, History...)
        ├── 2. Inyecta los Adaptadores en cada Caso de Uso (Application Layer)
-       ├── 3. Entrega los Casos de Uso listos a cada ViewModel (AuthViewModel, CapriceViewModel, ActivePollViewModel...)
+       ├── 3. Entrega los Casos de Uso listos a cada ViewModel (AuthViewModel, HomeFeedViewModel, CreateCapriceViewModel, ActivePollViewModel...)
        └── 4. Al cerrar sesión ejecuta invalidateSessionCaches() (limpia caché de perfiles, caprichos y 4 MiB RAM)
 ```
 
@@ -104,8 +104,8 @@ Para mantener cero acoplamiento a frameworks pesados de DI y compilar rápido, a
 | Capa | ¿Qué hace exactamente? | ¿Qué tiene prohibido importar? | Ejemplos reales en el proyecto |
 | --- | --- | --- | --- |
 | **Domain** (`domain/`) | Define **qué** es el negocio: entidades inmutables, reglas puras (`PollTiming`, `PollState`, `VerdictStrategy`, `NearbyCellGrid`, `InviteDeepLink`), validadores y puertos (`*Repository`). | Prohibido importar `android.*`, `androidx.*`, `UIKit`, `SwiftUI` o `com.google.firebase.*`. | `Caprice.kt`, `UserProfile.kt`, `PollTiming.kt`, `PollState.kt`, `VerdictStrategy.kt`, `CapriceValidators.kt`, `CapriceRepository.kt` |
-| **Application** (`application/`) | Contiene los **Casos de Uso (`UseCase`)** divididos por módulo (`auth/`, `friendship/`, `profile/`, `voting/` y caprichos/avisos). Coordina puertos del dominio y devuelve `Result<T>` o `Flow`. | Prohibido importar UI (`Compose`/`SwiftUI`), `Context` de Android o SDKs de Firebase/Sistema. | `SaveCapriceUseCase.kt`, `GetFriendsCapricesUseCase.kt`, `GetNearbyCapricesUseCase.kt`, `CastVoteUseCase.kt`, `UpdateFinalDecisionUseCase.kt`, `ObserveFriendCapricesUseCase.kt`, `DeleteAccountUseCase.kt` |
-| **Infrastructure** (`infrastructure/`) | Implementa adaptadores tecnológicos y la UI reactiva: pantallas modulares (`ui/home/`, `ui/caprice/`, `ui/profile/`, `ui/components/`), `ViewModels`, Firestore, Auth, `AlarmManager`, ubicación aproximada (`ACCESS_COARSE_LOCATION`) y compresión WebP. | Nada (es la capa exterior que adapta frameworks y SDKs hacia los puertos del dominio). | `FirestoreCapriceRepository.kt`, `FirestoreVoteRepository.kt`, `AndroidLocationRepository.kt`, `HomeScreen.kt`, `ProfileScreen.kt`, `ResultScreen.kt`, `PollNotificationScheduler.kt`, `AppCheckInstaller.kt` |
+| **Application** (`application/`) | Contiene los **Casos de Uso (`UseCase`)** divididos por módulo (`auth/`, `caprice/`, `friendship/`, `notification/`, `profile/`, `voting/`). Coordina puertos del dominio y devuelve `Result<T>` o `Flow`. | Prohibido importar UI (`Compose`/`SwiftUI`), `Context` de Android o SDKs de Firebase/Sistema. | `SaveCapriceUseCase.kt`, `GetFriendsCapricesUseCase.kt`, `GetNearbyCapricesUseCase.kt`, `CastVoteUseCase.kt`, `UpdateFinalDecisionUseCase.kt`, `ObserveFriendCapricesUseCase.kt`, `DeleteAccountUseCase.kt` |
+| **Infrastructure** (`infrastructure/`) | Implementa adaptadores tecnológicos y la UI reactiva: pantallas modulares (`ui/app/`, `ui/home/`, `ui/caprice/`, `ui/voting/`, `ui/friendship/`, `ui/profile/`, `ui/components/`, `ui/theme/`), `ViewModels`, Firestore, Auth, `AlarmManager`, ubicación aproximada (`ACCESS_COARSE_LOCATION`) y compresión WebP. | Nada (es la capa exterior que adapta frameworks y SDKs hacia los puertos del dominio). | `FirestoreCapriceRepository.kt`, `FirestoreVoteRepository.kt`, `AndroidLocationRepository.kt`, `CapriceApp.kt`, `HomeScreen.kt`, `ProfileScreen.kt`, `ResultScreen.kt`, `PollNotificationScheduler.kt`, `AppCheckInstaller.kt` |
 
 ---
 
@@ -144,4 +144,4 @@ La documentación funcional y técnica de Caprichómetro se divide en **5 docume
 
 - **Seguridad y permisos mínimos:** `AndroidManifest.xml` solo declara ubicación aproximada (`ACCESS_COARSE_LOCATION`), las coordenadas exactas nunca se persisten (solo celdas `v1_<latIdx>_<lonIdx>` de `0.05°`), y `AppCheckInstaller` protege los backends con **Debug Provider** en desarrollo y **Play Integrity** en compilaciones `release`.
 - **Compilación Release optimizada (`app/build.gradle.kts`):** `isMinifyEnabled = true` + `isShrinkResources = true` + `app/proguard-rules.pro` (R8/ProGuard) y caché de decodificación Base64 acotada estrictamente en RAM (`BoundedImageByteCache`: máx. `4 MiB`).
-- **Testing e Integración Continua (`.github/workflows/android-ci.yml`):** la suite automatizada en Android valida el núcleo puro, mappers, ViewModels, reglas de visibilidad/ubicación y UI mediante **147 tests unitarios (JUnit 5 + MockK + Coroutines Test + AssertJ) distribuidos en 32 suites**, más **tests de humo Compose UI (`CapriceUiSmokeTest`)** y verificación continua de **`lintDebug` (`0` errores)**.
+- **Testing e Integración Continua (`.github/workflows/android-ci.yml`):** la suite automatizada en Android valida el núcleo puro, fronteras arquitectónicas (`HexagonalBoundariesTest`), contratos compartidos (`FirebaseDataContractTest`), mappers, ViewModels y reglas de visibilidad/ubicación mediante **197 tests unitarios (JUnit 5 + MockK + Coroutines Test + AssertJ) distribuidos en 42 suites**, más **tests de humo Compose UI (`CapriceUiSmokeTest`, `ProfileAndAuthUiSmokeTest`)** y verificación continua de **`lintDebug` (`0` errores)**.
