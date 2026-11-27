@@ -1,0 +1,12 @@
+{
+  "_documentId": "cap_contract_nearby",
+  "userId": "uid_author_1",
+  "type": "Plan",
+  "question": "¿Concierto acústico en el centro esta noche?",
+  "answer1": "Voy seguro",
+  "answer2": "Paso hoy",
+  "timestamp": 1732641000000,
+  "hasImage": false,
+  "nearbyCell": "v1_2608_3525",
+  "locationCell": "v1_2608_3525"
+}

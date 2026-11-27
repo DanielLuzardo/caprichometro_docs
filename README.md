@@ -12,6 +12,7 @@ Guías y contrato de datos compartidos de Caprichómetro para Android e iOS. Las
 | [Guía iOS](agent-guides/ios.md) | Particularidades de SwiftUI, composición y pruebas de iOS. |
 | [Roadmap Android y ampliación iOS](roadmaps/ROADMAP.md) | Hoja de ruta compartida, estado real por plataforma, auditoría técnica y tareas pendientes. |
 | [Contrato de Firebase](architecture/firebase-data-contract.md) | Colecciones, campos, estados de amistad, ubicación aproximada (`nearbyCell` / `locationCell`) y bloqueos. |
+| [Fixtures JSON de Contrato](contracts/README.md) | JSON canónicos compartidos entre Android e iOS para pruebas unitarias de mapeo e invariantes Firestore. |
 | [Decisiones Técnicas (ADRs)](architecture/decisions/README.md) | Registro inicial de decisiones de diseño (*Base64/Spark*, *privacidad por celdas 0,05°*, *cache-first sin backend*). |
 | [Módulos de Arquitectura](architecture/README.md) | Índice de arquitectura: Hexagonal, Usuarios/Perfil, Caprichos, Votaciones (`voting.md`) y Notificaciones. |
 | [Arquitectura Hexagonal](architecture/modules/hexagonal-architecture.md) | Capas, diagrama de dependencias, patrones de diseño, fábrica manual y QA/CI. |
@@ -28,6 +29,7 @@ agent-guides/             Instrucciones comunes y de cada plataforma.
 product/                  Carpeta reservada para flujos de producto.
 architecture/             Contrato de datos compartido, rendimiento y arquitecturas modulares.
 architecture/decisions/   Registro inicial de decisiones técnicas (ADR-001..003).
+contracts/                Fixtures JSON canónicos compartidos para validar el esquema Firestore.
 development/              Convenciones de Git.
 roadmaps/                 Hoja de ruta y paridad por plataforma.
 ```
