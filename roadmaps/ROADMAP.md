@@ -87,7 +87,7 @@
 | **Avatar propio en Inicio con anillo activo y comentarios de muestra** | ✅ Cabecera limpia (`OwnHomeAvatarButton` + `Caprichómetro` + Amigos con badge rojo), `PullToRefreshBox`, comentarios de muestra ES/EN | ✅ Foto en vivo, Caprichómetro centrado, anillo hasta el cierre, botón Amigos con contador y comentarios de muestra | 🟢 **Paridad total** |
 | **Arranque frío, caché TTL/Mutex y listener unificado** | ✅ Compuerta de arranque, un listener por amigo (`.limit(10)` en vivo por cuota Spark) y `Mutex` single-flight | ✅ Avisos esperan Amigos y comparten ubicación; `observeFriendUpdates` sin límite para cubrir decisiones antiguas | 🟡 **Paridad funcional (Android acota `.limit(10)` en vivo para proteger cuota Spark)** |
 | **Rectificación de voto abierto (antes del cierre)** | ✅ Permite cambiar voto antes de los 5 min (`allowChange`) | ⚠️ Voto único inmutable por transacción (ambas permiten rectificar `finalDecision`) | 🔵 **Pendiente en iOS (mejorado en Android)** |
-| **Selector de idioma en caliente y localización ES/EN** | ✅ `AppLocaleManager` + `LanguagePickerSubSheet` (Sistema / Español / English) y strings completos ES/EN | ⚠️ Interfaz en español sin selector interno de idioma | 🔵 **Pendiente en iOS (mejorado en Android)** |
+| **Selector de idioma en caliente y localización ES/EN** | ✅ `AppLocaleManager` + `LanguagePickerSubSheet` (Sistema / Español / English) y strings ES/EN | ✅ `AppLanguage` + `@AppStorage` + locale SwiftUI; selector en Perfil > Ajustes, textos ES/EN de interfaz y errores habituales, avisos locales, formato de precio y permisos | 🟡 **Implementado en iOS; compilación verificada, pendiente comprobación manual** |
 
 ---
 
@@ -163,7 +163,7 @@ Se separan los hallazgos **compartidos (lógica/Firestore/Auth — revisar en iO
 - [ ] **Secciones de `50 km` en Amigos:** agrupar `< 50 km` arriba y `> 50 km` debajo en la pestaña Amigos de iOS (como Android).
 - [ ] **Pase VIP y extracción al pegar en Invitaciones:** añadir tarjeta VIP y parser al pegar enlace/texto de invitación.
 - [ ] **Rectificación de voto abierto antes de los 5 min (`allowChange`):** permitir cambiar la opción elegida mientras la encuesta siga abierta.
-- [ ] **Selector de idioma en caliente (`ES / EN / Sistema`) y localización completa:** traducir interfaz y añadir selector interno en Ajustes.
+- [x] **Selector de idioma en caliente (`ES / EN / Sistema`):** `AppLanguage` persiste la elección con `@AppStorage`, aplica el locale desde `CaprichometroApp` y `ProfileSettingsView` permite seguir el sistema o elegir Español/English. Añadidos catálogos ES/EN para textos estáticos de interfaz, errores habituales, permisos de cámara/ubicación y avisos locales; los precios usan el locale elegido. Build iOS verificado; falta comprobación manual en dispositivo.
 
 ### 🔐 Reglas, producto e infraestructura compartida
 - [ ] **Seguridad Firestore y búsqueda de usernames:** revisar el comodín `match /{collection}/{document=**}`, que permite lectura/escritura a usuarios autenticados en casi todas las colecciones y hace que el `allow list: if false` de `usernames` no bloquee la búsqueda. Definir permisos por colección y verificar Android.
