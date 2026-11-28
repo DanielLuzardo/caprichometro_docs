@@ -26,7 +26,9 @@ Este documento describe la autenticación (email/Google Sign-In + App Check), la
       2º Reserva usernames/{username} ──> escribe users/{uid} con SetOptions.merge() ]
 ```
 
-> **Nota sobre Google Sign-In y seguridad en Android:** `FirebaseAuthRepository` utiliza Android Credential Manager (`androidx.credentials:credentials` + `credentials-play-services-auth` + `googleid`), manejando explícitamente cancelaciones (`GetCredentialCancellationException`) y ausencia de cuentas (`NoCredentialException`), y ofreciendo diálogo inicial para elegir `@username` único en la primera entrada. La fecha de nacimiento del registro todavía no se persiste en Firestore ni en `UserProfile`.
+> **Nota sobre Google Sign-In y seguridad en Android:** `FirebaseAuthRepository` utiliza Android Credential Manager (`androidx.credentials:credentials` + `credentials-play-services-auth` + `googleid`), manejando explícitamente cancelaciones (`GetCredentialCancellationException`) y ausencia de cuentas (`NoCredentialException`), y generando y reservando un `@username` único desde el email (o nombre si no hay email) en la primera entrada. La fecha de nacimiento del registro todavía no se persiste en Firestore ni en `UserProfile`.
+
+**Paridad de autenticación iOS (28 de noviembre de 2026):** `AuthViewModel` también impide el registro antes de cumplir 13 años; la fecha se valida en el cliente y no se persiste. `CompleteSocialSignInUseCase` completa Google Sign-In consultando `users/{uid}` y, si falta, genera una base de username desde el email o el nombre del proveedor y guarda el perfil con la reserva transaccional existente. La app no presenta la sesión como lista hasta completar ese proceso y cierra sesión si falla la comprobación o el guardado. Antes de borrar cuenta, iOS usa `ensureRecentLoginForDeletion`: exige un `lastSignInDate` menor de cuatro minutos antes de iniciar la limpieza, como Android; ya no solicita contraseña en el diálogo. No cambia el contrato de Firestore.
 
 ### 1.2 Flujo de Amistades, Bloqueos e Invitaciones ("Tu gente" — `friends/`)
 
@@ -198,14 +200,14 @@ Esta etapa inicial se amplía con la limpieza de caprichos, votos y bloqueos sal
 [ Perfil propio > Ajustes > Privacidad > Eliminar cuenta permanentemente ]
        │
        ▼
-[ Confirmación: contraseña actual o confirmación de la misma cuenta de Google ]
+[ Confirmación de borrado en Privacidad ]
        │
        ▼
 [ ProfileSettingsViewModel — Progreso, exclusión de acciones simultáneas y errores por etapa ]
        │
        ▼
 [ DeleteAccountUseCase — Comprueba el UID de sesión entre etapas ]
-       ├── 1. AuthRepository.reauthenticateForAccountDeletion: confirma identidad sin borrar datos
+       ├── 0. AuthRepository.ensureRecentLoginForDeletion: exige inicio de sesión en los últimos 4 minutos
        ├── 2. FriendshipRepository.deleteFriendships: limpia relaciones donde memberIDs contiene el UID
        ├── 3. UserProfileRepository.deleteProfile: elimina users/{uid} y reservas aún propiedad de ese UID
        └── 4. AuthRepository.deleteAccount: User.delete(), seguido de limpieza de la sesión Google
@@ -214,9 +216,9 @@ Esta etapa inicial se amplía con la limpieza de caprichos, votos y bloqueos sal
 [ Observador existente de Auth — Regresa al acceso y detiene las escuchas de la sesión ]
 ```
 
-El adaptador de amistades consulta en servidor y usa lotes de hasta 450 escrituras; la eliminación de perfil busca reservas por `uid` y revalida su propietario en una transacción. El caso de uso no continúa con Auth si falla la limpieza. Si Auth falla después, se muestra que la cuenta sigue activa y se permite reintentar aunque el perfil ya no exista. Firestore y Auth no comparten una transacción; no se promete un borrado global atómico.
+El adaptador de amistades consulta en servidor y usa lotes de hasta 450 escrituras; la eliminación de perfil busca reservas por `uid` y revalida su propietario en una transacción. El caso de uso comprueba la sesión reciente antes de iniciar la limpieza y no continúa con Auth si falla una etapa. Si Auth falla después, se muestra que la cuenta sigue activa y se permite reintentar aunque el perfil ya no exista. Firestore y Auth no comparten una transacción; no se promete un borrado global atómico. La comprobación de cuatro minutos evita empezar una limpieza que Firebase Auth rechazaría por sesión antigua, pero no convierte el borrado en una operación atómica.
 
-El alcance es el mismo que en Android `2cf1948`: amistades, perfil, reserva de username y cuenta de Auth. No se borran caprichos, votos ni documentos de bloqueo. No cambian campos ni reglas. iOS añade reautenticación previa para no descubrir un `requiresRecentLogin` tras limpiar datos. Contraseña temporal, nunca persistida; cancelar Google o usar credenciales incorrectas no inicia escrituras.
+El alcance es el mismo que en Android `2cf1948`: amistades, perfil, reserva de username y cuenta de Auth. No se borran caprichos, votos ni documentos de bloqueo. No cambian campos ni reglas. *(Nota histórica de la implementación inicial.)* La comprobación actual de sesión reciente se documenta en la actualización de paridad de autenticación del 28 de noviembre de 2026.
 
 ### 1.9 Biografía local iOS — etapa inicial del 7 de noviembre de 2026
 
@@ -305,18 +307,18 @@ Con dudas cerradas sin votos, el resumen es `0 %`; sin dudas cerradas, la interf
        │
        ▼
 [ DeleteAccountUseCase — mismo UID en todas las etapas; propaga errores ]
-       ├── 1. Reautenticar por contraseña o Google, antes de borrar documentos
-       ├── 2. CapriceRepository.deleteCaprices(for: uid)
+       ├── 0. AuthRepository.ensureRecentLoginForDeletion (ventana de 4 minutos)
+       ├── 1. CapriceRepository.deleteCaprices(for: uid)
        │       └── FirestoreCapriceRepository
        │             ├── GET servidor: caprices where userId == uid, hasta 450
        │             ├── Por cada capricho: borrar votes en lotes repetidos de hasta 450
        │             ├── Tras limpiar los votos de cada capricho: borrar ese padre individualmente
        │             └── Repetir hasta no encontrar caprichos propios
-       ├── 3. FriendshipRepository.deleteBlocks(for: uid)
+       ├── 2. FriendshipRepository.deleteBlocks(for: uid)
        │       └── GET servidor + lotes: userBlocks/{uid}/blockedUsers
-       ├── 4. FriendshipRepository.deleteFriendships(for: uid)
-       ├── 5. UserProfileRepository.deleteProfile(for: uid)
-       └── 6. AuthRepository.deleteAccount(userID: uid)
+       ├── 3. FriendshipRepository.deleteFriendships(for: uid)
+       ├── 4. UserProfileRepository.deleteProfile(for: uid)
+       └── 5. AuthRepository.deleteAccount(userID: uid)
 ```
 
 Los dos puertos nuevos son obligatorios y `UserProfileComposition` conecta sus implementaciones reales. La consulta de borrado no usa el límite de 50 de los recuerdos. Cada capricho se conserva mientras se borran sus votos: si falla una consulta o un commit, el reintento todavía puede encontrar ese padre. Después se borra individualmente para no agrupar muchos documentos con fotos Base64 grandes en una escritura. Las lecturas de borrado usan servidor, no una caché vacía como prueba de limpieza. Se comprueba la sesión antes y después de las consultas y antes de seguir con las etapas restantes.
