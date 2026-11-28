@@ -431,3 +431,9 @@ La escritura de media no añade campos raíz nuevos aparte de `hasImage` ni requ
 - `CapriceFeedViewModel.initialFeedReadyUserID` marca el primer resultado utilizable de Amigos (un lote no vacío de caché/servidor, una respuesta final vacía o un error). `LoggedInView` incluye ese estado en el ID de la observación y no inicia el listener de avisos a amigos antes de ese punto; un fallo del feed no deja los avisos bloqueados indefinidamente.
 - `CapriceComposition` crea una sola instancia de `CoreLocationLocationRepository` y la inyecta a Amigos, General, creación y detalle. Las llamadas concurrentes comparten una tarea de `CLLocationManager`; la caché de ubicación aceptada conserva su vigencia de diez minutos.
 - No cambia el contrato Firestore, la precisión de ubicación ni la sincronización de `locationCell`. Reduce solicitudes duplicadas, pero no es una medición de latencia.
+
+## 21. Propagación de bloqueos al feed de Amigos iOS (`feature/friendships`, 28 de noviembre de 2026)
+
+- Tras confirmar `BlockUserUseCase`, `FriendRequestsViewModel` elimina el usuario de amigos/solicitudes y publica su UID en `blockedUserIDs`.
+- `CapriceFeedView` observa ese conjunto y elimina inmediatamente las tarjetas cuyo autor está bloqueado. Si cambia la lista aceptada de amigos, `CapriceFeedViewModel` conserva los posts de los amigos restantes mientras vuelve a consultar, en vez de dejar el feed vacío.
+- Android (`HomeFeedViewModel.onUserBlocked`) hace la misma purga inmediata en Amigos y General y además invalida sus cachés de perfil/caprichos. La rama iOS `feature/friendships` no contiene General, así que este cambio solo cubre el feed de Amigos; no se trasladan commits de `develop` a esta rama.

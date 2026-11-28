@@ -54,6 +54,8 @@ Este documento describe la autenticación (email/Google Sign-In + App Check), la
 
 **Autocompletado de usuarios en iOS:** `SearchUserView` solicita hasta diez resultados desde tres caracteres, con demora de 300 ms. `SuggestUsernamesByPrefixUseCase` normaliza, cancela y limita; `FirestoreUserProfileRepository.findUsernames` consulta por rango de IDs en `usernames`. La selección reutiliza la búsqueda exacta; el ViewModel valida consulta/versión y SwiftUI itera por valor. Funciona porque `match /{collection}/{document=**}` concede read/write a usuarios autenticados en casi todas las colecciones, incluyendo `list` de `usernames`; el `allow list: if false` específico no anula ese permiso. Revisar el comodín global antes de tratar las reglas como seguras.
 
+**Estados de solicitudes y caché de bloqueos en iOS (`feature/friendships`, 28 de noviembre de 2026):** `observeFriendships(for:)` ya entrega todas las relaciones del UID, así que `FriendRequestsViewModel` deriva los destinatarios de solicitudes `pending` enviadas por la sesión sin abrir una segunda consulta. `SearchUserView` refleja amigo, solicitud entrante/saliente, relación existente o bloqueo y oculta «Añadir» cuando corresponde. `FirestoreFriendshipRepository` usa `FriendshipBlockCache`, compartida en el proceso, con TTL monotónico de 15 segundos, single-flight por usuario/pareja y lecturas paralelas para comprobar ambos sentidos. Bloquear/desbloquear invalida las entradas afectadas; cerrar sesión limpia la caché. No cambia el contrato ni las reglas Firebase.
+
 ### 1.3 Flujo de Perfil, Fotos WebP, Recuerdos, Estadísticas y Ajustes (`profile/`)
 
 ```text
