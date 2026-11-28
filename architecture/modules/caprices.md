@@ -193,7 +193,7 @@ Referencia: Android `develop` `2b5dc13` (`FirestoreCapriceRepository`, `GetFrien
 
 `FriendRequestsViewModel` carga amigos y solicitudes en paralelo y mantiene la lista de perfiles de la sesión. `CapriceFeedView` espera a `hasLoadedFriends` y entrega esa lista a `CapriceFeedViewModel.loadIfNeeded(friends:)`; las sobrecargas de `GetFriendsCapricesUseCase` reciben los perfiles directamente. De ese modo, la carga del feed no vuelve a consultar y resolver la lista de amistades ni sus perfiles. El caso de uso mantiene las consultas de caprichos cache-first y hasta ocho tareas concurrentes.
 
-Al construir la lista de amigos, `LoadIncomingFriendRequestsUseCase.friends(from:for:)` resuelve hasta ocho perfiles concurrentemente y omite usuarios bloqueados. `FirestoreFriendshipRepository.isBlocked` inicia a la vez las lecturas de bloqueo en ambas direcciones. Esto reduce esperas secuenciales, pero siguen siendo dos lecturas de Firestore por comprobación; no reduce el coste facturable de esas lecturas. No cambia el esquema ni las reglas.
+Al construir la lista de amigos, `Application/Friendship/LoadIncomingFriendRequestsUseCase.friends(from:for:)` resuelve hasta ocho perfiles concurrentemente y omite usuarios bloqueados. `FirestoreFriendshipRepository.isBlocked` inicia a la vez las lecturas de bloqueo en ambas direcciones. Esto reduce esperas secuenciales, pero siguen siendo dos lecturas de Firestore por comprobación; no reduce el coste facturable de esas lecturas. No cambia el esquema ni las reglas.
 
 
 ## 7. Chain of Responsibility y Builder en iOS (10 de noviembre de 2026)

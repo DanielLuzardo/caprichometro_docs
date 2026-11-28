@@ -184,6 +184,10 @@ Se separan los hallazgos **compartidos (lógica/Firestore/Auth — revisar en iO
 - [ ] **Secciones de `50 km` en Amigos:** agrupar `< 50 km` arriba y `> 50 km` debajo en la pestaña Amigos de iOS (como Android).
 - [ ] **Diseño VIP de Invitaciones:** llevar a iOS la tarjeta visual de Android con avatar del usuario; el flujo actual ya permite compartir y buscar, pero su hoja aún no tiene ese diseño.
 
+### 🧱 Arquitectura y límites de capas
+- [x] **Tests de límites arquitectónicos en iOS:** `CaprichometroTests/HexagonalBoundariesTests.swift` añade seis comprobaciones XCTest equivalentes en propósito a `HexagonalBoundariesTest`: imports, referencias a tipos de infraestructura y organización de puertos/casos de uso.
+- [x] **Ubicación de `LoadIncomingFriendRequestsUseCase`:** movido a `Application/Friendship/LoadIncomingFriendRequestsUseCase.swift`; coordina repositorios del dominio y conserva su comportamiento.
+
 ### 🔐 Reglas, producto e infraestructura compartida
 - [ ] **Seguridad Firestore y búsqueda de usernames:** revisar el comodín `match /{collection}/{document=**}`, que permite lectura/escritura a usuarios autenticados en casi todas las colecciones y hace que el `allow list: if false` de `usernames` no bloquee la búsqueda. Definir permisos por colección y verificar Android.
 - [x] **Reglas de Firebase en Console:** desplegado `match /media/{mediaId}` con comprobación segura de claves (`'nearbyCell' in caprice` / `!('visibleToUserIds' in caprice)`).

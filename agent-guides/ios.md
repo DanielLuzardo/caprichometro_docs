@@ -68,8 +68,8 @@ CaprichometroTests/
 - `Infrastructure/App/Bootstrap` contiene `CaprichometroApp` y `AppDelegate`.
 - `SearchUserView` y `SearchUserViewModel` están en `Infrastructure/UserProfile`.
 - `FirestoreFriendshipRepository` está en `Infrastructure/Presentation/Friendship`. `FirestoreCapriceDecoder` centraliza la conversión de documentos Firestore en `Caprice`; `FirestoreCapriceMediaRepository` lee `media/image` bajo demanda y `CapriceMediaStore` ofrece el estado observable a las vistas.
-- `LoadIncomingFriendRequestsUseCase` está en `Domain/Friendship`, aunque corresponde por responsabilidad a `Application`.
-- `CaprichometroTests/TestDoubles.swift` contiene los dobles usados por las pruebas.
+- `Application/Friendship/LoadIncomingFriendRequestsUseCase.swift` orquesta la carga de solicitudes entrantes y amigos mediante los puertos del dominio.
+- `CaprichometroTests/HexagonalBoundariesTests.swift` protege imports, referencias a tipos de `Infrastructure` y organización de capas; `CaprichometroTests/TestDoubles.swift` contiene dobles usados por otras pruebas.
 - `Domain/Caprice` incluye `Caprice`, `Caprice.Builder`, `CapriceRepository` y `CapriceFeedItem`; `Application/Caprice` contiene los casos de guardado y lectura. `Domain/Validation` añade `Validator`, `BaseValidator`, `CapriceDraft`, `CapriceValidationError` y los cuatro validadores enlazados de creación.
 - Las notificaciones propias usan `CapriceNotificationRepository` y `ScheduleCapriceNotificationsUseCase`. Las de amigos añaden los puertos `FriendCapriceNotificationRepository` y `CapriceNotificationHistoryRepository`, y el caso `NotifyFriendCapriceUseCase`. El adaptador nativo es `Infrastructure/Notification/UserNotificationsCapriceRepository.swift`; el historial local usa `UserDefaultsCapriceNotificationHistoryRepository`.
 - La detección de publicaciones usa `CapriceObservationRepository`, `ObserveFriendCapricesUseCase` y `FirestoreCapriceObservationRepository`. La lectura por ID usa `CapriceDetailsRepository`, `GetNotificationCapriceUseCase` y `FirestoreCapriceDetailsRepository`.
