@@ -143,6 +143,8 @@ Siguen pendientes estadísticas; la edición local se incorpora en 1.9 y la pers
 
 **Métrica actual «Hice caso» (29 de noviembre de 2026):** coincide con Android y compara la decisión final del autor (`finalDecision`) con la opción ganadora del veredicto. El numerador cuenta coincidencias; el denominador cuenta recuerdos cerrados con decisión final y resultado cargado. Un empate o una votación sin votos no gana, pero queda en el denominador si el autor confirmó una decisión. El porcentaje no afirma que el autor haya realizado la compra o el plan.
 
+**Coste de Estadísticas y veredictos antiguos (29 de noviembre de 2026):** cada lectura de `votes` se hace una vez por capricho cerrado que necesite sus datos; no hay listeners ni consultas adicionales desde las tarjetas. `voteCountCache` conserva el recuento por ID y `verdictCache` conserva el veredicto por ID junto con el `finalDecision` que se usó para calcularlo. `ProfileViewModel` pide solo los resultados que faltan o cuyo `finalDecision` cambió y ejecuta como máximo cuatro lecturas a la vez, por tandas. Los resultados cargados se reutilizan al volver a Estadísticas o al cargar otra página; solo las lecturas exitosas entran en caché. Un cambio de perfil o sesión limpia ambas cachés. El límite de concurrencia regula el pico de solicitudes; la primera carga de un recuerdo aún requiere su lectura puntual de votos.
+
 ### 1.6 Perfiles de amigos iOS — modo visitante
 
 ```text
@@ -286,7 +288,7 @@ Esta etapa se conserva como historial; los resultados por recuerdo y el reloj co
        │
        ▼
 [ ProfileStatisticsView — Dona, categorías, carga y reintento; perfil propio o visitante ]
-       ├──> ProfileCategoryStatistics: cuenta los tipos de los caprichos ya cargados (hasta 50)
+       ├──> ProfileCategoryStatistics: cuenta las categorías de los recuerdos paginados que ya están cargados
        └──> ProfileViewModel.loadStatistics: controla ID cerrados, versión, sesión y propietario
                     │
                     ▼
