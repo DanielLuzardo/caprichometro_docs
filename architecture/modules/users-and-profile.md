@@ -427,7 +427,7 @@ Verificado: compilación con SDK 27.2 para iOS Simulator arm64 y **69 comprobaci
 | `ProfileMemoriesTab.kt` / `ProfileMemoryCard.swift` | UI / Presentation | Cuadrícula de 3 columnas con miniaturas WebP, etiqueta `Pendiente`, reloj activo, ✅/❌ y sello `Verified` en empates decididos. |
 | `ProfileStatsTab.kt` / `ProfileStatisticsView.swift` | UI / Presentation | Gráfico circular `DecisionDonutChart` (*"Hice caso en X de Y dudas"*) y cuatro categorías. Android usa `ProfileCategoriesSheet`; iOS «Ver todas» abre `ProfileCategoryCapricesSheet`, filtra los últimos 50 caprichos cargados y cada fila navega al poll/resultado. |
 | `ProfileSettingsSheet.kt` / `ProfileSettingsView.swift` | UI / Presentation | Hoja inferior oscura de Ajustes: *Editar perfil*, *Amigos*, *Notificaciones* nativas, *Privacidad* (desbloqueo/borrado), *Idioma* (`AppLocaleManager` bilingüe `es`/`en`) y *Cerrar sesión*. |
-| `UserAvatar.kt` / `UserAvatarView.swift` | UI / Presentation | Renderiza `photoUrl` (`ImageModelHelper` 4 MiB en Android / `UserAvatarStore` en iOS) con inicial pastel como respaldo. |
+| `UserAvatar.kt` / `UserAvatarView.swift` | UI / Presentation | Renderiza `photoUrl` desde Data URI WebP/JPEG/JPG/PNG o HTTPS de Firebase Storage/Google Cloud Storage (Android `ImageModelHelper` con caché de 4 MiB / iOS `UserAvatarStore`); muestra la inicial pastel como respaldo. |
 | `FullScreenImageViewer.kt` / `.swift` | UI / Presentation | Visor ampliable con pellizco/doble toque para fotos de caprichos y avatares grandes de amigos. |
 
 ---
@@ -438,7 +438,7 @@ Verificado: compilación con SDK 27.2 para iOS Simulator arm64 y **69 comprobaci
 2. **Relación de Amistades e Invitaciones:** Identificador canónico ordenado lexicográficamente (`minUid_maxUid`), evitando duplicidad. Las invitaciones usan enlace reutilizable HTTPS por `@username` (`https://adrianrobaina102.github.io/Caprichometro-Android/invite/?u={username}`) y solicitud manual posterior.
 3. **Bloqueo Bidireccional:** Bloquear crea `userBlocks/{blockerId}/blockedUsers/{blockedUserId}` y elimina la amistad en la misma transacción. Ambos clientes verifican bloqueos en ambos sentidos al buscar, listar amigos, votar o visitar perfiles.
 4. **Perfil, Fotos WebP y Estadísticas:**
-   - **Avatares (`photoUrl`):** Compresión local a WebP de `300 px` y calidad `75` (`data:image/webp;base64,...`) sin coste de Storage; actualización parcial en `users/{uid}.photoUrl`.
+   - **Avatares (`photoUrl`):** compresión local a WebP de `300 px` y calidad `75` (`data:image/webp;base64,...`) sin coste de Storage; lectura retrocompatible de WebP/JPEG/JPG/PNG Base64 y URLs HTTPS de Firebase Storage/Google Cloud Storage; actualización parcial en `users/{uid}.photoUrl`.
    - **Recuerdos:** Cuadrícula de 3 columnas (hasta 50 dudas recientes) con miniatura WebP, reloj activo, ✅/❌ (si siguió o no al ganador), sello `Verified` cuando el autor decide un empate con votos, y etiqueta amarilla `Pendiente`.
    - **Estadísticas:** Gráfico de dona porcentual (*"Hice caso de mis amigos en X de Y dudas"*) y desglose circular en 4 categorías: *Compras*, *Planes*, *Ropa* y *Otros*.
    - **Ajustes y borrado seguro:** Edición de bio/foto, acceso a notificaciones nativas del sistema, privacidad (bloqueados + borrado en cascada deteniéndose ante cualquier error previo a Auth), y limpieza completa de cachés al cerrar sesión (`invalidateSessionCaches()`).
