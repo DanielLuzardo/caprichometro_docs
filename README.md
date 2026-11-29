@@ -11,6 +11,7 @@ Guías y contrato de datos compartidos de Caprichómetro para Android e iOS. Las
 | [Guía Android](agent-guides/android.md) | Particularidades de Kotlin, Jetpack Compose, Gradle, App Check y pruebas en Android. |
 | [Guía iOS](agent-guides/ios.md) | Particularidades de SwiftUI, composición y pruebas de iOS. |
 | [Roadmap Android y ampliación iOS](roadmaps/ROADMAP.md) | Hoja de ruta compartida, estado real por plataforma, auditoría técnica y tareas pendientes. |
+| [Auditoría de Accesibilidad Android](architecture/android-accessibility-audit-2026-11-29.md) | Informe campo por campo WCAG 2.1/2.2 AA, áreas táctiles 48 dp, TalkBack/Semantics, tabla POUR y matriz matemática de contraste (en revisión). |
 | [Contrato de Firebase](architecture/firebase-data-contract.md) | Colecciones, campos, estados de amistad, ubicación aproximada (`nearbyCell` / `locationCell`) y bloqueos. |
 | [Fixtures JSON de Contrato](contracts/README.md) | JSON canónicos compartidos entre Android e iOS para pruebas unitarias de mapeo e invariantes Firestore. |
 | [Decisiones Técnicas (ADRs)](architecture/decisions/README.md) | Registro inicial de decisiones de diseño (*Base64/Spark*, *privacidad por celdas 0,05°*, *cache-first sin backend*). |
