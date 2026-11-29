@@ -62,7 +62,7 @@ Este documento describe la autenticación (email/Google Sign-In + App Check), la
 [ 👤 ProfileScreen.kt (Android) / ProfileView.swift (iOS) — Cabecera propia/visitante con BackHandler y < ]
        │
        ▼ (Al abrir la pestaña Perfil, tocar un avatar/tarjeta VIP o pulsar @amigo)
-[ ⚙️ ProfileViewModel.kt — Carga perfil, amigos, caprichos (límite 50) y calcula veredictos/estadísticas reales ]
+[ ⚙️ ProfileViewModel.kt — Carga perfil, amigos y recuerdos paginados de 18 en 18; calcula veredictos/estadísticas reales ]
        │
        ├──> [ 🧠 GetUserProfileUseCase / UserProfileRepository — Lee username, bio, photoUrl, locationCell ]
        ├──> [ 🧠 GetAcceptedFriendsUseCase — Cuenta amigos aceptados (oculto en modo visitante) ]
@@ -136,6 +136,10 @@ El estado de las tarjetas se recalcula cada minuto, sin consultas. La carga de r
 
 Siguen pendientes estadísticas; la edición local se incorpora en 1.9 y la persistencia en 1.10; el borrado de cuenta se incorpora en 1.8; la hoja de ajustes y el desbloqueo se incorporan en 1.7. No se abre otra escucha de amistades ni se añade una colección de recuerdos. `UserProfile` conserva `id`, `username` y `createdAt`; `caprices` conserva el formato compartido actual.
 
+
+### Estado actual de recuerdos iOS — 29 de noviembre de 2026
+
+`ProfileViewModel` muestra 18 recuerdos por página, igual que Android. La primera consulta solicita 19 documentos para distinguir si queda contenido; «Cargar más recuerdos» aumenta el límite acumulado otros 18 y vuelve a pedir un documento de lookahead. Los recuerdos ya visibles se conservan si falla la siguiente carga y el ViewModel descarta respuestas de otra sesión o perfil. El perfil visitante aplica el filtro de audiencia antes de mostrar recuerdos. La descripción inicial de 50 elementos en la sección 1.5 es histórica y queda sustituida por este flujo.
 
 ### 1.6 Perfiles de amigos iOS — modo visitante
 
