@@ -29,7 +29,7 @@ app/
 │   │   ├── AndroidManifest.xml
 │   │   ├── java/com/example/caprichometro/
 │   │   │   ├── domain/
-│   │   │   │   ├── model/ (Caprice con Builder, nearbyCell, locationCell y effectiveDistanceCell, CapriceFeedItem, CapriceFeedSections, ProgressiveFeedBatch, ApproximateLocation, DeviceLocationException, NearbyCellGrid, PollTiming, User, UserProfile con locationCell, UsernameRules, ProfileCacheControl, CapriceCacheControl, Friendship, FriendshipStatus, IncomingFriendRequest, Vote, PollState, VerdictStrategy, VerdictResult, InviteDeepLink, CapricePrice)
+│   │   │   │   ├── model/ (Caprice con Builder, nearbyCell, locationCell y effectiveDistanceCell, CapriceFeedItem, CapriceFeedSections, ProgressiveFeedBatch, ApproximateLocation, DeviceLocationException, NearbyCellGrid, PollTiming, User, UserProfile con locationCell, UsernameRules, ProfileCacheControl, CapriceCacheControl, LocationCacheControl, Friendship, FriendshipStatus, IncomingFriendRequest, Vote, PollState, VerdictStrategy, VerdictResult, InviteDeepLink, CapricePrice)
 │   │   │   │   ├── validation/ (Validator, BaseValidator, ValidationResult, CapriceValidators - Chain of Responsibility)
 │   │   │   │   └── repository/ (AuthRepository, CapriceRepository, NearbyCapriceRepository, CapriceDetailsRepository, CapriceMediaRepository, CapriceObservationRepository, CapriceNotificationHistoryRepository, DeviceLocationRepository, ApproximatePlaceNameRepository, UserProfileRepository [Read/Write], FriendshipRepository [Read/Mutation/UserBlock], ImageStorageRepository, VoteRepository)
 │   │   │   ├── application/usecase/
