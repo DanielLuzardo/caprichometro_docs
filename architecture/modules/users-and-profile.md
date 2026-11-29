@@ -141,6 +141,8 @@ Siguen pendientes estadísticas; la edición local se incorpora en 1.9 y la pers
 
 `ProfileViewModel` muestra 18 recuerdos por página, igual que Android. La primera consulta solicita 19 documentos para distinguir si queda contenido; «Cargar más recuerdos» aumenta el límite acumulado otros 18 y vuelve a pedir un documento de lookahead. Los recuerdos ya visibles se conservan si falla la siguiente carga y el ViewModel descarta respuestas de otra sesión o perfil. El perfil visitante aplica el filtro de audiencia antes de mostrar recuerdos. La descripción inicial de 50 elementos en la sección 1.5 es histórica y queda sustituida por este flujo.
 
+**Métrica actual «Hice caso» (29 de noviembre de 2026):** coincide con Android y compara la decisión final del autor (`finalDecision`) con la opción ganadora del veredicto. El numerador cuenta coincidencias; el denominador cuenta recuerdos cerrados con decisión final y resultado cargado. Un empate o una votación sin votos no gana, pero queda en el denominador si el autor confirmó una decisión. El porcentaje no afirma que el autor haya realizado la compra o el plan.
+
 ### 1.6 Perfiles de amigos iOS — modo visitante
 
 ```text
