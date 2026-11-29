@@ -1,7 +1,7 @@
 # Informe de Accesibilidad y Usabilidad Técnica — Caprichómetro
 
-> **Estado:** 🟡 **Revisión estática inicial; pendiente de validación en ejecución antes de implementar**.
-> **Plataforma y alcance:** Android. Revisión estática de la capa de presentación en `app/src/main/java/com/example/caprichometro/infrastructure/ui/` (43 ficheros); no incluye pruebas en dispositivo ni auditoría de iOS.
+> **Estado:** 🟢 **Remediación Android implementada según los criterios acordados en equipo (pendiente de recorrido manual con TalkBack en dispositivo)**.
+> **Plataforma y alcance:** Android. Revisión estática de la capa de presentación en `app/src/main/java/com/example/caprichometro/infrastructure/ui/` (43 ficheros), seguida de remediación de Prioridad 1, Prioridad 2 y conexión de `CaprichometroTheme`, verificada con pruebas unitarias matemáticas (`WcagContrastVerificationTest`), compilación de aserciones `Semantics` y `lintDebug` (`0` errores). No incluye auditoría de iOS.
 > **Fecha:** 29 de noviembre de 2026
 > **Marco técnico:** guía WCAG2ICT para interpretar criterios WCAG en software nativo; guías Android/Material de objetivos táctiles de `48×48 dp`; Jetpack Compose `Semantics` / TalkBack; cálculo de luminancia relativa sRGB (`4.5:1` texto normal y `3:1` texto grande o información visual no textual cuando el criterio aplica).
 
