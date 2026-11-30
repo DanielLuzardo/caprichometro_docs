@@ -56,6 +56,8 @@ Este documento describe la autenticación (email/Google Sign-In + App Check), la
 
 **Estados de solicitudes y caché de bloqueos en iOS (`feature/friendships`, 28 de noviembre de 2026):** `observeFriendships(for:)` ya entrega todas las relaciones del UID, así que `FriendRequestsViewModel` deriva los destinatarios de solicitudes `pending` enviadas por la sesión sin abrir una segunda consulta. `SearchUserView` refleja amigo, solicitud entrante/saliente, relación existente o bloqueo y oculta «Añadir» cuando corresponde. `FirestoreFriendshipRepository` usa `FriendshipBlockCache`, compartida en el proceso, con TTL monotónico de 15 segundos, single-flight por usuario/pareja y lecturas paralelas para comprobar ambos sentidos. Bloquear/desbloquear invalida las entradas afectadas; cerrar sesión limpia la caché. No cambia el contrato ni las reglas Firebase.
 
+**Puertos de amistad en iOS (`develop`, 30 de noviembre de 2026):** el dominio define `FriendshipReadRepository`, `FriendshipMutationRepository` y `UserBlockRepository`. `FriendshipRepository` los compone para que el adaptador Firestore siga siendo uno solo; los casos de uso reciben únicamente las operaciones que utilizan. La división no cambia consultas, transacciones, esquema ni reglas.
+
 ### 1.3 Flujo de Perfil, Fotos WebP, Recuerdos, Estadísticas y Ajustes (`profile/`)
 
 ```text
@@ -410,7 +412,10 @@ Verificado: compilación con SDK 27.2 para iOS Simulator arm64 y **69 comprobaci
 | --- | --- | --- |
 | `Friendship.kt` / `.swift` | Domain | Entidad de relación (`pending`, `accepted`, `declined`, compatibilidad `rejected`) con ID canónico `minUid_maxUid`. |
 | `InviteDeepLink.kt` / `FriendInvitationLink.swift` | Domain | Construye enlaces `https://adrianrobaina102.github.io/Caprichometro-Android/invite/?u=...` / `caprichometro://invite/...` y extrae `@username` al pegar texto o abrir un link. |
-| `FriendshipRepository.kt` / `.swift` | Domain | Puerto para solicitudes, amigos, bloqueos bidireccionales, borrado en cuenta eliminada y consultas `Source.CACHE`. |
+| `FriendshipRepository.kt` / `.swift` | Domain | Puerto agregado que implementa el adaptador Firestore; en iOS compone los tres puertos específicos de lectura, mutación y bloqueo. |
+| `FriendshipReadRepository` | Domain | Lee y observa solicitudes y amistades aceptadas; se declara en `FriendshipRepository.swift`. |
+| `FriendshipMutationRepository` | Domain | Envía, responde, elimina y limpia relaciones de amistad; se declara en `FriendshipRepository.swift`. |
+| `UserBlockRepository` | Domain | Consulta, crea, elimina y borra bloqueos entre usuarios; se declara en `FriendshipRepository.swift`. |
 | `SearchUserByUsernameUseCase` | Application | Busca un perfil por `@username` ocultando usuarios con bloqueo activo en cualquiera de los dos sentidos. |
 | `SendFriendRequestUseCase` | Application | Valida ausencia de bloqueo/amistad aceptada y crea o reactiva la solicitud en `"pending"`. |
 | `GetIncomingFriendRequestsUseCase` | Application | Obtiene solicitudes pendientes recibidas junto con el `UserProfile` de cada remitente. |

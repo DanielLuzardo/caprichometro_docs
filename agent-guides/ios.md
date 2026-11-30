@@ -66,7 +66,7 @@ CaprichometroTests/
 
 - `Infrastructure/App/Composition` contiene `AuthComposition`, `UserProfileComposition` y `CapriceComposition`.
 - `Application/UserProfile/GetUserProfileUseCase.swift` obtiene el perfil por UID usando el puerto existente. `Infrastructure/Presentation/Profile` contiene `ProfileViewModel`, `ProfileView`, `ProfileMemoryCard`, `ProfileStyle`, `FriendProfileView`, `ProfileSettingsView` y `ProfileSettingsViewModel`; `UserProfileComposition.makeProfileViewModel()` conecta sus dependencias.
-- `Application/Friendship/ObserveFriendshipsUseCase.swift` expone la observación de relaciones mediante el puerto `FriendshipRepository`.
+- `Application/Friendship/ObserveFriendshipsUseCase.swift` expone la observación mediante `FriendshipReadRepository`. `FriendshipRepository` compone los puertos `FriendshipReadRepository`, `FriendshipMutationRepository` y `UserBlockRepository`; cada caso de uso depende solo del puerto que necesita y `FirestoreFriendshipRepository` implementa el agregado.
 - `Infrastructure/App/Bootstrap` contiene `CaprichometroApp` y `AppDelegate`.
 - `SearchUserView` y `SearchUserViewModel` están en `Infrastructure/UserProfile`.
 - `FirestoreFriendshipRepository` está en `Infrastructure/Presentation/Friendship`. `FirestoreCapriceDecoder` centraliza la conversión de documentos Firestore en `Caprice`; `FirestoreCapriceMediaRepository` lee `media/image` bajo demanda y `CapriceMediaStore` ofrece el estado observable a las vistas.
