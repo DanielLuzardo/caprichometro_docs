@@ -108,6 +108,7 @@ Las dos opciones del resultado van en una fila equilibrada, con ancho máximo co
 | `GetFriendsCapricesUseCase.kt` / `.swift` | Application | Cruza tus amigos aceptados con sus dudas en paralelo y devuelve las 20 más recientes del grupo. |
 | `UploadCapriceImageUseCase.kt` / `.swift` | Application | Envía la imagen ya comprimida en WebP al adaptador de almacenamiento y devuelve el `imageUrl`. |
 | `FirestoreCapriceRepository.kt` / `.swift` | Infrastructure | Lee y escribe `caprices`; iOS consulta hasta 30 autores con `userId IN`, `timestamp DESC` y `.limit(200)` por consulta, con fallback limitado por autor si falta el índice. La presentación aplica hasta 100 por autor y 200 globales. La consulta individual también limita en Firestore y usa un fallback de hasta `max(limit, 100)`. Las fotos nuevas van a `media/image` con `hasImage` y se conserva lectura heredada de `imageUrl`. |
+| `FirestoreCapriceDecoder.kt` / `FirestoreCapriceDecoder.swift` | Infrastructure | Convierte documentos Firestore en `Caprice`; ambos omiten pregunta u opciones vacías. iOS admite timestamp nativo, número en milisegundos y string numérico legado; sus pruebas leen fixtures JSON de `shared-docs/contracts/`. |
 | `Base64ImageStorageRepository.kt` / `.swift` | Infrastructure | Convierte los bytes WebP en un Data URI `data:image/webp;base64,...`; Firestore lo guarda en `media/image`, no en el padre para nuevas publicaciones. |
 | `FirebaseStorageImageRepository.kt` | Infrastructure | Adaptador alternativo para subir imágenes a Firebase Cloud Storage cuando se dispone de plan Blaze. |
 | `ImageCompressor.kt` / `CapriceImageProcessor.swift` | Infrastructure | Redimensiona y corrige orientación antes de WebP. iOS prueba 800 px con calidades 75/55/40/25 para quedar ≤ 550 KB; si hace falta, reintenta a 400 px/calidad 40 y rechaza si sigue excediendo. |
@@ -127,7 +128,9 @@ Las dos opciones del resultado van en una fila equilibrada, con ancho máximo co
 1. **Chain of Responsibility (`Validator<T>`):** Cada validador comprueba una regla concreta (`NotBlankValidator` $\to$ `MinLengthValidator` $\to$ `DifferentOptionsValidator`) y delega al siguiente eslabón.
 2. **Builder (`Caprice.Builder`):** Reúne los datos y valida los campos de creación antes de entregar un modelo inmutable. En iOS se conserva el inicializador ordinario para lectura de documentos y fixtures.
 3. **UDF / Estado Reactivo (`StateFlow<CapriceState>` / `@Observable`):** El ViewModel expone interruptores claros (`isFeedLoading` para la carga del feed de amigos, `isLoading` para el botón de publicar) evitando mezclar estados entre pantallas.
-4. **Caché de imágenes acotada en RAM:** Android usa `BoundedImageByteCache` (4 MiB) para los bytes de imagen. iOS carga la URL desde `media/image` bajo demanda y limita `NSCache` a 4 MiB; ambas cachés se invalidan al cambiar de sesión.
+4. **Caché de imágenes acotada en RAM:** Android usa `BoundedImageByteCache` (4 MiB) para los bytes de imagen. iOS carga la URL desde `media/image` bajo demanda y limita `NSCache` a 4 MiB; el barrido de sesión invalida las cachés existentes al cambiar de cuenta.
+
+En iOS, `SessionDataCleanup` vacía también `CapriceReadCache`, `CachedUserProfileRepository`, ubicación y estado de media. `ContentView` cancela el estado/listeners de sesión y cambia la identidad de `LoggedInView` por UID, lo que descarta tareas y cursores de General de la cuenta anterior. No hay una caché de bloqueos en `develop`; no se añade una en este cambio.
 
 
 ## 4. Visor de fotos iOS — votación y resultados (9 de noviembre de 2026)

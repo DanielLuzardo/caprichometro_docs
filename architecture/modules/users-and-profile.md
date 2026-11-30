@@ -482,3 +482,11 @@ El logo existente del login (`AuthView.swift`: `CaprichometroMark` y `AuthStyle`
 `Assets.xcassets/AppIcon.appiconset/Contents.json` asigna `AppIcon.png` a la imagen universal iOS. El ajuste `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` ya existía, por lo que no se modifica el proyecto Xcode. El PNG es un asset estático: un cambio futuro del logo exige volver a exportarlo.
 
 Verificado: dimensiones y ausencia de alfa, inspección de la imagen, `build` con SDK 27.2 y presencia de `CFBundleIconName = AppIcon` y los PNG de icono en el bundle compilado. Sin arrancar simulador ni instalar en dispositivo. En Android `develop` `3b9e723` el logo está en `ic_caprichometro_logo.xml`, pero el Manifest sigue apuntando al launcher predeterminado; no se modifica Android.
+
+## Limpieza central de sesión iOS en `develop` — 30 de noviembre de 2026
+
+`AuthViewModel.currentSessionUserID` hace observable el UID activo. Cuando `ContentView` detecta que la sesión ya terminó de resolverse y el UID cambia (incluido cerrar sesión), llama a `SessionDataCleanup.execute` antes de iniciar la observación del usuario siguiente.
+
+El barrido borra la caché TTL de perfiles y la caché de lecturas de caprichos, cancela solicitudes de ubicación y limpia su valor en memoria, borra la caché de URL de imágenes, retira las escuchas/streams de avatares, detiene la escucha de amistades y descarta rutas pendientes de avisos e invitaciones. La pantalla `LoggedInView` usa el UID como identidad SwiftUI, así se recrean ViewModels y se cancelan las tareas del feed, General y notificaciones del usuario anterior. El historial local de avisos se conserva por cuenta, ya que sus claves incluyen el UID receptor.
+
+En el `develop` actual, `FirestoreFriendshipRepository` no contiene `FriendshipBlockCache`; por tanto este cambio no crea ni limpia una caché de bloqueos. La caché añadida en `feature/friendships` sigue siendo una diferencia hasta integrar esa rama. No se cambian reglas ni datos de Firestore.

@@ -58,6 +58,8 @@ Para caprichos, iOS genera WebP con un máximo inicial de 800 px y prueba calida
 
 `Timestamp` es el tipo nativo de Firestore. El campo `caprices.timestamp` es numérico: Android usa `Long` e iOS usa `Int64`.
 
+Los clientes escriben `caprices.timestamp` como milisegundos Unix numéricos. Para leer documentos antiguos, el decoder iOS también acepta un `Timestamp` de Firestore o un string numérico; si una lectura permisiva no puede convertirlo, usa `0`, igual que el lector Android. Ambos clientes omiten una publicación si `question`, `answer1` o `answer2` faltan o están vacíos. `FirestoreCapriceDecoderTests` en iOS consume los fixtures canónicos de [`contracts/`](../contracts/README.md); esto no modifica el esquema de escritura.
+
 ## Usuarios
 
 - iOS lee `users/{uid}.bio`; el modelo `UserProfile.bio` usa `""` si falta o no es una cadena, sin invalidar perfiles antiguos. No se rellenan bios de demostración ni se exige migración.
