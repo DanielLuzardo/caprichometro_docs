@@ -107,7 +107,7 @@ service cloud.firestore {
         function validComment() {
           let data = request.resource.data;
           return data.keys().hasAll(['userId', 'username', 'text', 'createdAt'])
-            && data.keys().hasOnly(['userId', 'username', 'text', 'createdAt'])
+            && data.keys().hasOnly(['userId', 'username', 'text', 'createdAt', 'capriceOwnerUserId'])
             && data.userId == request.auth.uid
             && data.username is string
             && data.username == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username
@@ -115,10 +115,15 @@ service cloud.firestore {
             && data.text.size() >= 1
             && data.text.size() <= 200
             && data.createdAt is timestamp
-            && data.createdAt == request.time;
+            && data.createdAt == request.time
+            && (!('capriceOwnerUserId' in data)
+                || data.capriceOwnerUserId == get(/databases/$(database)/documents/caprices/$(capriceId)).data.userId);
         }
 
-        allow read: if isSignedIn() && canReadCapriceMedia(capriceId);
+        allow read: if isSignedIn()
+          && (canReadCapriceMedia(capriceId)
+              || ('capriceOwnerUserId' in resource.data
+                  && resource.data.capriceOwnerUserId == request.auth.uid));
         allow create: if isSignedIn()
           && canReadCapriceMedia(capriceId)
           && validComment();
@@ -141,6 +146,13 @@ service cloud.firestore {
         allow delete: if isSignedIn()
           && get(/databases/$(database)/documents/caprices/$(capriceId)).data.userId == request.auth.uid;
       }
+    }
+
+    // Collection-group reads for comment notifications are limited to the caprice owner.
+    // The query must filter by capriceOwnerUserId == request.auth.uid.
+    match /{path=**}/comments/{commentId} {
+      allow list: if isSignedIn()
+        && resource.data.capriceOwnerUserId == request.auth.uid;
     }
 
     // 7. Colección antigua retirada y cierre por defecto de cualquier otra ruta

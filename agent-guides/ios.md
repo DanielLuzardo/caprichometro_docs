@@ -379,3 +379,10 @@ Además de las comprobaciones comunes, en iOS debe revisarse:
 - En el feed, comprueba que los avisos a amigos empiecen tras el primer resultado utilizable (o respuesta vacía/error), y que llamadas simultáneas de ubicación compartan `CoreLocationLocationRepository`.
 - En votación, comprueba que el reintento use la misma opción pendiente, no se duplique mientras guarda y no se envíe tras el vencimiento.
 - En Estadísticas, comprueba que «Ver todas» filtre la lista cargada por categoría y abra la publicación correspondiente.
+
+### Avisos locales por comentarios en publicaciones propias
+
+- `LoggedInView` mantiene `OwnCapriceCommentNotificationsViewModel` activo mientras la app está en primer plano y detiene la escucha en segundo plano.
+- `FirestoreCapriceCommentRepository` observa una sola consulta `collectionGroup("comments")` filtrada por `capriceOwnerUserId` y por `createdAt` desde el inicio de la escucha. El campo se obtiene del capricho padre al guardar un comentario.
+- Solo se notifican comentarios nuevos de otras cuentas. El banner usa el `UNUserNotificationCenter` existente, guarda `capriceID` y `recipientUserID`, y reutiliza el router actual para abrir la publicación.
+- Requiere desplegar `firebase/firestore.rules` y el índice `comments` de `firebase/firestore.indexes.json`. Es aviso local: no garantiza entrega si iOS suspende o cierra la app; para eso harían falta push remotas.

@@ -137,3 +137,11 @@ Este documento describe la arquitectura técnica del temporizador de 5 minutos, 
 | `CapriceNotificationRouter` + `NotificationCapriceView` | UI / Presentation | Guarda el `capriceId` pulsado en el banner del sistema y abre la pantalla de ese capricho exacto. |
 
 La escucha unificada reduce dos listeners por amigo a uno. En iOS, la consulta usa `userId == friendID`, orden descendente por `timestamp` y `limit(10)`, alineada con Android y acotada para la escucha en vivo. La cobertura en vivo se restringe así a los diez caprichos más recientes del amigo: si se modifica la decisión final de uno más antiguo, ese cambio puede no emitirse. La recuperación inicial usa una consulta puntual de hasta 20 documentos por amigo, igual que Android; el filtro de audiencia y la deduplicación se aplican por separado.
+
+## Avisos de comentarios en iOS
+
+- `FirestoreCapriceCommentRepository` escucha la colección-group `comments` con `capriceOwnerUserId == uid` y `createdAt` posterior al inicio de la sesión de escucha. El índice compuesto está en `firebase/firestore.indexes.json`.
+- Las nuevas escrituras incluyen `capriceOwnerUserId`, leído del capricho padre. La regla mantiene opcional el campo para aceptar clientes/documentos antiguos, valida su valor si viene y autoriza al dueño a leer los comentarios de sus publicaciones.
+- `OwnCapriceCommentNotificationsViewModel` ignora comentarios propios, procesa solo cambios añadidos y cancela la escucha al pasar a segundo plano o cambiar de cuenta. La notificación local incluye el capricho de origen; al pulsarla, el router existente lo abre.
+- Funciona como aviso local mientras la app está activa. No sustituye a Cloud Functions/FCM y no promete entrega con la app cerrada. Comentarios existentes o de versiones antiguas sin el campo no se vuelven a notificar.
+- Antes de probar en Firebase, desplegar las reglas y el índice versionados; no basta con actualizar solo el cliente.

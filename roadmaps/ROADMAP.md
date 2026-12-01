@@ -1,5 +1,7 @@
 # 🗺️ Hoja de Ruta Compartida — Caprichómetro (Android e iOS)
 
+> **Actualización del 1 de diciembre de 2026 — avisos locales por comentarios en iOS (`develop`, local):** iOS escucha comentarios nuevos en publicaciones propias con una consulta de colección-group, evita escuchar cada publicación por separado y muestra un aviso local con el autor y el texto. Al tocarlo, abre el capricho asociado. Se añadió `capriceOwnerUserId` a los comentarios nuevos, manteniendo compatibilidad con documentos antiguos; se versionaron la regla y el índice requeridos. **Reglas e índice desplegados en Firebase** el 1 de diciembre de 2026. No hay push con la app cerrada.
+
 > **Actualización del 1 de diciembre de 2026 — categorías de capricho en iOS (develop, local):**
 > - iOS permite crear publicaciones como Compra, Plan, Ropa, Tecnología, Comida, Viajes y Otro. Los ejemplos y respuestas iniciales se adaptan al tipo; los textos de respuesta escritos por el usuario se conservan al cambiar de categoría.
 > - El campo Firestore type sigue siendo una cadena. Estadísticas, filtro «Ver todas», etiquetas localizadas e iconos de recuerdos iOS reconocen las siete categorías. No se modifican reglas ni estructura de Firestore.

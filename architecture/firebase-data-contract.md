@@ -48,6 +48,7 @@ caprices/{documentID}/votes/{voterId}
 
 caprices/{documentID}/comments/{commentId}
   userId: string (UID de quien comenta)
+  capriceOwnerUserId: string (UID del autor de caprices/{documentID}; opcional en comentarios antiguos)
   username: string (nombre de usuario al publicar)
   text: string (1 a 200 caracteres)
   createdAt: Timestamp (hora del servidor)
@@ -58,7 +59,9 @@ caprices/{documentID}/media/image
   createdAt: entero en milisegundos desde Unix epoch
 ```
 
-**Comentarios:** iOS lee el último comentario de cada tarjeta del feed y escucha la lista del capricho en directo; también se accede desde la votación activa y el veredicto. Recorta espacios exteriores y limita el texto a 200 caracteres antes de escribir. `userId` procede de Firebase Auth; `username` se toma de `users/{uid}`. Android sigue mostrando comentarios locales de muestra y aún no escribe ni lee esta subcolección. Las reglas versionadas en `firebase/firestore.rules` validan UID, username, longitud, campos y fecha del servidor; leer exige la misma visibilidad del capricho usada para sus fotos. No se restringen los comentarios a los cinco minutos de votación. Al borrar un capricho propio, iOS borra su subcolección `comments` antes del documento padre. Los comentarios del usuario en caprichos ajenos no se eliminan todavía al cerrar su cuenta.
+**Comentarios:** iOS lee el último comentario de cada tarjeta del feed y escucha la lista del capricho en directo; también se accede desde la votación activa y el veredicto. Recorta espacios exteriores y limita el texto a 200 caracteres antes de escribir. `userId` procede de Firebase Auth; `username` se toma de `users/{uid}`; el nuevo campo `capriceOwnerUserId` se deriva del documento padre y permite escuchar comentarios recientes de las publicaciones propias con una consulta `collectionGroup`, sin una escucha por publicación. El campo puede faltar en comentarios antiguos. Android sigue mostrando comentarios locales de muestra y aún no escribe ni lee esta subcolección. Las reglas validan el dueño del capricho cuando se incluye el campo y permiten al autor leer comentarios de sus publicaciones; las consultas requieren el índice de grupo `comments` versionado. No se restringen los comentarios a los cinco minutos de votación. Al borrar un capricho propio, iOS borra su subcolección `comments` antes del documento padre. Los comentarios del usuario en caprichos ajenos no se eliminan todavía al cerrar su cuenta.
+
+**Avisos de comentarios en iOS:** mientras la app está activa, una escucha collection-group consulta comentarios posteriores al inicio de la escucha y del autor autenticado. No notifica comentarios propios ni los ya existentes al comenzar; la notificación local incluye el `capriceID` y al tocarla abre ese capricho. No son push remotas y no se garantiza su entrega con la app en segundo plano o cerrada. Los comentarios antiguos sin `capriceOwnerUserId` no generan avisos.
 
 Las nuevas fotos de Android e iOS se escriben en `caprices/{documentID}/media/image`; el documento padre incluye `hasImage: true` y el padre y el medio se guardan atómicamente con `WriteBatch`. Los clientes siguen leyendo el `imageUrl` del documento padre como formato heredado. No se añade una colección raíz ni se cambia el tipo de `imageUrl`.
 
