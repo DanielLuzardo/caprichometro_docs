@@ -449,3 +449,7 @@ El selector de CreateCapriceView ofrece Compra, Plan, Ropa, Tecnología, Comida,
 CreateCapriceViewModel adapta el ejemplo de pregunta y respuestas iniciales a cada categoría. Al cambiar de categoría solo sustituye las respuestas si el usuario aún no había editado las respuestas predeterminadas; el texto personalizado se conserva. Tras publicar correctamente, el formulario vuelve a Compra.
 
 En iOS, ProfileCategoryStatistics y ProfileCategoryCapricesSheet reconocen y filtran las siete categorías. ProfileMemoryCard usa iconos acordes con Tecnología, Viajes y Otro. Android mantiene Compra/Plan en el formulario y cuatro grupos de estadísticas (Compras, Planes, Ropa y Otros); la creación y clasificación de las categorías nuevas queda pendiente de paridad.
+
+## 23. Limpieza visual de caprichos en iOS (1 de diciembre de 2026)
+
+El formulario muestra Compra, Plan, Ropa, Tecnología, Comida, Viajes y Otro sin emojis; conserva las claves de traducción ES/EN. Se elimina la instrucción redundante debajo del campo «Precio opcional» y la flecha decorativa del botón de publicación. En las tarjetas de opciones se mantiene «GANADOR» (localizado como “WINNER” en inglés), sin el trofeo emoji. En la vista previa del comentario se conserva el icono de burbuja por decisión del usuario. No cambian el ViewModel, la creación, los datos, las consultas ni Firebase.

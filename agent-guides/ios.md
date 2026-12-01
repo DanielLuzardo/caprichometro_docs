@@ -207,6 +207,10 @@ CaprichometroTests/
 - La referencia Android registrada antes de esta actualización es `develop` (`d1e8519`); Adrián debe contrastar su rama actual antes de aplicar los pasos del roadmap. El repositorio Android separado no está montado en este workspace.
 - No se ejecutaron build, XCTest ni comprobación visual para esta actualización.
 
+### Limpieza visual de iOS (1 de diciembre de 2026)
+
+En `develop`, las categorías del formulario se muestran como texto sin emojis y mantienen las claves localizadas existentes. Se quitó la ayuda que repetía que el precio es opcional, la flecha decorativa de «Publicar» y los adornos emoji del estado vacío del feed, del perfil y de la etiqueta de ganador. La etiqueta «GANADOR» sigue visible y se localiza como “WINNER” en inglés. En las solicitudes se conserva el usuario y las acciones, sin la frase explicativa redundante. Estadísticas ya no exponen el límite interno de lectura de 50 caprichos; la consulta no cambió. La vista previa del comentario conserva su icono de burbuja por decisión del usuario. Son cambios de presentación/localización, sin cambios de lógica o Firebase.
+
 ## 6. Validación, pruebas y ejecución
 
 Daniel confirmó el **8 de noviembre de 2026** que ha realizado las comprobaciones manuales de todos los flujos iOS ya implementados. Las notas históricas de esta guía que los dejaban pendientes de revisión manual quedan resueltas por esa confirmación; no representan trabajo abierto.
