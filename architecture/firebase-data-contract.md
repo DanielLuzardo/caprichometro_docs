@@ -46,13 +46,23 @@ caprices/{documentID}/votes/{voterId}
   voterId: string (UID del votante)
   timestamp: entero en milisegundos desde Unix epoch
 
+caprices/{documentID}/comments/{commentId}
+  userId: string (UID de quien comenta)
+  username: string (nombre de usuario al publicar)
+  text: string (1 a 200 caracteres)
+  createdAt: Timestamp (hora del servidor)
+
 caprices/{documentID}/media/image
   imageUrl: string (URL HTTPS o data URI "data:image/webp;base64,...")
   userId: string (UID del autor del capricho)
   createdAt: entero en milisegundos desde Unix epoch
 ```
 
+**Comentarios:** iOS lee el último comentario de cada tarjeta del feed y escucha la lista del capricho en directo; también se accede desde la votación activa y el veredicto. Recorta espacios exteriores y limita el texto a 200 caracteres antes de escribir. `userId` procede de Firebase Auth; `username` se toma de `users/{uid}`. Android sigue mostrando comentarios locales de muestra y aún no escribe ni lee esta subcolección. Las reglas versionadas en `firebase/firestore.rules` validan UID, username, longitud, campos y fecha del servidor; leer exige la misma visibilidad del capricho usada para sus fotos. No se restringen los comentarios a los cinco minutos de votación. Al borrar un capricho propio, iOS borra su subcolección `comments` antes del documento padre. Los comentarios del usuario en caprichos ajenos no se eliminan todavía al cerrar su cuenta.
+
 Las nuevas fotos de Android e iOS se escriben en `caprices/{documentID}/media/image`; el documento padre incluye `hasImage: true` y el padre y el medio se guardan atómicamente con `WriteBatch`. Los clientes siguen leyendo el `imageUrl` del documento padre como formato heredado. No se añade una colección raíz ni se cambia el tipo de `imageUrl`.
+
+Las reglas Firestore activas se han versionado en [`firebase/firestore.rules`](../firebase/firestore.rules) el 30 de noviembre de 2026. La ampliación para comentarios se desplegó al proyecto `caprichometro-7b290` con `firebase deploy --only firestore:rules --project caprichometro-7b290 --config firebase.json`. El resto de permisos desplegados se conservó; las reglas de comentarios requieren Auth, visibilidad heredada del capricho, UID y username coherentes, texto de 1 a 200 caracteres y `createdAt == request.time`. La colección raíz `caprices` sigue permitiendo lecturas amplias a usuarios autenticados: `visibleToUserIds` aún no constituye privacidad garantizada frente a clientes modificados.
 
 Para caprichos, iOS genera WebP con un máximo inicial de 800 px y prueba calidades 75, 55, 40 y 25 hasta quedar en `550.000` bytes; si hace falta, reintenta a 400 px y calidad 40. Si aún supera el límite, muestra un error en vez de guardar. Al convertir a Data URI también exige un máximo de `900.000` caracteres. Son límites de cliente, no campos nuevos ni cambios de reglas. Las fotos de perfil mantienen su compresión independiente de 300 px/calidad 75.
 
@@ -98,7 +108,7 @@ Los clientes escriben `caprices.timestamp` como milisegundos Unix numéricos. Pa
 
 ## Votaciones en Tiempo Real (feature/voting)
 
-- Los resultados se derivan en el cliente de los mismos documentos de `votes`: ganador por mayoría, empate con votos o ausencia de votos. iOS `ResultView` reutiliza el flujo del poll incluso después del cierre para recibir confirmaciones atrasadas; espera el primer snapshot confirmado y conserva el último recuento ante errores. No se añade una colección de resultados ni campos de ganador/porcentajes/cierre. La ventana de voto y rectificación se comprueba en cliente; para hacer cumplir el cierre contra clientes modificados, las reglas deben comparar `request.time` con el `timestamp` del capricho. No se han cambiado ni desplegado reglas.
+- Los resultados se derivan en el cliente de los mismos documentos de `votes`: ganador por mayoría, empate con votos o ausencia de votos. iOS `ResultView` reutiliza el flujo del poll incluso después del cierre para recibir confirmaciones atrasadas; espera el primer snapshot confirmado y conserva el último recuento ante errores. No se añade una colección de resultados ni campos de ganador/porcentajes/cierre. La ventana de voto y rectificación se comprueba también en las reglas desplegadas con `request.time` frente al `timestamp` del capricho.
 
 - iOS tiene lectura puntual para Estadísticas mediante `VoteRepository.getVotes`, recuperación del voto propio con `getUserVote`, emisión inicial con `castVote` y rectificación con `updateVote` desde `ActivePollView`. Estadísticas consulta en servidor los caprichos cerrados del perfil y comparte el resultado por ID con los distintivos de Recuerdos; no hace otra lectura por tarjeta ni realiza escrituras. El mapa de veredictos solo vive en memoria, con refresco/reintento y sin listeners por recuerdo. El detalle ya escucha la misma subcolección con `observeVotes` para mostrar recuentos y porcentajes en vivo. El adaptador espera snapshots confirmados por servidor antes de publicar las cifras; Estadísticas conserva sus lecturas puntuales. No modifica el esquema. Omite opciones distintas de 1/2 y propaga errores de consulta; para compatibilidad con Android, un `voterId` ausente usa el ID del documento y un timestamp ausente usa 0.
 - El indicador de perfil llamado «Hice caso» en Android e iOS calcula victorias de la primera opción entre todas las dudas cerradas cargadas (hasta 50). Empates y dudas sin votos no suman victorias; no se persiste una confirmación de que el usuario siguió la decisión.
@@ -106,18 +116,18 @@ Los clientes escriben `caprices.timestamp` como milisegundos Unix numéricos. Pa
 - Los votos se guardan en la subcolección `caprices/{documentID}/votes/{voterId}`.
 - El ID del documento de voto es obligatoriamente el `voterId` (UID de Firebase Auth). Así cada persona conserva un único documento de voto por capricho; puede actualizar su opción mientras la encuesta siga abierta.
 - El campo `option` toma el valor numérico `1` para `answer1` y `2` para `answer2`.
-- Android e iOS usan **transacciones en Firestore** para el voto inicial y la rectificación. Un reintento normal de `castVote` conserva el voto ya guardado; `allowChange = true` utiliza `VoteRepository.updateVote` y actualiza el mismo `votes/{voterId}` solo si ya existe. Ambas rutas comprueban sesión, existencia/autor del capricho, visibilidad, plazo de 5 minutos, amistad aceptada cuando la publicación no es pública y ausencia de bloqueos bidireccionales. Se mantienen ruta, campos y colecciones; cambia `option` y se renueva `timestamp` al rectificar. Las reglas desplegadas deben permitir `update` al mismo UID. No hay reglas específicas versionadas aquí ni garantía de cierre contra clientes modificados hasta que las reglas validen la hora del servidor.
+- Android e iOS usan **transacciones en Firestore** para el voto inicial y la rectificación. Un reintento normal de `castVote` conserva el voto ya guardado; `allowChange = true` utiliza `VoteRepository.updateVote` y actualiza el mismo `votes/{voterId}` solo si ya existe. Ambas rutas comprueban sesión, existencia/autor del capricho, visibilidad, plazo de 5 minutos, amistad aceptada cuando la publicación no es pública y ausencia de bloqueos bidireccionales. Se mantienen ruta, campos y colecciones; cambia `option` y se renueva `timestamp` al rectificar. Las reglas versionadas permiten `create` y `update` al mismo UID y comprueban el cierre con `request.time`; las comprobaciones adicionales de amistad, bloqueos y audiencia siguen en los clientes.
 - Pueden votar las cuentas con acceso al capricho conforme a su audiencia y sin bloqueo; para publicaciones solo de Amigos se requiere amistad aceptada. El voto inicial y cada rectificación se admiten mientras la encuesta esté activa (`timestamp_actual < timestamp + 300_000`).
 - Si una escritura falla cuando ya venció ese plazo, iOS limpia la opción que habría reintentado y sale del modo de rectificación; muestra si quedó fuera de plazo el voto pendiente o su cambio. No persiste una cola y nunca reenvía el voto después del cierre. La escucha puede confirmar antes un voto que sí llegó al servidor, en cuyo caso no se muestra un error de cierre.
 - El autor del capricho no puede emitir votos sobre su propia duda (`voterId != caprice.userId`).
-- Android e iOS muestran porcentajes al autor, a quien ya votó y al cerrar; el contador total se ve también antes de votar. iOS calcula el resumen en memoria, sin campos de totales/porcentajes en Firestore. Cancela la observación al salir, ir a segundo plano o perder acceso; conserva el último recuento ante errores con reintento. La rectificación usa la misma escucha y actualiza los recuentos en tiempo real. La app no despliega reglas de seguridad: las reglas actuales de Firebase determinan si el `update` está autorizado.
+- Android e iOS muestran porcentajes al autor, a quien ya votó y al cerrar; el contador total se ve también antes de votar. iOS calcula el resumen en memoria, sin campos de totales/porcentajes en Firestore. Cancela la observación al salir, ir a segundo plano o perder acceso; conserva el último recuento ante errores con reintento. La rectificación usa la misma escucha y actualiza los recuentos en tiempo real. Las reglas versionadas en este repositorio determinan si el `update` está autorizado.
 
 ## Bloqueos
 
 - El primer UID identifica a quien bloquea y el segundo a la persona bloqueada. No se añade un estado nuevo a `friendships`.
 - Android e iOS crean el bloqueo y eliminan el documento de amistad en la misma transacción. Repetir un bloqueo existente conserva su fecha original.
 - Ambos clientes comprueban los dos sentidos para ocultar relaciones bloqueadas e impedir enviar o responder solicitudes. Al preparar las listas de amistades, propagan los errores reales al consultar bloqueos o perfiles.
-- Estas comprobaciones se realizan en los clientes Android e iOS. Todavía no se han publicado reglas específicas para proteger los bloqueos o hacer cumplir esta política a todos los clientes.
+- La ruta `userBlocks/{blockerId}/blockedUsers/{blockedUserId}` ya tiene permisos específicos: solo quien bloquea puede escribir; ambos implicados pueden leer. Los clientes comprueban el bloqueo bidireccional para la lógica social; las reglas aún no impiden todas las acciones entre usuarios bloqueados.
 - Android e iOS listan los perfiles bloqueados y permiten desbloquear desde Perfil > Ajustes > Privacidad. Borran solo `userBlocks/{UID de sesión}/blockedUsers/{UID seleccionado}`; no borran el bloqueo inverso ni restablecen automáticamente la amistad. No se añaden campos o colecciones para el desbloqueo.
 
 ## Eliminación de cuenta

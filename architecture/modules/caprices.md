@@ -74,7 +74,7 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
 
 En iOS, el adaptador emite snapshots completos y el caso de uso elige la última publicación propia abierta con `timestamp + 300.000 ms > ahora`. En Android, `HomeScreen` muestra `OwnHomeAvatarButton` en la cabecera con el avatar en vivo y un anillo en lima que descuenta segundo a segundo (`PollTiming.remainingMillis`) mientras exista un capricho propio activo sin lecturas extra de Firestore. En ambos, al pulsar el avatar propio se abre la publicación activa o, si no hay ninguna, el perfil propio.
 
-### 1.4 Tarjeta social del feed y comentarios de muestra (Android e iOS)
+### 1.4 Tarjeta social del feed y comentarios
 
     CapriceFeedView.feedCardContent / HomeFeedComponents.CapriceFeedCard
         ├── cardHeader → avatar/@username, distancia aproximada y estado de tiempo
@@ -82,11 +82,11 @@ En iOS, el adaptador emite snapshots completos y el caso de uso elige la última
         ├── photoButton → FullScreenImageViewer
         ├── opciones/resultados → porcentajes, avatares y ganador en cerradas
         └── FeedCommentPreviewButton
-              └── FeedCommentsPreviewSheet (muestras locales, sin Firebase)
+              └── FeedCommentsPreviewSheet (iOS: comentarios reales; Android: muestras locales)
 
 En iOS la cabecera omite categoría/compra y antigüedad; Android conserva la línea breve bajo `@username` junto a la distancia. La foto mide 250 dp/pt y el precio opcional se superpone abajo a la derecha (sin imagen, conserva etiqueta propia), sin badges A/B en las opciones.
 
-En ambas plataformas `FeedCommentPreviewButton` presenta un comentario de muestra y abre `FeedCommentsPreviewSheet`, con borrador temporal local en estado de UI y botón de envío puramente visual/local: no hay repositorio, caso de uso, consulta, envío ni persistencia de comentarios en Firestore.
+En iOS, `FirestoreCapriceCommentRepository` escucha `caprices/{id}/comments` ordenados por `createdAt` y guarda `userId`, `username`, `text` y `createdAt` del servidor. `ObserveCapriceCommentsUseCase` conecta la lectura y `PostCapriceCommentUseCase` exige texto no vacío y máximo 200 caracteres, usando el perfil del UID autenticado. `CapriceCommentsViewModel` mantiene la lista, el envío y los errores; el feed escucha solo el último comentario por tarjeta, la hoja escucha todos y el detalle activo/cerrado puede abrirla. Los listeners se cancelan al destruir la tarea de SwiftUI. Al borrar el capricho, iOS elimina sus comentarios antes del padre. Android mantiene muestras locales sin Firestore y debe adoptar el contrato de datos y las reglas compartidas para llegar a paridad.
 
 ### 1.5 Presentación del veredicto en iOS
 
@@ -116,7 +116,7 @@ Las dos opciones del resultado van en una fila equilibrada, con ancho máximo co
 | `CapriceCameraPicker.swift` | UI / Helper (iOS) | Envuelve `UIImagePickerController` en SwiftUI para capturar fotos directamente con la cámara nativa. |
 | `CapriceViewModel.kt` / `CreateCapriceViewModel.swift` + `CapriceFeedViewModel.swift` | UI / Presentation | Gestiona el estado reactivo (`CapriceState`) del formulario y de la carga paginada/progresiva de feeds. |
 | `HomeScreen.kt` / `CapriceFeedView.swift` | UI / Presentation | Inicio con pestañas Amigos/General, tarjetas oscuras, secciones 50 km, paginación 20 en 20 y reloj de 60s. |
-| — / `FeedCommentsPreviewSheet.swift` | UI / Presentation (iOS) | Muestra un comentario reciente y la hoja de ejemplos visuales; no usa persistencia ni servicios de comentarios. |
+| — / `FeedCommentsPreviewSheet.swift` | UI / Presentation (iOS) | Muestra el último comentario real y la hoja con lectura/envío en directo mediante `CapriceCommentsViewModel`. |
 | `CapriceScreen.kt` / `CreateCapriceView.swift` | UI / Presentation | Creación con selector Compra/Plan, audiencia selectiva, toggle General, foto WebP y botón fijo de publicación. |
 | `ActivePollScreen.kt` / `ActivePollView.swift` | UI / Presentation | Pantalla de encuesta en vivo con cuenta atrás segundo a segundo de 5 minutos (propia, amigo o General) y `CapriceLocationPill`. |
 | `ResultScreen.kt` / `ResultView.swift` | UI / Presentation | Pantalla de veredicto final tras cerrarse la votación (porcentajes, `CapriceLocationPill` y decisión final con rectificación). |

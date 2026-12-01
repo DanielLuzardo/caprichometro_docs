@@ -16,6 +16,7 @@ Guías y contrato de datos compartidos de Caprichómetro para Android e iOS. Las
 | [Servicios, Librerías y Licencias](architecture/services-and-libraries.md) | Configuración Firebase sin credenciales, dependencias con versiones/licencias y fuentes. |
 | [Auditoría de accesibilidad y usabilidad](architecture/accessibility-audit-2026-11-29.md) | Revisión estática Android (WCAG2ICT, TalkBack, objetivos táctiles, contraste) y remediación aplicada. |
 | [Contrato de Firebase](architecture/firebase-data-contract.md) | Colecciones, campos, estados de amistad, ubicación aproximada (`nearbyCell` / `locationCell`) y bloqueos. |
+| [Reglas de Firestore](firebase/firestore.rules) | Copia versionada de las reglas desplegadas, con permisos y validación de comentarios. |
 | [Fixtures JSON de Contrato](contracts/README.md) | JSON canónicos compartidos entre Android e iOS para pruebas unitarias de mapeo e invariantes Firestore. |
 | [Decisiones Técnicas (ADRs)](architecture/decisions/README.md) | Registro inicial de decisiones de diseño (*Base64/Spark*, *privacidad por celdas 0,05°*, *cache-first sin backend*). |
 | [Módulos de Arquitectura](architecture/README.md) | Índice de arquitectura: Hexagonal, Usuarios/Perfil, Caprichos, Votaciones (`voting.md`) y Notificaciones. |
