@@ -1,5 +1,10 @@
 # 🗺️ Hoja de Ruta Compartida — Caprichómetro (Android e iOS)
 
+> **Actualización del 1 de diciembre de 2026 — categorías de capricho en iOS (develop, local):**
+> - iOS permite crear publicaciones como Compra, Plan, Ropa, Tecnología, Comida, Viajes y Otro. Los ejemplos y respuestas iniciales se adaptan al tipo; los textos de respuesta escritos por el usuario se conservan al cambiar de categoría.
+> - El campo Firestore type sigue siendo una cadena. Estadísticas, filtro «Ver todas», etiquetas localizadas e iconos de recuerdos iOS reconocen las siete categorías. No se modifican reglas ni estructura de Firestore.
+> - Android sigue ofreciendo Compra/Plan al crear y agrupa estadísticas en Compras/Planes/Ropa/Otros; queda pendiente la selección, visualización y clasificación de Tecnología, Comida, Viajes y Otro. No se ejecutó build ni pruebas en esta actualización.
+
 > **Actualización del 30 de noviembre de 2026 — checkout de contratos, lector Firestore y limpieza de sesión en iOS (`develop`):**
 > - **CI de Android e iOS:** cada workflow obtiene el SHA fijado en el gitlink `shared-docs` y después clona ese commit exacto del repositorio privado de documentación. Antes de ejecutar Actions hay que crear en cada repo de app el secreto `SHARED_DOCS_READ_TOKEN`, un fine-grained token con permiso **Contents: read** solo para `caprichometro_docs`. La CI no se ha ejecutado en esta actualización.
 > - **Fixtures Firestore iOS:** `FirestoreCapriceDecoderTests` consume los JSON canónicos `caprice_private.json`, `caprice_nearby.json` y `caprice_legacy_image.json` desde el submódulo. El lector acepta `Timestamp`, número de milisegundos y string numérico heredado; conserva el timestamp inválido como `0` en lecturas permisivas y omite publicaciones sin pregunta u opciones. Se añadieron cinco XCTest; queda pendiente ejecutarlos.
@@ -123,6 +128,7 @@
 | :--- | :---: | :---: | :---: |
 | **Registro y mantenimiento de cuenta** | ✅ Edad mínima 13 años; Google crea el perfil y reserva username si falta; borrado exige sesión reciente (< 4 min) | ✅ Mismas tres reglas; Google completa el perfil antes de entrar y revierte la sesión si falla | 🟢 **Paridad total** |
 | **Almacenamiento y tamaño de fotos de capricho** | ✅ Nuevas fotos en `caprices/{id}/media/image`, padre con `hasImage`, carga bajo demanda/caché; WebP objetivo `< 550 KB` | ✅ Misma ruta, `NSCache` 4 MiB y lectura heredada; WebP adaptativo con tope `550 KB` y Data URI ≤ `900.000` caracteres | 🟢 **Paridad funcional** |
+| **Categorías de creación y estadísticas** | ⚠️ El formulario crea Compra/Plan; estadísticas agrupa Compras/Planes/Ropa/Otros | ✅ Crea y filtra Compra, Plan, Ropa, Tecnología, Comida, Viajes y Otro | 🟡 **Pendiente en Android: selector, etiquetas y clasificación de las categorías nuevas** |
 | **Comentarios reales por capricho** | ⚠️ Comentarios de muestra locales; sin lectura ni escritura Firestore | ✅ `caprices/{id}/comments/{commentId}`: último en feed, lista en directo, envío con UID y máximo 200 caracteres; acceso desde capricho activo/cerrado | 🟡 **Pendiente en Android: sustituir muestras por el contrato compartido** |
 | **Abrir autores desconocidos desde General y enviar solicitud** | ✅ `GeneralAuthorProfileSheet` envía solicitud directamente (y enlace a «Tu gente») | ✅ `GeneralAuthorProfileSheet` envía solicitud directamente | 🟢 **Paridad total** |
 | **Diseño de la sección Amigos: buscador, solicitudes, amigos e invitación** | ✅ `AddFriendScreen` alineada con tarjetas oscuras, contadores, estados e invitación | ✅ `SearchUserView`, tarjetas, contadores y estados | 🟢 **Paridad total** |

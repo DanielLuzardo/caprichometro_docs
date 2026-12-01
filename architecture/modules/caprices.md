@@ -440,3 +440,12 @@ La escritura de media no añade campos raíz nuevos aparte de `hasImage` ni requ
 - Tras confirmar `BlockUserUseCase`, `FriendRequestsViewModel` elimina el usuario de amigos/solicitudes y publica su UID en `blockedUserIDs`.
 - `CapriceFeedView` observa ese conjunto y elimina inmediatamente las tarjetas cuyo autor está bloqueado. Si cambia la lista aceptada de amigos, `CapriceFeedViewModel` conserva los posts de los amigos restantes mientras vuelve a consultar, en vez de dejar el feed vacío.
 - Android (`HomeFeedViewModel.onUserBlocked`) hace la misma purga inmediata en Amigos y General y además invalida sus cachés de perfil/caprichos. La rama iOS `feature/friendships` no contiene General, así que este cambio solo cubre el feed de Amigos; no se trasladan commits de `develop` a esta rama.
+
+
+## 22. Categorías de capricho ampliadas en iOS (1 de diciembre de 2026)
+
+El selector de CreateCapriceView ofrece Compra, Plan, Ropa, Tecnología, Comida, Viajes y Otro. Cada valor se persiste en el campo type ya existente, que sigue siendo una cadena; no se añaden campos, colecciones, índices ni reglas.
+
+CreateCapriceViewModel adapta el ejemplo de pregunta y respuestas iniciales a cada categoría. Al cambiar de categoría solo sustituye las respuestas si el usuario aún no había editado las respuestas predeterminadas; el texto personalizado se conserva. Tras publicar correctamente, el formulario vuelve a Compra.
+
+En iOS, ProfileCategoryStatistics y ProfileCategoryCapricesSheet reconocen y filtran las siete categorías. ProfileMemoryCard usa iconos acordes con Tecnología, Viajes y Otro. Android mantiene Compra/Plan en el formulario y cuatro grupos de estadísticas (Compras, Planes, Ropa y Otros); la creación y clasificación de las categorías nuevas queda pendiente de paridad.

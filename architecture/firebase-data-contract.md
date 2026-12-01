@@ -27,7 +27,7 @@ userBlocks/{blockerID}/blockedUsers/{blockedUserID}
 
 caprices/{documentID}
   userId: string
-  type: string
+  type: string (etiqueta: Compra, Plan, Ropa, Tecnología, Comida, Viajes u Otro; iOS ofrece las siete y Android aún crea Compra/Plan)
   question: string
   answer1: string
   answer2: string
