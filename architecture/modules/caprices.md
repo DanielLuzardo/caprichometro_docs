@@ -27,7 +27,7 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
        │                   (Genera la cadena WebP data URI para el documento media)
        │
        ▼ (4. Persiste el capricho)
-[ 🧠 SaveCapriceUseCase — Caso de uso que envía el Caprice al repositorio del dominio ]
+[ 🧠 SaveCapriceUseCase — audiencia vacía = amistades actuales y futuras; lista explícita = selección fija ]
        │
        ▼
 [ ☁️ FirestoreCapriceRepository — Escribe caprices/{id}; con foto añade media/image y hasImage en el mismo WriteBatch ]
@@ -117,7 +117,7 @@ Las dos opciones del resultado van en una fila equilibrada, con ancho máximo co
 | `CapriceViewModel.kt` / `CreateCapriceViewModel.swift` + `CapriceFeedViewModel.swift` | UI / Presentation | Gestiona el estado reactivo (`CapriceState`) del formulario y de la carga paginada/progresiva de feeds. |
 | `HomeScreen.kt` / `CapriceFeedView.swift` | UI / Presentation | Inicio con pestañas Amigos/General, tarjetas oscuras, secciones 50 km, paginación 20 en 20 y reloj de 60s. |
 | — / `FeedCommentsPreviewSheet.swift` | UI / Presentation (iOS) | Muestra el último comentario real y la hoja con lectura/envío en directo mediante `CapriceCommentsViewModel`. |
-| `CapriceScreen.kt` / `CreateCapriceView.swift` | UI / Presentation | Creación con selector Compra/Plan, audiencia selectiva, toggle General, foto WebP y botón fijo de publicación. |
+| CapriceScreen.kt / CreateCapriceView.swift | UI / Presentation | «Todos» guarda audiencia vacía/dinámica y la selección personalizada guarda UID explícitos fijos; selector Compra/Plan, toggle General y foto WebP. |
 | `ActivePollScreen.kt` / `ActivePollView.swift` | UI / Presentation | Pantalla de encuesta en vivo con cuenta atrás segundo a segundo de 5 minutos (propia, amigo o General) y `CapriceLocationPill`. |
 | `ResultScreen.kt` / `ResultView.swift` | UI / Presentation | Pantalla de veredicto final tras cerrarse la votación (porcentajes, `CapriceLocationPill` y decisión final con rectificación). |
 
@@ -255,11 +255,11 @@ Verificación: `build` del esquema `Caprichometro` con SDK 27.2 y destino genér
 
 ## 10. Audiencia selectiva por capricho (12 de noviembre de 2026)
 
-Android `1645d98` e iOS `df209da` permiten elegir qué amigos aceptados reciben cada capricho. El selector de iOS vive en `CreateCapriceView`; por defecto selecciona a todos los amigos disponibles. Si falla la carga de amigos, el formulario no permite publicar con una audiencia incompleta.
+Android e iOS permiten elegir quién ve cada capricho en Amigos. El selector está en CapriceScreen / CreateCapriceView; por defecto usa el modo «Todos». Si falla la carga de amigos, el formulario no permite publicar con una audiencia incompleta. En modo «Todos», la vista pasa null al ViewModel y el modelo queda con audiencia vacía: Android omite el campo e iOS puede escribirlo como lista vacía. Ambas apps ya interpretan campo ausente/vacío como visibilidad para amistades aceptadas actualmente; por eso una amistad aceptada después también ve la publicación. En modo personalizado se pasan UID explícitos, se añade el autor sin duplicados y se guarda una instantánea; una amistad nueva no se incorpora automáticamente. Los formularios muestran esta diferencia.
 
 `CreateCapriceView` pasa los UID seleccionados a `CapriceViewModel.save(visibleToUserIDs:)`. `SaveCapriceUseCase` construye la lista sin duplicados, añade siempre el UID del autor y la entrega al Builder. `FirestoreCapriceRepository` guarda `visibleToUserIds`; los lectores de caprichos, detalles y avisos convierten el campo a la propiedad `Caprice.visibleToUserIDs`. Una lista ausente o vacía conserva el comportamiento de documentos antiguos.
 
-El cliente filtra caprichos ajenos en el feed, los recuerdos de perfil visitante, la apertura desde notificación y el poll; la transacción de voto vuelve a comprobar el campo antes de escribir. En iOS `isVisibleInFriendsFeed(to:)` aplica la audiencia elegida a Amigos, avisos y perfil visitante aunque el autor también publique en General. General conserva la visibilidad pública basada en `nearbyCell`. Android aplica su propio predicado de amigos. Las consultas siguen siendo por `userId`, por lo que la compatibilidad se resuelve después de descargar documentos.
+El cliente filtra caprichos ajenos en el feed, los recuerdos de perfil visitante, la apertura desde notificación y el poll; la transacción de voto vuelve a comprobar el campo antes de escribir. En iOS isVisibleInFriendsFeed(to:) aplica la audiencia a Amigos, avisos y perfil visitante aunque el autor también publique en General. General conserva la visibilidad pública basada en nearbyCell; Android aplica su propio predicado. Las consultas siguen siendo por userId, por lo que el filtro se aplica tras descargar documentos. Los caprichos antiguos con una lista no vacía no se migran: pueden ser audiencias personalizadas y no existe un dato que permita distinguirlas de una antigua lista de todos los amigos.
 
 **Límite de seguridad:** esta comprobación es lógica de las apps. No se cambiaron las reglas de Firestore y no impide que un cliente autenticado consulte datos directamente si las reglas lo permiten. Para que la audiencia sea confidencial se deben endurecer las reglas y adaptar consultas de ambas plataformas; el detalle está en el [contrato de Firebase](../firebase-data-contract.md#amistades-y-caprichos) y el [roadmap](../../roadmaps/ROADMAP.md). No afirmar que `visibleToUserIds` por sí solo protege los documentos.
 
