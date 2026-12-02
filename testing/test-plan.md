@@ -60,3 +60,13 @@
 3. **Casos de error y resiliencia en directo (3 min):**
    - Desactivar Wi-Fi/datos para mostrar `OfflineStatusBanner` y conservación de caché.
    - Intentar votar/rectificar cuando el temporizador acaba de cerrar (aviso de cierre controlado) o probar cambio de idioma ES/EN en caliente.
+
+## 5. Ejecución en dispositivo físico real (2 de diciembre de 2026)
+
+- **Dispositivo:** Samsung Galaxy A53 5G (`SM-A536B`, Android 16, serial `RZCTB1H5X1W`).
+- **Comando:** `.\gradlew.bat connectedDebugAndroidTest --console=plain` (`ANDROID_SERIAL=RZCTB1H5X1W`).
+- **Resultados observados (`21` tests instrumentados):**
+  - `ProfileAndAuthUiSmokeTest`: **8/8 en verde** (estadísticas «Hice caso», categorías, historial de recuerdos, edición de bio, solicitudes, búsqueda de amigos, bloqueos y registro/validación de edad).
+  - `ExampleInstrumentedTest`: **1/1 en verde**.
+  - `CapriceUiSmokeTest`: **8/9 en verde** (publicación con celda cercana, badge de solicitudes, vista previa de comentarios, cabecera de distancia lejana y paginación, confirmación/rectificación de decisión final, avatar activo/perfil, pantalla de resultados y encuesta activa). `capriceScreen_selectsTypeFiltersAudienceAndSubmitsCaprice` falló al buscar el placeholder tras cambiar a `Plan` en el nuevo selector horizontal de 7 categorías.
+  - `FirestoreIntegrationTest`: **3/3 omitidos por `AssumptionViolatedException`** (esperado en dispositivo físico sin acceso a `10.0.2.2:8080` del Firestore Emulator local).
