@@ -27,7 +27,7 @@ userBlocks/{blockerID}/blockedUsers/{blockedUserID}
 
 caprices/{documentID}
   userId: string
-  type: string (etiqueta: Compra, Plan, Ropa, Tecnología, Comida, Viajes u Otro; iOS ofrece las siete y Android aún crea Compra/Plan)
+  type: string (etiqueta: Compra, Plan, Ropa, Tecnología, Comida, Viajes u Otro; Android e iOS ofrecen las siete)
   question: string
   answer1: string
   answer2: string
@@ -57,6 +57,20 @@ caprices/{documentID}/media/image
   imageUrl: string (URL HTTPS o data URI "data:image/webp;base64,...")
   userId: string (UID del autor del capricho)
   createdAt: entero en milisegundos desde Unix epoch
+
+caprices/{documentID}/reports/{reporterId}
+  capriceId: string
+  capriceOwnerUserId: string
+  reporterUserId: string
+  reason: string ("SPAM" | "OFFENSIVE" | "INAPPROPRIATE" | "OTHER")
+  details: string (máx. 240 caracteres)
+  createdAt: Timestamp (hora del servidor)
+
+users/{uid}/reportedCaprices/{capriceId}
+  capriceId: string
+  capriceOwnerUserId: string
+  reason: string
+  createdAt: Timestamp (hora del servidor)
 ```
 
 **Comentarios:** iOS lee el último comentario de cada tarjeta del feed y escucha la lista del capricho en directo; también se accede desde la votación activa y el veredicto. Recorta espacios exteriores y limita el texto a 200 caracteres antes de escribir. `userId` procede de Firebase Auth; `username` se toma de `users/{uid}`; el nuevo campo `capriceOwnerUserId` se deriva del documento padre y permite escuchar comentarios recientes de las publicaciones propias con una consulta `collectionGroup`, sin una escucha por publicación. El campo puede faltar en comentarios antiguos. Android sigue mostrando comentarios locales de muestra y aún no escribe ni lee esta subcolección. Las reglas validan el dueño del capricho cuando se incluye el campo y permiten al autor leer comentarios de sus publicaciones; las consultas requieren el índice de grupo `comments` versionado. No se restringen los comentarios a los cinco minutos de votación. Al borrar un capricho propio, iOS borra su subcolección `comments` antes del documento padre. Los comentarios del usuario en caprichos ajenos no se eliminan todavía al cerrar su cuenta.

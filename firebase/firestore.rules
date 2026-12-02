@@ -23,6 +23,11 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if isSignedIn();
       allow create, update, delete: if isOwner(uid);
+
+      // 1b. Caprichos denunciados por el usuario (persistencia privada para ocultar del feed)
+      match /reportedCaprices/{capriceId} {
+        allow read, create, update, delete: if isOwner(uid);
+      }
     }
 
     // 2. Reserva única de @username
@@ -86,10 +91,31 @@ service cloud.firestore {
                 && request.resource.data.price <= 1000000));
       allow update: if isSignedIn()
         && resource.data.userId == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['finalDecision', 'finalDecisionAt'])
-        && request.resource.data.finalDecision in [1, 2]
-        && request.resource.data.finalDecisionAt is int
-        && request.time.toMillis() >= resource.data.timestamp + 300000;
+        && (
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['finalDecision', 'finalDecisionAt'])
+            && request.resource.data.finalDecision in [1, 2]
+            && request.resource.data.finalDecisionAt is int
+            && request.time.toMillis() >= resource.data.timestamp + 300000
+          ) || (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['type', 'question', 'answer1', 'answer2', 'price', 'hasImage'])
+            && request.time.toMillis() < resource.data.timestamp + 300000
+            && request.resource.data.question is string
+            && request.resource.data.question.size() >= 1
+            && request.resource.data.question.size() <= 200
+            && request.resource.data.answer1 is string
+            && request.resource.data.answer1.size() >= 1
+            && request.resource.data.answer1.size() <= 60
+            && request.resource.data.answer2 is string
+            && request.resource.data.answer2.size() >= 1
+            && request.resource.data.answer2.size() <= 60
+            && (!('price' in request.resource.data)
+                || request.resource.data.price == null
+                || (request.resource.data.price is number
+                    && request.resource.data.price >= 0
+                    && request.resource.data.price <= 1000000))
+          )
+        );
       allow delete: if isSignedIn()
         && resource.data.userId == request.auth.uid;
 
@@ -145,6 +171,17 @@ service cloud.firestore {
           && request.time.toMillis() < get(/databases/$(database)/documents/caprices/$(capriceId)).data.timestamp + 300000;
         allow delete: if isSignedIn()
           && get(/databases/$(database)/documents/caprices/$(capriceId)).data.userId == request.auth.uid;
+      }
+
+      // 6b. Denuncias sobre un capricho (1 por usuario denunciante; no el autor)
+      match /reports/{reporterId} {
+        allow read: if isOwner(reporterId);
+        allow create, update: if isOwner(reporterId)
+          && request.resource.data.reporterUserId == reporterId
+          && request.resource.data.capriceId == capriceId
+          && get(/databases/$(database)/documents/caprices/$(capriceId)).data.userId != reporterId;
+        allow delete: if isOwner(reporterId)
+          || get(/databases/$(database)/documents/caprices/$(capriceId)).data.userId == request.auth.uid;
       }
     }
 
