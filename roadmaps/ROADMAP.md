@@ -1,9 +1,8 @@
 # 🗺️ Hoja de Ruta Compartida — Caprichómetro (Android e iOS)
 
-> **Actualización del 2 de diciembre de 2026 (noche) — Correcciones en dispositivo real, pruebas en Samsung SM-A536B y estrés JVM (`feature/caprices` y `develop`):**
+> **Actualización del 2 de diciembre de 2026 (noche) — Correcciones en dispositivo real y pruebas en Samsung SM-A536B (`feature/caprices` y `develop`):**
 > - **Estabilidad en arranque y UI móvil:** protegido `ObserveOwnCapriceCommentNotificationsUseCase` + `FirestoreCapriceCommentRepository` para evitar crash por `FAILED_PRECONDITION` si falta el índice `collectionGroup("comments")`; añadido `.navigationBarsPadding()` a `BottomNavigationBar` en `CapriceApp.kt` para evitar solapamiento con la barra del sistema; refresco automático de amigos (`refreshProfiles`) al abrir `CapriceScreen`; compactado `CapriceReportModal` con `verticalScroll`; y alineados los campos `"capriceId"` y `"reporterUserId"` en `FirestoreCapriceReportRepository` con `firestore.rules`.
 > - **Pruebas en dispositivo físico (`SM-A536B`, Android 16):** ejecutado `connectedDebugAndroidTest` (`ProfileAndAuthUiSmokeTest` 8/8, `ExampleInstrumentedTest` 1/1, `CapriceUiSmokeTest` 8/9 y `FirestoreIntegrationTest` 3/3 omitidos por falta de emulador local en `10.0.2.2:8080`), documentado en `shared-docs/testing/test-plan.md`.
-> - **Pruebas de estrés y escalabilidad (`CapriceStressAndScalabilityTest`):** validado procesamiento de 2.000 caprichos (segmentación por distancia + agregación de 7 categorías en `< 500 ms`) y 200 comentarios + 100 denuncias concurrentes sin pérdida de datos.
 
 > **Actualización del 2 de diciembre de 2026 — Paridad iOS (7 categorías, comentarios reales + avisos) y ciclo de vida del capricho en Android (`feature/caprices` y `develop`):**
 > - **7 categorías de capricho y limpieza visual:** Android incorpora `Compra`, `Plan`, `Ropa`, `Tecnología`, `Comida`, `Viajes` y `Otro` en creación, edición, feed y estadísticas de perfil, conservando las respuestas editadas al cambiar de categoría y retirando emojis decorativos de los chips, la flecha de Publicar y el trofeo de ganador en las tarjetas.
