@@ -453,3 +453,11 @@ En iOS, ProfileCategoryStatistics y ProfileCategoryCapricesSheet reconocen y fil
 ## 23. Limpieza visual de caprichos en iOS (1 de diciembre de 2026)
 
 El formulario muestra Compra, Plan, Ropa, Tecnología, Comida, Viajes y Otro sin emojis; conserva las claves de traducción ES/EN. Se elimina la instrucción redundante debajo del campo «Precio opcional» y la flecha decorativa del botón de publicación. En las tarjetas de opciones se mantiene «GANADOR» (localizado como “WINNER” en inglés), sin el trofeo emoji. En la vista previa del comentario se conserva el icono de burbuja por decisión del usuario. No cambian el ViewModel, la creación, los datos, las consultas ni Firebase.
+
+## 24. Denuncias de publicaciones en iOS (3 de diciembre de 2026)
+
+- La acción de bandera abre `CapriceReportSheet` en las tarjetas de Amigos/General y en `ActivePollView`/`ResultView`, también cuando se llega desde el perfil o una notificación; no aparece en publicaciones propias.
+- `CapriceReportReason` usa los valores wire `spam`, `offensive`, `inappropriate` y `other`. `ReportCapriceUseCase` valida UID, impide denunciar el propio capricho y recorta detalles a 200 caracteres.
+- `FirestoreCapriceReportRepository` escribe los dos documentos del contrato en un único `WriteBatch`. El registro `users/{reporterUid}/reportedCaprices/{capriceId}` permite reconstruir los elementos ocultos; una sola lectura remota por UID/sesión se comparte entre feeds. La caché `UserDefaults` por UID los oculta inmediatamente y al reiniciar.
+- Los view models de ambos feeds filtran la caché y retiran una publicación recién denunciada. Después de guardar, la hoja ofrece bloquear también al autor; el bloqueo usa `FriendRequestsViewModel.blockUser` y la lógica existente de `userBlocks`. Denunciar no borra el documento ni bloquea por sí solo.
+- Las rutas y reglas ya están descritas en el contrato compartido. Este cambio no modifica ni despliega reglas.

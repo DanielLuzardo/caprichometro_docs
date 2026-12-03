@@ -211,6 +211,10 @@ CaprichometroTests/
 
 En `develop`, las categorías del formulario se muestran como texto sin emojis y mantienen las claves localizadas existentes. Se quitó la ayuda que repetía que el precio es opcional, la flecha decorativa de «Publicar» y los adornos emoji del estado vacío del feed, del perfil y de la etiqueta de ganador. La etiqueta «GANADOR» sigue visible y se localiza como “WINNER” en inglés. En las solicitudes se conserva el usuario y las acciones, sin la frase explicativa redundante. Estadísticas ya no exponen el límite interno de lectura de 50 caprichos; la consulta no cambió. La vista previa del comentario conserva su icono de burbuja por decisión del usuario. Son cambios de presentación/localización, sin cambios de lógica o Firebase.
 
+### Denuncias de publicaciones (3 de diciembre de 2026)
+
+`CapriceReportSheet` ofrece los cuatro motivos y detalles opcionales (máximo efectivo: 200 caracteres). `ReportCapriceUseCase` valida los UID, rechaza la auto-denuncia y recorta espacios. `FirestoreCapriceReportRepository` usa un `WriteBatch` con el mismo contrato Android y una caché `UserDefaults` separada por UID. Comparte una sola lectura remota de reportes entre ambos feeds durante la sesión. `CapriceFeedViewModel` y `NearbyCapriceFeedViewModel` filtran reportes guardados y retiran la publicación al instante. La acción aparece en la tarjeta, el poll y el veredicto, incluso al abrirlos desde perfil o notificaciones; tras enviar, la app pregunta si también se bloquea al autor y reutiliza `FriendRequestsViewModel.blockUser`. El cambio no altera las reglas ni las despliega; comprobar el despliegue existente antes de probar con Firebase.
+
 ## 6. Validación, pruebas y ejecución
 
 Daniel confirmó el **8 de noviembre de 2026** que ha realizado las comprobaciones manuales de todos los flujos iOS ya implementados. Las notas históricas de esta guía que los dejaban pendientes de revisión manual quedan resueltas por esa confirmación; no representan trabajo abierto.

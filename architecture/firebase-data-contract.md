@@ -62,8 +62,8 @@ caprices/{documentID}/reports/{reporterId}
   capriceId: string
   capriceOwnerUserId: string
   reporterUserId: string
-  reason: string ("SPAM" | "OFFENSIVE" | "INAPPROPRIATE" | "OTHER")
-  details: string (máx. 240 caracteres)
+  reason: string ("spam" | "offensive" | "inappropriate" | "other")
+  details: string (opcional; el cliente recorta a 200 caracteres)
   createdAt: Timestamp (hora del servidor)
 
 users/{uid}/reportedCaprices/{capriceId}
@@ -72,6 +72,8 @@ users/{uid}/reportedCaprices/{capriceId}
   reason: string
   createdAt: Timestamp (hora del servidor)
 ```
+
+**Denuncias de publicaciones (Android e iOS):** cada cliente escribe atómicamente el reporte y el registro privado del denunciante con las rutas anteriores. El ID del reporte es el UID denunciante (un documento por persona y publicación); `reportedCaprices` permite reconstruir qué debe ocultar cada usuario. Los clientes mezclan esa lista con caché local por UID y filtran publicaciones en Amigos y General. Una denuncia no borra el capricho ni bloquea automáticamente al autor; la interfaz ofrece el bloqueo como paso opcional mediante la colección `userBlocks`. La validación de 200 caracteres y el rechazo de auto-denuncias son del cliente. El despliegue de las reglas que autorizan estas rutas debe confirmarse por separado; esta actualización no despliega reglas.
 
 **Comentarios:** iOS lee el último comentario de cada tarjeta del feed y escucha la lista del capricho en directo; también se accede desde la votación activa y el veredicto. Recorta espacios exteriores y limita el texto a 200 caracteres antes de escribir. `userId` procede de Firebase Auth; `username` se toma de `users/{uid}`; el nuevo campo `capriceOwnerUserId` se deriva del documento padre y permite escuchar comentarios recientes de las publicaciones propias con una consulta `collectionGroup`, sin una escucha por publicación. El campo puede faltar en comentarios antiguos. Android sigue mostrando comentarios locales de muestra y aún no escribe ni lee esta subcolección. Las reglas validan el dueño del capricho cuando se incluye el campo y permiten al autor leer comentarios de sus publicaciones; las consultas requieren el índice de grupo `comments` versionado. No se restringen los comentarios a los cinco minutos de votación. Al borrar un capricho propio, iOS borra su subcolección `comments` antes del documento padre. Los comentarios del usuario en caprichos ajenos no se eliminan todavía al cerrar su cuenta.
 
