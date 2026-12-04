@@ -17,7 +17,7 @@ Durante el desarrollo del proyecto se utilizaron asistentes de **IA generativa**
 Para evitar inconsistencias entre plataformas, alucinaciones o degradación arquitectónica, el equipo definió restricciones explícitas en [`AGENTS.md`](../AGENTS.md) y en [`agent-guides/`](../agent-guides/common.md):
 - Respetar la **Arquitectura Hexagonal** (prohibido importar Firebase o UI en `domain/` y `application/`).
 - No inventar datos ni reportar tests sin observar su salida real.
-- Mantener el contrato compartido en [`firebase-data-contract.md`](../architecture/firebase-data-contract.md) y actualizar [`ROADMAP.md`](../roadmaps/ROADMAP.md) tras cada avance.
+- Mantener el contrato compartido en [`firebase-data-contract.md`](../architecture/firebase-data-contract.md) y [`test-plan.md`](../testing/test-plan.md) tras cada avance.
 - Commits atómicos y separación estricta entre repositorios de código y documentación.
 
 ---
@@ -30,3 +30,4 @@ Para evitar inconsistencias entre plataformas, alucinaciones o degradación arqu
 | **Pruebas unitarias y fixtures (`test/`, `contracts/`)** | Generar baterías de tests para casos límite (concurrencia en votos, bloqueos, traductor de errores). | *«Crea tests unitarios JUnit 5 + MockK para `ActivePollViewModel` verificando doble pulsación concurrente y rechazo por cierre.»* | Se detectó y corrigió un margen temporal demasiado justo (`180 ms` → `900 ms`) y se comprobó la ejecución real (`213/213` en verde). |
 | **Accesibilidad y contraste (`ui/`, `strings.xml`)** | Auditar pantallas Compose frente a WCAG2ICT y corregir semántica TalkBack y áreas táctiles. | *«Revisa cada pantalla frente a criterios WCAG y amplía áreas táctiles a 48 dp sin romper la estética ni los Smoke Tests existentes.»* | El equipo revisó los criterios en `accessibility-audit-2026-11-29.md`, se ajustó el tono `#65656E` tras fallar un primer cálculo en `WcagContrastVerificationTest` y se verificó con `lintDebug` (`0` errores). |
 | **Documentación y paridad iOS (`shared-docs/`, `ios`)** | `[COMPLETAR POR EL EQUIPO: añadir 1–2 ejemplos concretos del trabajo con IA en iOS]` | `[COMPLETAR]` | Revisión cruzada entre `Caprichometro-Android` y `caprichometro_ios`, fixtures JSON y compilación/tests Xcode. |
+| **Ciclo de vida, comentarios y depuración (`data/`, `ui/`)** | Implementar edición/borrado/denuncia de caprichos, comentarios reales y diagnosticar fallos en dispositivo físico. | *«Revisa por qué falla la denuncia con `PERMISSION_DENIED` y por qué crashea el listener de comentarios al arrancar.»* | Se contrastó `FirestoreCapriceReportRepository` con `firestore.rules` (corrigiendo `reporterUserId` y `capriceId`), se capturó `FAILED_PRECONDITION` en `logcat` y se validó en Samsung `SM-A536B`. |
