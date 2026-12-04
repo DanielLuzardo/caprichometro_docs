@@ -1,0 +1,8 @@
+# 🗺️ Hoja de Ruta Compartida — Caprichómetro (Android e iOS)
+
+> **Actualización del 4 de diciembre de 2026 — Paridad de paginación, WorkManager, Perfil y Auditoría ATF en Android (`feature/caprices`):**
+> - **Paginación automática de 10 en 10 (paridad con iOS):** `HomeFeedViewModel` cambia `FEED_PAGE_SIZE = 10` y `HomeFeedList` dispara `onLoadMore()` automáticamente al acercarse al final del scroll (`snapshotFlow`).
+> - **Fix de foto en Perfil:** añadido `key(...)` en `ProfileMemoriesTab.kt` (`MemoryCard`) para evitar que al crear un capricho nuevo se reutilice la imagen del elemento anterior en la posición `0`.
+> - **Notificaciones en segundo plano (`WorkManager`):** añadido `BackgroundNotificationWorker` (cada 15 min con red disponible cuando la app está suspendida o cerrada) para comprobar nuevos caprichos de amigos. *(Limitado a 15 min por Android WorkManager bajo plan Spark; iOS mantiene recuperación al abrir.)*
+> - **Suite de accesibilidad ATF (`app/src/androidTest/java/com/example/caprichometro/accessibility/AccessibilityAtfAuditTest.kt`):** creada carpeta/módulo de tests instrumentados con `androidx.compose.ui:ui-test-junit4-accessibility` (`enableAccessibilityChecks()`). Ejecutado en dispositivo físico **Samsung Galaxy A53 5G (`SM-A536B`, Android 16)** con **7/7 en verde** tras ampliar `BottomSheetDefaults.DragHandle` a `48 dp` y las filas de `CapriceReportModal` a `minHeight = 48.dp`.
+> - **Documentación actualizada:** `README.md`, `shared-docs/memoria-pamn-inicial.md`, `shared-docs/testing/test-plan.md`, `shared-docs/development/ai-usage-log.md` y `shared-docs/architecture/accessibility-audit-2026-11-29.md`.
