@@ -1,6 +1,6 @@
 # Informe de Accesibilidad y Usabilidad Técnica — Caprichómetro
 
-> **Estado:** 🟢 **Remediación Android implementada según los criterios acordados en equipo (pendiente de recorrido manual con TalkBack en dispositivo)**.
+> **Estado:** 🟢 **Remediación Android implementada y verificada con Google Accessibility Test Framework (`7/7` pantallas/modales en verde en Samsung `SM-A536B`, Android 16, el 4 de diciembre de 2026; `WcagContrastVerificationTest` y `lintDebug` con `0` errores).**
 > **Plataforma y alcance:** Android. Revisión estática de la capa de presentación en `app/src/main/java/com/example/caprichometro/infrastructure/ui/` (43 ficheros), seguida de remediación de Prioridad 1, Prioridad 2 y conexión de `CaprichometroTheme`, verificada con pruebas unitarias matemáticas (`WcagContrastVerificationTest`), compilación de aserciones `Semantics` y `lintDebug` (`0` errores). No incluye auditoría de iOS.
 > **Fecha:** 29 de noviembre de 2026
 > **Marco técnico:** guía WCAG2ICT para interpretar criterios WCAG en software nativo; guías Android/Material de objetivos táctiles de `48×48 dp`; Jetpack Compose `Semantics` / TalkBack; cálculo de luminancia relativa sRGB (`4.5:1` texto normal y `3:1` texto grande o información visual no textual cuando el criterio aplica).
@@ -38,14 +38,14 @@ Se ha auditado la capa de presentación completa en Android contrastando cada ca
 - **Soporte de teclado en `AuthScreen` y `AddFriendScreen`:** `imePadding()`, `windowSoftInputMode="adjustResize"`, `ImeAction.Next/Done/Search` y manejo de `Key.Enter`.
 - **Controles clave a tamaño completo:** botones principales CTA (`50–52 dp`), botón Atrás de `ActivePollScreen`/`ResultScreen` (`48 dp`), `OfflineStatusBanner` con texto de alto contraste (`9.33–11.51:1`), orientación libre en `AndroidManifest.xml`.
 
-### Debilidades transversales detectadas
-1. **Ausencia casi total de `semantics { heading() }`:** ningún título de pantalla, sección o sheet marca jerarquía de encabezados para saltar por secciones con TalkBack.
-2. **Varios componentes miden menos de la recomendación Android de `48×48 dp`:** botones `IconButton` con `.size(24–42.dp)`, chips de `32–38 dp`, pestañas de `36–44.5 dp` y enlaces sin padding (`~20 dp`). Son tamaños declarados en el código; falta confirmar el área táctil efectiva, las excepciones y el espaciado en ejecución.
-3. **Inputs sin `label` persistente (`OutlinedTextField`):** casi todos los campos usan solo `placeholder`; al escribir, la etiqueta visual desaparece y TalkBack pierde el nombre del campo.
-4. **Falta de roles y estados (`selected`, `Role.Tab`, `Role.RadioButton`, `Role.Switch`):** pestañas, chips Compra/Plan, opciones de encuesta, selector de idioma y switches no exponen estado ni rol a TalkBack.
-5. **Pares de borde con ratio inferior a `3:1`:** aparecen `#1E1E1E`, `#232325`, `#2C2C30`, `#444444` y `#4A4A50` frente a fondos oscuros (`1.12–1.97:1`). Debe decidirse en cada caso si el borde es necesario para identificar el control o estado antes de clasificarlo como fallo de `1.4.11`.
-6. **Cambios dinámicos y errores sin `liveRegion`:** banners de error, validaciones por `Toast`, contadores de paginación, caja de rectificación, estados de ubicación y `OfflineStatusBanner` no notifican automáticamente a TalkBack (`4.1.3`).
-7. **Lecturas dobles e iniciales/emojis sueltos:** `UserAvatar` y `contentDescription` repetidos en botones/tarjetas/imágenes generan ruido constante en lector de pantalla; los sellos verde/rojo de `MemoryCard` ni siquiera tienen `contentDescription`.
+### Debilidades iniciales detectadas y estado tras la remediación
+1. **✅ Corregido — `semantics { heading() }`:** añadidos encabezados semánticos en títulos de pantalla, secciones y hojas modales.
+2. **✅ Corregido — Objetivos táctiles `≥ 48×48 dp`:** ampliadas las áreas interactivas con `defaultMinSize(minHeight = 48.dp)` / `IconButton(size(48.dp))` en barra inferior, `HomeScreen`, `CapriceScreen`, `AddFriendScreen`, `ActivePollScreen`, `ResultScreen`, `ProfileScreen` y hojas modales.
+3. **✅ Corregido — Inputs y etiquetas:** vinculadas etiquetas y `contentDescription` / `label` persistentes en formularios.
+4. **✅ Corregido — Roles y estados (`Role.Tab`, `Role.RadioButton`, `Role.Switch`, `Role.Checkbox`, `selected`):** añadidos en navegación, tabs, categorías, opciones de encuesta, selector de idioma y switches.
+5. **✅ Corregido — Contrastes sRGB:** ajustados bordes (`#65656E`), badges (`#C62828`), acciones rojas (`#FF6B6B`), pistas del donut (`#686D5B`), scrims y texto secundario; verificado con `WcagContrastVerificationTest` (**BUILD SUCCESSFUL**).
+6. **✅ Corregido — Regiones vivas (`liveRegion`):** añadidas en errores inline, `OfflineStatusBanner`, preparación GPS, rectificación de voto, porcentajes y paginación.
+7. **✅ Corregido — Lecturas dobles y sellos:** `UserAvatar(decorative = true)` y descripciones accesibles en sellos de `MemoryCard` y `DecisionDonutChart`.
 
 ---
 

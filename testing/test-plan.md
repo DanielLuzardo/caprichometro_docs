@@ -70,3 +70,12 @@
   - `ExampleInstrumentedTest`: **1/1 en verde**.
   - `CapriceUiSmokeTest`: **8/9 en verde** (publicación con celda cercana, badge de solicitudes, vista previa de comentarios, cabecera de distancia lejana y paginación, confirmación/rectificación de decisión final, avatar activo/perfil, pantalla de resultados y encuesta activa). `capriceScreen_selectsTypeFiltersAudienceAndSubmitsCaprice` falló al buscar el placeholder tras cambiar a `Plan` en el nuevo selector horizontal de 7 categorías.
   - `FirestoreIntegrationTest`: **3/3 omitidos por `AssumptionViolatedException`** (esperado en dispositivo físico sin acceso a `10.0.2.2:8080` del Firestore Emulator local).
+
+## 6. Auditoría automatizada con Accessibility Test Framework (ATF) en dispositivo real (4 de diciembre de 2026)
+
+- **Suite:** `app/src/androidTest/java/com/example/caprichometro/accessibility/AccessibilityAtfAuditTest.kt` (`androidx.compose.ui:ui-test-junit4-accessibility`, `enableAccessibilityChecks()`).
+- **Dispositivo:** Samsung Galaxy A53 5G (`SM-A536B`, Android 16, `RZCTB1H5X1W`).
+- **Hallazgos reales detectados y corregidos durante el escaneo:**
+  1. `EditCapriceSheet` y `CapriceReportModal`: `BottomSheetDefaults.DragHandle` tenía `32 dp` de ancho (`TouchTargetSizeCheck`) -> ampliado a `48 dp` (`#787880`).
+  2. `CapriceReportModal`: las filas de motivo medían `44 dp` de alto -> añadido `defaultMinSize(minHeight = 48.dp)`.
+- **Resultado final tras correcciones:** **7/7 en verde** (`atf_homeFeedList_passesAccessibilityChecks`, `atf_createCapriceScreen_passesAccessibilityChecks`, `atf_activePollScreen_passesAccessibilityChecks`, `atf_resultScreen_passesAccessibilityChecks`, `atf_profileStatsAndMemories_passesAccessibilityChecks`, `atf_editCapriceSheet_passesAccessibilityChecks`, `atf_reportCapriceModal_passesAccessibilityChecks`).
