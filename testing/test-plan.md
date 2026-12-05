@@ -79,3 +79,12 @@
   1. `EditCapriceSheet` y `CapriceReportModal`: `BottomSheetDefaults.DragHandle` tenía `32 dp` de ancho (`TouchTargetSizeCheck`) -> ampliado a `48 dp` (`#787880`).
   2. `CapriceReportModal`: las filas de motivo medían `44 dp` de alto -> añadido `defaultMinSize(minHeight = 48.dp)`.
 - **Resultado final tras correcciones:** **7/7 en verde** (`atf_homeFeedList_passesAccessibilityChecks`, `atf_createCapriceScreen_passesAccessibilityChecks`, `atf_activePollScreen_passesAccessibilityChecks`, `atf_resultScreen_passesAccessibilityChecks`, `atf_profileStatsAndMemories_passesAccessibilityChecks`, `atf_editCapriceSheet_passesAccessibilityChecks`, `atf_reportCapriceModal_passesAccessibilityChecks`).
+
+## 7. Pruebas de rendimiento (Jetpack Macrobenchmark) en dispositivo real (5 de diciembre de 2026)
+
+- **Comando:** `.\gradlew.bat :benchmark:connectedBenchmarkAndroidTest --console=plain` (`ANDROID_SERIAL=RZCTB1H5X1W`).
+- **Dispositivo:** Samsung Galaxy A53 5G (`SM-A536B`, Android 16).
+- **Resultados observados (`BUILD SUCCESSFUL`):**
+  - `StartupBenchmark#startupCold` (`timeToInitialDisplayMs`): min **743,89 ms**, mediana **803,49 ms**, máx **851,92 ms**.
+  - `StartupBenchmark#startupWarm` (`timeToInitialDisplayMs`): min **149,63 ms**, mediana **196,42 ms**, máx **215,35 ms**.
+  - `FeedFrameTimingBenchmark#scrollMainContainerFrames` (`frameCount`): min **67,0**, mediana **69,0**, máx **69,0**.
