@@ -196,6 +196,10 @@ CaprichometroTests/
 - El contorno lima dura hasta timestamp + cinco minutos. Una tarea de caducidad retira el anillo sin necesitar un nuevo snapshot; también se comprueba el cierre al volver a primer plano y al pulsar. Con anillo, se abre ActivePollView del capricho exacto; sin anillo, se abre la raíz del perfil propio. La pulsación larga permite ir al perfil aun teniendo una duda activa.
 - Se muestran los fallos de la escucha con Reintentar. OwnActiveCapriceTests verifica selección, fecha de cierre, restauración, snapshots vacíos, errores y cambio de cuenta: 10 XCTest superados con los mismos fuentes puros en un paquete SwiftPM temporal para macOS. Las pruebas automatizadas usan dobles y no acreditan Firestore real. Daniel confirmó el funcionamiento de la cabecera el 20 de noviembre de 2026.
 
+### Cabecera compacta de las tarjetas del feed (5 de diciembre de 2026)
+
+`CapriceFeedView` separa la identidad del autor de los metadatos: avatar y `@username` permanecen en la primera fila; distancia aproximada, estado de tiempo («Quedan…» / «Cerró…») y menú usan una segunda fila. Si la ubicación es larga, se trunca antes de desplazar o recortar el usuario y el estado. Avatar, nickname, distancia, estado y menú conservan sus áreas accesibles. No cambia navegación, contenido de Firestore ni orden del feed.
+
 ### Tarjetas sociales del feed y veredicto (20 de noviembre de 2026)
 
 - `CapriceFeedView` da prioridad a la pregunta; usa una tarjeta oscura con borde suave, foto de 250 pt y precio opcional superpuesto abajo a la derecha. Sin imagen, el precio conserva su etiqueta normal.
@@ -220,6 +224,16 @@ En `develop`, las categorías del formulario se muestran como texto sin emojis y
 `UpdateCapriceUseCase` exige sesión del autor, plazo abierto y cero votos tras `VoteRepository.getVotes` (lectura de servidor). Usa `CapriceValidators`; `FirebaseCapriceRepository.updateCaprice` escribe solo `type`, `question`, `answer1`, `answer2`, `price` y `hasImage`. El ViewModel conserva ID, timestamp, foto, audiencia y ubicación. En la votación abierta, el menú muestra Editar solo cuando la escucha ya confirmó cero votos; el caso de uso vuelve a consultar antes de guardar. `EditCapriceSheet` no edita la foto. Tras editar, reemplaza el aviso local de cierre para que use la pregunta nueva y conserve la hora de expiración original; no repite el aviso de creación.
 
 `DeleteCapriceUseCase` autoriza al autor en cualquier estado. `FirestoreCapriceRepository.deleteCaprice` comprueba la sesión y el propietario, borra `votes`, `media` y `comments`, y elimina el padre al final. No lista `reports`: las reglas solo dejan leer cada denuncia a su autor, así que hacerlo como propietario falla con `Missing or insufficient permissions`. Android intenta la consulta e ignora cualquier error de lectura; iOS omite la consulta. Denuncias y documentos espejo `reportedCaprices` pueden quedar huérfanos; Firestore no borra subcolecciones automáticamente. Se usan lotes de hasta 450, pero `media` se borra de uno en uno para no superar el límite con fotos Base64. Ante un error en las colecciones accesibles, conserva el padre para poder reintentar. Si termina, invalida la caché y cancela avisos locales; las vistas actualizan Amigos, General, Recuerdos y estadísticas sin recargar la app. El esquema Firestore no cambia y el control de cero votos sigue siendo de cliente.
+
+### Benchmark de rendimiento iOS (5 de diciembre de 2026)
+
+El esquema `CaprichometroPerformance` ejecuta `PerformanceBenchmarkTests` sin correr la auditoría de accesibilidad:
+
+- `testColdStartup`: cinco lanzamientos con `XCTApplicationLaunchMetric(waitUntilResponsive: true)`; mide la presentación del primer frame y la respuesta inicial.
+- `testWarmForegroundResume`: cinco ciclos de salir a Inicio y volver a la app; registra tiempo monotónico y tirones si la plataforma los reporta. Es una medida de reanudación automatizada, no idéntica al modo `WARM` de Macrobenchmark.
+- `testFeedScrollHitches`: tres ciclos de desplazamiento arriba/abajo; registra duración de la interacción y `XCTHitchMetric`.
+
+Los tres usan la vista de feed determinista en memoria (`CAPRICHOMETRO_ACCESSIBILITY_SCENARIO=feed`), no cuentas reales ni Firestore. Se ejecutan con **Product > Test** en el esquema `CaprichometroPerformance` o con `xcodebuild test -project Caprichometro.xcodeproj -scheme CaprichometroPerformance -destination 'platform=iOS Simulator,name=iPhone 18 Pro'`. La ejecución local del 5 de diciembre pasó 3/3 en el simulador iPhone 18 Pro con iOS 27.2. El simulador no generó muestras de `XCTHitchMetric`; ese dato requiere una corrida en iPhone físico. Los tiempos de scroll incluyen la automatización XCTest y los resultados de `Debug`/simulador sirven como referencia repetible, no como comparación directa con `:benchmark` de Android (`Release`/profileable).
 
 ## 6. Validación, pruebas y ejecución
 
