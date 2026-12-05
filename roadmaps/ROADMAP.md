@@ -1,5 +1,7 @@
 # 🗺️ Hoja de Ruta Compartida — Caprichómetro (Android e iOS)
 
+> **Actualización del 5 de diciembre de 2026 — auditoría automatizada de accesibilidad iOS (`develop`, checkout local):** el esquema Xcode `CaprichometroAccessibility` ejecutó sus siete escenarios (`feed`, crear, votación activa, veredicto, recuerdos/estadísticas, edición y denuncia) con `performAccessibilityAudit` para contraste, área táctil, descripción suficiente y rol. Resultado: **7/7, 0 fallos** en iPhone 12 físico (iOS 27.2.1) y en simulador (iOS 27.2). Son ejecuciones manuales con datos deterministas, no usan Firestore ni verifican VoiceOver de forma manual. Al igual que la auditoría ATF Android registrada en Galaxy A53, no forma parte de la CI; la CI iOS ejecuta el esquema `Caprichometro`, que no incluye estos UI tests. Detalles y comandos en `testing/test-plan.md` y `agent-guides/ios.md`.
+
 > **Actualización del 4 de diciembre de 2026 — Paridad de paginación, WorkManager, Perfil y Auditoría ATF en Android (`feature/caprices`):**
 > - **Paginación automática de 10 en 10 (paridad con iOS):** `HomeFeedViewModel` cambia `FEED_PAGE_SIZE = 10` y `HomeFeedList` dispara `onLoadMore()` automáticamente al acercarse al final del scroll (`snapshotFlow`).
 > - **Fix de foto en Perfil:** añadido `key(...)` en `ProfileMemoriesTab.kt` (`MemoryCard`) para evitar que al crear un capricho nuevo se reutilice la imagen del elemento anterior en la posición `0`.

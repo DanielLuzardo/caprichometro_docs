@@ -88,3 +88,13 @@
   - `StartupBenchmark#startupCold` (`timeToInitialDisplayMs`): min **743,89 ms**, mediana **803,49 ms**, máx **851,92 ms**.
   - `StartupBenchmark#startupWarm` (`timeToInitialDisplayMs`): min **149,63 ms**, mediana **196,42 ms**, máx **215,35 ms**.
   - `FeedFrameTimingBenchmark#scrollMainContainerFrames` (`frameCount`): min **67,0**, mediana **69,0**, máx **69,0**.
+
+## 8. Auditoría automatizada de accesibilidad iOS (5 de diciembre de 2026)
+
+- **Suite:** esquema Xcode compartido `CaprichometroAccessibility`; clase `AccessibilityScreenAuditTests` en `CaprichometroAccessibilityUITests`.
+- **Comprobaciones:** auditorías XCTest de contraste, área táctil, descripción suficiente y rol/trait con `performAccessibilityAudit`.
+- **Escenarios:** feed, creación, votación activa, veredicto, perfil (recuerdos y estadísticas), edición y denuncia.
+- **Entornos:** simulador iOS 27.2 (`Caprichómetro Accessibility Audit`) y iPhone 12 físico con iOS 27.2.1; Xcode 27.2 (`27B52`). Se usan escenarios deterministas en memoria; no se prueba Firestore real.
+- **Ejecución física:** `xcodebuild test -project Caprichometro.xcodeproj -scheme CaprichometroAccessibility -destination 'platform=iOS,id=00008101-0015684E2622001E' -destination-timeout 120 -derivedDataPath /private/tmp/capri-accessibility-derived -resultBundlePath /private/tmp/capri-accessibility-iphone12-20261205.xcresult -parallel-testing-enabled NO -only-testing:CaprichometroAccessibilityUITests/AccessibilityScreenAuditTests`.
+- **Resultado físico:** **7/7 escenarios pasaron, 0 fallos** (59,3 s en las pruebas; 80,2 s de ejecución total de Xcode). El esquema también pasó 7/7 en el simulador (72,9 s); en la ejecución completa se omitieron correctamente tres pruebas de rendimiento reservadas para `CaprichometroPerformance`.
+- Ambas ejecuciones fueron manuales en el checkout local de `develop`; la auditoría no está incluida en la CI. Las comprobaciones automáticas ayudan a detectar regresiones, pero no sustituyen VoiceOver, escalado de texto ni una evaluación completa de WCAG.

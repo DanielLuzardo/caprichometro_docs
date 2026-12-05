@@ -235,6 +235,22 @@ El esquema `CaprichometroPerformance` ejecuta `PerformanceBenchmarkTests` sin co
 
 Los tres usan la vista de feed determinista en memoria (`CAPRICHOMETRO_ACCESSIBILITY_SCENARIO=feed`), no cuentas reales ni Firestore. Se ejecutan con **Product > Test** en el esquema `CaprichometroPerformance` o con `xcodebuild test -project Caprichometro.xcodeproj -scheme CaprichometroPerformance -destination 'platform=iOS Simulator,name=iPhone 18 Pro'`. Las tres pruebas pasaron en el simulador iPhone 18 Pro (iOS 27.2) y en el iPhone 12 físico (iOS 27.2.1). En el teléfono, `XCTApplicationLaunchMetric` registró 1,53–1,83 s; la reanudación registró 2,11–2,55 s y 1–3 hitches, con 16,7–133,3 ms de duración total. `testFeedScrollHitches` solo produjo una muestra de reloj de 5,06 s y ninguna muestra de hitches: no se interpreta como cero tirones. XCTest emitió avisos porque la cantidad de métricas cambió entre iteraciones; estabilizar esa captura queda pendiente antes de fijar umbrales o compararla con `FrameTimingMetric` de Android. La ejecución usa `Debug` y datos sintéticos; no equivale al `:benchmark` optimizado (`Release`/profileable) de Android.
 
+### Auditoría de accesibilidad de pantallas iOS
+
+La suite `AccessibilityScreenAuditTests` usa `XCUIApplication.performAccessibilityAudit` para contraste, áreas táctiles, descripciones y roles. El esquema compartido `CaprichometroAccessibility` cubre siete escenarios deterministas: feed, creación, votación activa, veredicto, recuerdos y estadísticas del perfil, edición y denuncia. Se ejecuta manualmente con:
+
+```bash
+xcodebuild test \
+  -project Caprichometro.xcodeproj \
+  -scheme CaprichometroAccessibility \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2' \
+  -only-testing:CaprichometroAccessibilityUITests/AccessibilityScreenAuditTests \
+  -parallel-testing-enabled NO \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+La ejecución registrada el 5 de diciembre de 2026 pasó **7/7** tanto en simulador iOS 27.2 como en un iPhone 12 físico con iOS 27.2.1 (59,3 s de pruebas en el teléfono). Para usar otro dispositivo conectado, sustituye el destino por `-destination 'platform=iOS,id=<UDID>'` y deja que Xcode firme con tu equipo de desarrollo. No usa Firestore ni reemplaza la revisión manual con VoiceOver y texto ampliado. La CI de iOS usa el esquema `Caprichometro`, que no incluye este target de interfaz; esta auditoría sigue siendo una ejecución manual, como la comprobación ATF física Android documentada en `testing/test-plan.md`.
+
 ## 6. Validación, pruebas y ejecución
 
 Daniel confirmó el **8 de noviembre de 2026** que ha realizado las comprobaciones manuales de todos los flujos iOS ya implementados. Las notas históricas de esta guía que los dejaban pendientes de revisión manual quedan resueltas por esa confirmación; no representan trabajo abierto.
