@@ -182,10 +182,10 @@
 | **Carga del feed de Amigos por lotes de 30 autores** | ✅ `whereIn(userId).orderBy(timestamp DESC)` con índice `(userId, timestamp)` | ✅ `whereField(userId, in:)` + `order(timestamp DESC)`, bloques de 30, límite local 100 por autor / 200 global | 🟢 **Paridad total** |
 | **Paginación de General sin radio máximo** | ✅ Caché local hasta 50 en 25 celdas, 5 cercanos + 5 globales iniciales y páginas de 20 por cursor Firestore bajo demanda (`CursorPagedNearbyCapriceRepository`) | ✅ Caché local hasta 50 en 25 celdas, primera página global 5 + hasta 5 cercanos; páginas globales de 20 bajo demanda, hidrata autores de 5 en 5 | 🟢 **Paridad total (ambos paginan por cursor bajo demanda sin radio máximo)** |
 | **Aviso sin conexión y reintento de caprichos** | ✅ Monitor, aviso global, reintento al crear/votar (`pendingVoteRetry`) y auto-reintento en reconexión y `ON_RESUME`; descarta la acción pendiente al cerrar y avisa si el plazo vence durante el envío | ✅ Aviso global; reintentos al crear y en feeds; conserva la opción fallida, reintenta manualmente/al reconectar solo mientras siga abierto y limpia la acción pendiente al cierre con un mensaje distinto para voto inicial o rectificación | 🟢 **Paridad total** |
-| **Ubicación aproximada en Amigos (`locationCell`) y recálculo sin lecturas** | ✅ `users/{uid}.locationCell` y `caprices.locationCell`, `FriendsLocationPermissionBanner` y recálculo en RAM en `ON_RESUME`/permiso | ✅ `users/{uid}.locationCell` y `caprices.locationCell` con caché local 24h | 🟢 **Paridad total** |
+| **Ubicación aproximada en Amigos (`locationCell`) y recálculo sin lecturas** | ✅ `users/{uid}.locationCell` y `caprices.locationCell`, `FriendsLocationPermissionBanner` y recálculo en RAM en `ON_RESUME`/permiso | ✅ `users/{uid}.locationCell` y `caprices.locationCell` con celda local de 10 min y ubicación reciente de Core Location | 🟢 **Paridad total** |
 | **Orden cronológico del feed Amigos** | ✅ Fecha descendente con ID como desempate; sin agrupación por distancia | ✅ Fecha descendente con ID como desempate; sin agrupación por distancia | 🟢 **Paridad total**. General mantiene las secciones por distancia en ambas plataformas |
 | **Invitación por enlace y búsqueda desde enlace/texto** | ✅ Tarjeta/compartir y `InviteDeepLink`; solicitud manual | ✅ Copiar/compartir HTTPS, scheme de app, parser de URL/texto en búsqueda, ruta pendiente durante login y solicitud manual | 🟢 **Paridad funcional; sin amistad automática** |
-| **Diseño VIP de la invitación** | ✅ Tarjeta con avatar en `AddFriendScreen` | ⚠️ Hoja nativa con username y acciones de copiar/compartir, sin tarjeta VIP con avatar | 🔵 **Pendiente visual en iOS** |
+| **Diseño VIP de la invitación** | ✅ Tarjeta con avatar en `AddFriendScreen` | ✅ Tarjeta con avatar, username, enlace y acciones copiar/compartir en `InviteFriendSheet` | 🟢 **Paridad visual y funcional** |
 | **Recuerdos de perfil paginados de 18 en 18** | ✅ Android muestra 18 y carga más al pedirlo | ✅ iOS muestra 18 y carga más al pedirlo | 🟢 **Paridad total** |
 | **Estadística «Hice caso»** | ✅ Compara la decisión final del autor con la opción ganadora | ✅ Compara `finalDecision` con la opción ganadora; empates/sin votos no suman como acierto | 🟢 **Paridad total** |
 | **Coste de Estadísticas y veredictos antiguos** | ✅ Cachés por capricho/decisión final; consultas limitadas a cuatro en paralelo | ✅ Caché de recuentos y veredictos por ID/`finalDecision`; carga solo pendientes con límite de cuatro | 🟢 **Paridad total** |
@@ -267,12 +267,12 @@ Se separan los hallazgos **compartidos (lógica/Firestore/Auth — revisar en iO
 ## 🎯 Pendientes Abiertos de Producto, Reglas e Infraestructura
 
 ### 🟢 Paridad total ya implementada en iOS
+- [x] **Invitación con tarjeta y avatar:** ambas apps muestran el perfil y el enlace con acciones para compartir y copiar.
 - [x] **Rectificación de voto abierto antes de los 5 min (`allowChange`):** el votante puede activar «Rectificar mi voto», cambiar de opción y cancelar la edición mientras el poll siga abierto. `VoteRepository.updateVote` actualiza su documento con una transacción y el mismo esquema.
 - [x] **Selector de idioma en caliente (`ES / EN / Sistema`):** `AppLanguage` persiste la elección con `@AppStorage`, aplica el locale desde `CaprichometroApp` y `ProfileSettingsView` permite seguir el sistema o elegir Español/English. Añadidos catálogos ES/EN para textos estáticos de interfaz, errores habituales, permisos de cámara/ubicación y avisos locales; los precios usan el locale elegido. **Paridad total.**
 
 ### 🔵 Paridad pendiente en iOS (capacidades donde Android está por delante)
 - [x] **Orden cronológico de Amigos:** Android e iOS muestran las publicaciones por fecha descendente y no las agrupan por distancia; las secciones de 50 km se reservan para General.
-- [ ] **Diseño VIP de Invitaciones:** llevar a iOS la tarjeta visual de Android con avatar del usuario; el flujo actual ya permite compartir y buscar, pero su hoja aún no tiene ese diseño.
 
 ### 🧱 Arquitectura y límites de capas
 - [x] **Tests de límites arquitectónicos en iOS:** `CaprichometroTests/HexagonalBoundariesTests.swift` añade siete comprobaciones XCTest equivalentes en propósito a `HexagonalBoundariesTest`: imports, referencias a tipos de infraestructura, organización de puertos/casos de uso y composición de los puertos de amistad.

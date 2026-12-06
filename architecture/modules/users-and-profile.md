@@ -474,6 +474,8 @@ Receptor → Web → Abrir Caprichómetro → sesión/registro
 
 `FriendInvitationViewModel` usa `GetUserProfileUseCase`, sin crear documentos. `FriendInvitationLink` construye HTTPS por username y recibe scheme/path/alias, además de las URLs web de Android. `FriendInvitationShare.text` entrega un único texto a la hoja nativa para mensajería.
 
+**Actualización iOS del 6 de diciembre de 2026:** `SearchUserView` presenta `InviteFriendSheet` antes de abrir la hoja nativa. `FriendInvitationShare` conserva el UID, username y foto del perfil resuelto; la tarjeta muestra el avatar y el enlace, permite copiar el HTTPS o compartir el mensaje y abre el perfil propio al tocar el avatar.
+
 El router conserva el nombre durante el login. `LoggedInView.onOpenURL` selecciona Inicio, abre `SearchUserView` y ejecuta `search()`. Las versiones del buscador descartan respuestas antiguas. `SendFriendRequestUseCase` y `RespondToFriendRequestUseCase` conservan envío/aceptación, bloqueos y estados existentes. No se añade un listener.
 
 Se retiran la amistad automática, el uso único y sus modelos/casos/adaptador/pantalla. Los enlaces se reutilizan y no aceptan amistades al abrirse. La colección anterior queda cerrada sin borrar documentos. Las dos apps usan el mismo HTTPS de GitHub Pages publicado por Android: `https://adrianrobaina102.github.io/Caprichometro-Android/invite/?u={username}`. La página intenta abrir el scheme y tiene un botón de respaldo; requiere app instalada y no usa Universal Links o instalación diferida. Se elimina Hosting del proyecto iOS, manteniendo recepción de los enlaces Firebase anteriores. La página compartida se mantiene desde la publicación Pages del repo Android. Ver [contrato Firebase](../firebase-data-contract.md).

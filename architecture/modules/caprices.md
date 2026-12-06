@@ -309,6 +309,8 @@ func effectiveDistanceCell(authorLocationCell: String? = nil) -> String? {
 
 La persistencia del perfil es parcial (`users/{uid}.updateData(["locationCell": cell])`) y solo se intenta para el UID autenticado. La lógica de publicación sigue comprobando `nearbyCell`; no debe reutilizarse `locationCell` en consultas de General. Este campo no es secreto por sí mismo: su lectura sigue sujeta a las reglas vigentes de `users`; esta implementación no cambia esas reglas.
 
+**Actualización iOS del 6 de diciembre de 2026:** la celda local usada para mostrar la distancia al reabrir Amigos tiene una vigencia de 10 minutos. `CoreLocationLocationRepository` reutiliza también ubicaciones recientes de hasta 10 minutos y después solicita una nueva.
+
 **Paridad:** Android e iOS comparten el contrato `nearbyCell`, la rejilla `0,05°`, la ubicación aproximada y el voto público sujeto a reglas. Ambos muestran distancia privada en Amigos y en el detalle, y ordenan Amigos por fecha descendente sin agrupar publicaciones por distancia. La separación de menos/más de 50 km se aplica solo a General; Android titula la sección «Caprichos más lejanos > 50 km» e iOS «Caprichos lejos de ti». Ambos tienen carga progresiva y apertura de perfiles desde General.
 
 
