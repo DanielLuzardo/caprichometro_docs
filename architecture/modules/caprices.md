@@ -50,7 +50,7 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
        ├── iOS: reutiliza los UserProfile que FriendRequestsViewModel ya cargó para la sesión
        ├── Consulta caprichos por userId y ordena/recorta localmente; iOS usa hasta ocho peticiones en vuelo con emisiones parciales
        ├── Une cada duda con el perfil de su autor en CapriceFeedItem (Caprice + UserProfile)
-       └── 4º Ordena por fecha descendente y devuelve las 20 dudas más recientes globales
+       └── 4º Ordena por fecha descendente y entrega las candidatas del feed al ViewModel
        │
        ▼ (3. Devuelve la lista al ViewModel)
 [ 📦 CapriceState (en CapriceViewModel) — Apaga la ruedita (isFeedLoading = false) y guarda feedItems ]
@@ -60,6 +60,10 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
        │
        ├── En Android: usa [ 🖼️ ImageModelHelper.kt — Caché BoundedImageByteCache (4 MiB) en RAM ]
        └── En iOS:     usa [ 🖼️ CapriceImageView.swift — Conserva loadedSource estable en memoria ]
+       │
+       ├── Al acercarse a las últimas cinco tarjetas ──> [ 📜 HomeFeedList.kt / CapriceFeedView.swift — Detecta el scroll y pide el siguiente bloque automáticamente, sin botón ]
+       │
+       ├── [ ⚙️ HomeFeedViewModel.kt / CapriceFeedViewModel.swift — Avanza 10 tarjetas y las revela de 5 en 5 ]
        │
        ▼ (5. Si el usuario toca la tarjeta de un amigo)
 [ ⏱️ ActivePollScreen.kt / ActivePollView.swift — Muestra "Duda de @amigo" y su cuenta atrás real ]
@@ -361,7 +365,7 @@ El adaptador actual filtra por `userId`, descarga los documentos de ese amigo y 
 3. `NearbyCapriceFeedViewModel` muestra inicialmente hasta 10 elementos; al acercarse a los últimos cinco solicita otra página de 20. Solo hidrata perfiles de los elementos que revela, en lotes de cinco. La vista muestra un indicador al descargar. Las tarjetas con perfil inexistente continúan omitiéndose.
 4. El refresco sustituye los candidatos por la primera respuesta nueva del servidor y conserva los estados de carga/error existentes; el usuario vuelve a avanzar progresivamente por el cursor.
 
-La consulta cercana adelanta los primeros resultados y la paginación reduce las lecturas iniciales si el usuario no recorre todo el feed. No hay radio máximo: si se cargan todas las páginas, la sesión puede terminar leyendo toda la colección pública con `nearbyCell`. El orden por distancia es exacto entre los candidatos descargados; el orden global solo se conoce cuando se recorren todas las páginas, porque Firestore no ordena por distancia calculada del cliente. La consulta cercana usa `nearbyCell IN (...)` + `timestamp DESC`; si falla (por ejemplo, por índice no disponible), continúa con la consulta global. No se modificaron el esquema, reglas ni índices de Firestore. Android muestra páginas de 20; iOS conserva su avance automático y revela de cinco en cinco. La división visual de Amigos por 50 km sigue pendiente en iOS.
+La consulta cercana adelanta los primeros resultados y la paginación reduce las lecturas iniciales si el usuario no recorre todo el feed. No hay radio máximo: si se cargan todas las páginas, la sesión puede terminar leyendo toda la colección pública con `nearbyCell`. El orden por distancia es exacto entre los candidatos descargados; el orden global solo se conoce cuando se recorren todas las páginas, porque Firestore no ordena por distancia calculada del cliente. La consulta cercana usa `nearbyCell IN (...)` + `timestamp DESC`; si falla (por ejemplo, por índice no disponible), continúa con la consulta global. No se modificaron el esquema, reglas ni índices de Firestore. Android e iOS muestran páginas de 10, avanzan automáticamente al acercarse a las últimas cinco tarjetas y revelan los elementos de cinco en cinco; no hay botón manual de «Cargar más». La división visual de Amigos por 50 km sigue pendiente en iOS.
 
 
 ## 16. Pulido visual del feed, creación y detalle iOS (17 de noviembre de 2026)
@@ -467,3 +471,8 @@ El formulario muestra Compra, Plan, Ropa, Tecnología, Comida, Viajes y Otro sin
 `UpdateCapriceUseCase` permite editar la publicación propia solo antes de `timestamp + 300_000` y tras leer los votos desde servidor y confirmar que no hay ninguno. Valida pregunta, respuestas y precio con los validadores existentes; actualiza categoría, pregunta, respuestas, precio y `hasImage`, conservando ID, timestamp, audiencia, ubicación y media. `ActivePollView` solo presenta «Editar» en una votación abierta sin votos; el caso de uso vuelve a comprobar plazo, autor y votos antes de escribir. Tras guardar, reprograma el aviso local de cierre con la pregunta nueva y mantiene el vencimiento original; no vuelve a generar el aviso de creación.
 
 `DeleteCapriceUseCase` permite al autor borrar tanto encuestas abiertas como cerradas. `FirestoreCapriceRepository` elimina `votes`, `media` y `comments` antes del documento padre, con lotes de hasta 450 documentos (media se borra de uno en uno por el tamaño potencial de los Data URI). Omite `reports`: sus documentos solo son legibles por el denunciante, por lo que la consulta del propietario recibe `Missing or insufficient permissions`; Android intenta leerlos e ignora cualquier error de lectura. Las denuncias y sus documentos espejo pueden quedar huérfanos porque Firestore no elimina subcolecciones automáticamente. Si falla la limpieza de las colecciones accesibles, deja el padre para permitir reintentar. Al completarse invalida la caché y cancela los avisos locales de creación/cierre; la presentación retira el elemento de feeds y recuerdos y recalcula estadísticas. No hay campos nuevos ni cambios de reglas. El control de cero votos para editar es una validación de cliente, como en Android; las reglas desplegadas deben seguir permitiendo el conjunto de campos editable.
+
+
+## 17. Paginación automática del feed Android e iOS (6 de diciembre de 2026)
+
+Ambas plataformas empiezan con una página visible de 10 caprichos, revelan primero cinco y completan la tanda en grupos de cinco. Al acercarse a los últimos cinco elementos visibles, solicitan automáticamente la siguiente página de 10 mediante el scroll; se eliminó el botón manual «Cargar más». Android usa `HomeFeedList` (`LazyListState` + `snapshotFlow`) y `HomeFeedViewModel`; iOS usa la aparición de las tarjetas y `CapriceFeedViewModel`. Amigos conserva un máximo de 200 elementos; General continúa usando su cursor de servidor.
