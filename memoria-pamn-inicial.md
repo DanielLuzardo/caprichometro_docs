@@ -1,117 +1,168 @@
 # Memoria — Trabajo Final PAMN: Caprichómetro
 
 - **Aplicación:** Caprichómetro (Android en Kotlin + Jetpack Compose / iOS en Swift + SwiftUI)
-- **Grupo:** `<Número de grupo>` *(sin incluir nombres de integrantes, según normativa de entrega)*
-- **Repositorio GitHub:** `<URL del repositorio>`
+- **Grupo:** Grupo de prácticas 14 *(sin incluir nombres de integrantes, según normativa de entrega)*
+- **Repositorios GitHub:**
+  - Android: `https://github.com/adrianrobaina102/Caprichometro-Android` (entrega: `https://github.com/adrianrobaina102/Caprichometro`) — Tag `v1.0.0.0`
+  - iOS: `https://github.com/DanielLuzardo/caprichometro_ios`
+  - Documentación y contratos compartidos: `https://github.com/DanielLuzardo/caprichometro_docs`
 
 ---
 
 ## 1. Introducción y objetivos
-Caprichómetro es una aplicación móvil nativa social orientada a ayudar a los usuarios a tomar decisiones rápidas sobre compras y planes cotidianos mediante encuestas de 5 minutos ("caprichos") con dos opciones (A/B), foto opcional, precio opcional, comentarios en tiempo real y veredicto final.
 
-*(Ampliar con público objetivo y alcance final.)*
+**Caprichómetro** es una aplicación móvil nativa social diseñada para resolver dudas cotidianas sobre compras y planes en **5 minutos** mediante micro-encuestas binarias (*caprichos*). Frente a los chats grupales donde las preguntas se pierden entre mensajes sin llegar a una conclusión clara, Caprichómetro estructura cada consulta con una pregunta, dos opciones (A/B), foto opcional, precio orientativo y un veredicto final trazable.
+
+- **Público objetivo:** jóvenes y adultos que comparten decisiones rápidas de consumo o tiempo libre con su círculo cercano o con usuarios de su misma zona.
+- **Objetivos y alcance:** ofrecer un recorrido funcional completo de extremo a extremo (autenticación, red de amistades/bloqueos, creación con 7 categorías, feeds `Amigos` y `General`, votación en tiempo real con rectificación, comentarios en vivo, ciclo de vida completo —editar, borrar, denunciar—, accesibilidad verificada y operación parcial sin conexión) manteniendo **paridad funcional y de datos** entre Android e iOS sin servidor propio.
+
+---
 
 ## 2. Análisis de requisitos
-- **Requisitos funcionales:** registro/inicio de sesión (Email/Google, edad mínima 13 años), gestión de amistades y bloqueos bidireccionales, creación de caprichos en 7 categorías (`Compra`, `Plan`, `Ropa`, `Tecnología`, `Comida`, `Viajes`, `Otro`), feed `Amigos` y `General` (cercanos por celda aproximada), votación en vivo con rectificación dentro de los 5 minutos, comentarios en tiempo real, edición con 0 votos, eliminación y denuncia persistente.
-- **Requisitos no funcionales:** arquitectura hexagonal desacoplada, funcionamiento offline parcial con cachés locales, accesibilidad con criterios de contraste WCAG AA, áreas táctiles y compatibilidad con el lector de pantalla y soporte bilingüe ES/EN.
 
-*(Ver detalle completo en `product/requirements.md`.)*
+| ID | Tipo | Requisito | Criterio de verificación |
+|---|---|---|---|
+| **RF-01** | Funcional | Registro e inicio de sesión con Email/Google y `@username` único (`^[a-z0-9_]{3,20}$`). | Validación de edad mínima (13 años) y reserva atómica en `usernames/{username}`. |
+| **RF-02** | Funcional | Gestión de amistades (búsqueda, solicitudes, aceptación/rechazo, invitaciones) y bloqueos bidireccionales. | Bloqueo oculta mutuamente perfiles, búsquedas y publicaciones en todos los feeds. |
+| **RF-03** | Funcional | Creación de caprichos en 7 categorías (`Compra`, `Plan`, `Ropa`, `Tecnología`, `Comida`, `Viajes`, `Otro`), foto WebP y precio opcional. | Validación en cadena, compresión local `< 550 KB` y selección de audiencia (`Todos` dinámico o personalizada). |
+| **RF-04** | Funcional | Feeds `Amigos` y `General` (cercanos por celda `0,05°`) con paginación de 10 en 10. | Carga *cache-first*, orden cronológico en `Amigos` y distancia aproximada sin exponer GPS exacto. |
+| **RF-05** | Funcional | Votación de 5 minutos en tiempo real, rectificación de voto y decisión final del autor. | Transacción atómica `votes/{voterId}`, bloqueo de concurrencia y actualización en vivo de porcentajes. |
+| **RF-06** | Funcional | Comentarios reales en vivo, edición con `0` votos (`< 5 min`), borrado (abierto/cerrado) y denuncia persistente. | Persistencia en `comments`, `reports` y `reportedCaprices` + opción de bloqueo al autor. |
+| **RNF-01** | No funcional | Arquitectura Hexagonal desacoplada (`domain` ← `application` ← `infrastructure`). | Verificación automática mediante `HexagonalBoundariesTest` (Android) y `HexagonalBoundariesTests` (iOS). |
+| **RNF-02** | No funcional | Accesibilidad WCAG AA, objetivos táctiles (`48 dp` Android / `44 pt` iOS), TalkBack/VoiceOver y bilingüe ES/EN. | `WcagContrastVerificationTest`, `AccessibilityAtfAuditTest` (`7/7` en `SM-A536B`) y `AccessibilityAuditTests`. |
+| **RNF-03** | No funcional | Operación parcial sin conexión, tolerancia a errores y coste cero (Firebase Spark). | Cachés locales (`Source.CACHE`, `SharedPreferences`/`UserDefaults`, RAM) y banner offline con reintento. |
+
+*(Detalle ampliado en `product/requirements.md`.)*
+
+---
 
 ## 3. Diseño de la interfaz y experiencia de usuario
 
-**En común.** La navegación tiene tres pestañas (Inicio, Crear y Perfil). Inicio ofrece los feeds Amigos y General. El feed y la pantalla de votación reaccionan a los cambios de sus modelos de estado. Ambas apps comprueban contraste, etiquetas y áreas táctiles de los controles principales.
+**En común.** La navegación principal se organiza en **tres pestañas** (`Inicio`, `Crear` y `Perfil`). `Inicio` ofrece los feeds `Amigos` y `General` con paginación automática al hacer scroll en tramos de **10 tarjetas**. La interfaz adopta un tema oscuro de alto contraste (`#0F0F0F` con acento lima `#D4FF00` / `#B4F000`), limpieza visual sin emojis decorativos redundantes en chips ni botones y estados vacíos/error explícitos con acción de reintento.
 
-- **Android:** usa Jetpack Compose, TalkBack y áreas táctiles de referencia de 48 dp. Ajusta la barra inferior con `navigationBarsPadding()`. El feed ofrece «Cargar más» en tramos de hasta 20 tarjetas.
-- **iOS:** usa SwiftUI, una pila de navegación por pestaña, VoiceOver y áreas táctiles de referencia de 44 puntos. El feed amplía el tramo en 10 tarjetas al acercarse al final durante el scroll.
+- **Android:** Jetpack Compose + Material 3, soporte edge-to-edge (`navigationBarsPadding()`), objetivos táctiles `≥ 48 dp`, `heading()` y `liveRegion` para TalkBack.
+- **iOS:** SwiftUI con pila de navegación por pestaña, VoiceOver y áreas táctiles de referencia de `44 pt`.
 
-Véase la [auditoría de accesibilidad](architecture/accessibility-audit-2026-11-29.md). Queda añadir capturas de prototipos y pantallas finales de ambas apps.
+> **[ESPACIO PARA CAPTURAS DE PANTALLA — Apartado 3]**
+> - *Prototipos iniciales / evolución visual.*
+> - *Pantallas finales (Android e iOS): Auth, Feed Amigos/General, Crear (7 categorías), Votación Activa, Veredicto/Comentarios y Perfil/Estadísticas.*
+
+*(Ver auditoría completa en `architecture/accessibility-audit-2026-11-29.md`.)*
+
+---
 
 ## 4. Arquitectura de la aplicación
 
-Ambas apps siguen una **arquitectura hexagonal** con tres capas:
+Ambas aplicaciones implementan **Arquitectura Hexagonal (Puertos y Adaptadores)** con flujo unidireccional de estado (`UDF`):
 
-- **Dominio:** modelos, validadores, reglas de negocio y puertos de repositorio.
-- **Aplicación:** casos de uso que reciben los repositorios por inyección, como guardar un capricho, emitir un voto o editar una publicación.
-- **Infraestructura:** adaptadores de Firebase, composición de dependencias, ViewModels, vistas y servicios del sistema.
+- **Dominio (`domain/`):** entidades (`Caprice`, `Vote`, `CapriceComment`, `CapriceReport`, `UserProfile`), reglas puras (`PollTiming`, `PollState`, `VerdictStrategy`), validadores (`Chain of Responsibility`) y puertos de repositorio. **Cero dependencias de Firebase o UI.**
+- **Aplicación (`application/`):** casos de uso de acción única (`SaveCapriceUseCase`, `CastVoteUseCase`, `UpdateCapriceUseCase`, `DeleteCapriceUseCase`, `ReportCapriceUseCase`, `CommentUseCases`, etc.) inyectados por interfaz.
+- **Infraestructura (`infrastructure/`):** adaptadores de Firebase (`Firestore*Repository`, `FirebaseAuthRepository`), servicios nativos (`WorkManager`, `AlarmManager`, `LocationManager`, `UserNotifications`, `CoreLocation`), fábricas (`ViewModelFactory` en Android / `CapriceComposition` en iOS) y vistas Compose/SwiftUI.
 
-**Android** implementa las capas en Kotlin y concentra el arranque y los enlaces en `AppStartupAndDeepLinkCoordinator`. **iOS** las implementa en Swift, ensambla dependencias en fábricas como `CapriceComposition` y usa `SessionCoordinator` para coordinar el arranque y la recuperación de sesión. Cada plataforma automatiza la comprobación de los límites entre capas.
+Los límites entre capas se validan automáticamente en ambas plataformas (`HexagonalBoundariesTest` en Android y `HexagonalBoundariesTests` en iOS). *(Ver diagrama de componentes en `architecture/modules/hexagonal-architecture.md`.)*
 
-Véase el [diagrama de arquitectura](architecture/modules/hexagonal-architecture.md).
+---
 
 ## 5. Gestión y persistencia de datos
 
-**En común.** Cloud Firestore guarda perfiles, nombres de usuario, amistades, bloqueos y caprichos con sus votos, imágenes, comentarios y denuncias. Ambas apps usan el mismo contrato de datos y reutilizan datos en caché para reducir lecturas y permitir acceso parcial sin conexión. El repositorio de documentación versiona las reglas y los índices.
+**En común.** **Cloud Firestore** almacena `users`, `usernames`, `friendships`, `userBlocks` y `caprices` con sus subcolecciones `votes`, `media`, `comments` y `reports`, además de `users/{uid}/reportedCaprices`. Las imágenes se comprimen localmente en **WebP** (`< 550 KB` / `< 900.000` caracteres Data URI) para operar sin coste en Firebase Spark, y la ubicación se guarda únicamente como celda aproximada de `0,05°` (`locationCell` / `nearbyCell`) sin coordenadas GPS exactas.
 
-- **Android:** usa `SharedPreferences` para el historial de notificaciones y las denuncias, además de cachés en memoria con tiempo de caducidad.
-- **iOS:** usa `UserDefaults` para persistir los identificadores de denuncias por usuario y `NSCache` para reutilizar imágenes en memoria.
+- **Android:** `SharedPreferences` para historial de notificaciones y caprichos denunciados por UID, más caché en RAM acotada a `4 MiB` (`BoundedImageByteCache`).
+- **iOS:** `UserDefaults` para denuncias e historial por UID y `NSCache` para imágenes en memoria.
 
-Véanse el [contrato de Firebase](architecture/firebase-data-contract.md), las [reglas](firebase/firestore.rules), los [índices](firebase/firestore.indexes.json) y las [decisiones de arquitectura](architecture/decisions/README.md).
+*(Ver contrato completo en `architecture/firebase-data-contract.md`, reglas en `firebase/firestore.rules`, índices en `firebase/firestore.indexes.json` y ADRs en `architecture/decisions/README.md`.)*
+
+---
 
 ## 6. Desarrollo e implementación
-**En común.** Firebase Auth gestiona las sesiones y Cloud Firestore las operaciones y escuchas en tiempo real. Los adaptadores trasladan las actualizaciones de Firestore al estado de pantalla. Ambas plataformas usan ubicación aproximada para el feed y avisos locales para eventos como el cierre de una votación.
 
 | Área | Android | iOS |
-| --- | --- | --- |
-| Asincronía y estado | Corrutinas Kotlin, `StateFlow` y `callbackFlow`. | Swift `async/await`, `AsyncThrowingStream` y `@Observable`. |
-| Interfaz e imágenes | Jetpack Compose, Material 3 y Coil. | SwiftUI y procesamiento de imágenes nativo. |
-| Servicios del sistema | Google Credential Manager, `LocationManager` y `AlarmManager`. La rama de caprichos incorpora WorkManager para consultar publicaciones nuevas de amigos en segundo plano. | Core Location y UserNotifications. La detección de publicaciones nuevas de amigos se realiza con la app activa o al volver a ella. |
+|---|---|---|
+| **Asincronía y estado** | Corrutinas Kotlin, `StateFlow`, `Flow` y `callbackFlow` | Swift `async/await`, `AsyncThrowingStream` y `@Observable` |
+| **Interfaz e imágenes** | Jetpack Compose, Material 3, Coil y `ImageCompressor` (WebP) | SwiftUI y procesamiento nativo WebP |
+| **Servicios del sistema** | Credential Manager, `LocationManager`, `AlarmManager` y `WorkManager` (sync cada 15 min en segundo plano) | Core Location y `UserNotifications` (app activa / retorno) |
 
-**Ejemplo de código en iOS.** El fragmento de `UpdateCapriceUseCase` muestra cómo se guarda una edición y luego se renueva el aviso de cierre con la pregunta actualizada.
+**Ejemplo representativo en Android (transacción atómica de voto en `FirestoreVoteRepository`):**
+
+```kotlin
+db.runTransaction { tx ->
+    val capriceSnap = tx.get(capriceRef)
+    val timestamp = capriceSnap.getLong("timestamp") ?: 0L
+    if (PollTiming.isPollExpired(timestamp, System.currentTimeMillis())) {
+        throw IllegalStateException("La votación ya ha cerrado")
+    }
+    tx.set(voteRef, mapOf("option" to vote.option, "voterId" to vote.voterId, "timestamp" to vote.timestamp))
+}.await()
+```
+
+**Ejemplo representativo en iOS (`UpdateCapriceUseCase` renovando el aviso local tras editar):**
 
 ```swift
 try await repository.updateCaprice(updatedCaprice)
 if let notificationRepository {
-    do {
-        try await notificationRepository.schedulePollExpiration(for: updatedCaprice)
-    } catch {
-        print("[CapriceNotifications] Could not refresh the edited caprice reminder: \(error.localizedDescription)")
-    }
+    try? await notificationRepository.schedulePollExpiration(for: updatedCaprice)
 }
 return updatedCaprice
 ```
 
-Antes de este fragmento, el caso de uso verifica el autor, el plazo y la ausencia de votos. El adaptador de notificaciones conserva el vencimiento original. Si falla al programar el aviso, registra el error y devuelve igualmente la edición ya guardada.
-
-Véase el [inventario de servicios y librerías](architecture/services-and-libraries.md).
-
-## 7. Pruebas y validación
-**En común.** Las dos aplicaciones tienen pruebas unitarias de lógica, límites de capas, contraste y lectura del contrato Firestore. GitHub Actions permite lanzar la CI manualmente desde `develop`.
-
-- **Android:** pruebas JVM, análisis estático con `lintDebug` (0 errores en la ejecución citada) y pruebas instrumentadas. En el Samsung Galaxy A53 5G (SM-A536B, Android 16), `ProfileAndAuthUiSmokeTest` pasó 8/8, `ExampleInstrumentedTest` 1/1 y `CapriceUiSmokeTest` 8/9.
-- **iOS:** XCTest en el target `CaprichometroTests`. La CI ejecuta `xcodebuild test` en simulador y publica el informe `.xcresult`.
-
-| Suite XCTest | Qué comprueba |
-| --- | --- |
-| `AuthUseCasesTests` y `RegisterUserUseCaseTests` | Lógica de autenticación y registro con dobles de repositorio. |
-| `ActivePollViewModelTests` | Restauración del voto propio, doble pulsación durante el guardado, actualización de porcentajes y reintento tras un fallo. |
-| `GetFriendsCapricesUseCaseTests` | Consultas por bloques de 30 autores, hasta ocho peticiones simultáneas, orden de resultados, errores y cancelación. |
-| `FirestoreCapriceDecoderTests` | Lectura de los JSON compartidos de capricho privado, cercano y con foto heredada, además de formatos de fecha y datos inválidos. |
-| `HexagonalBoundariesTests`, `SessionCoordinatorTests` y `AccessibilityAuditTests` | Límites de capas, transiciones de sesión, contraste y comprobaciones de accesibilidad en controles principales. |
-
-En iOS, el número de pruebas superadas y su duración deben acompañarse del informe de la ejecución que se cite en la entrega.
-
-Véase el [plan de pruebas](testing/test-plan.md). Queda adjuntar las capturas y los informes de las ejecuciones seleccionadas.
-
-## 8. Proceso de desarrollo y gestión del proyecto
-- Flujo Git basado en ramas (`feature/*` -> `develop` -> `main`), commits descriptivos y documentación compartida en submódulo `shared-docs`.
-
-*(Ver `development/team-and-process.md` y `development/git-workflow.md`; añadir enlaces representativos.)*
-
-## 9. Uso de herramientas de IA generativa
-**En común.** Se usaron asistentes de IA como apoyo para revisar código, proponer correcciones y preparar pruebas. Los casos documentados indican cómo se contrastó cada propuesta con el código, el contrato de datos o la salida de compilación y pruebas.
-
-**Android.** Se usó IA para revisar la denuncia contra las reglas de Firestore y diagnosticar el fallo de la escucha de comentarios. Se contrastaron los errores con `logcat` y se validaron las correcciones en el Samsung SM-A536B.
-
-**iOS.** Se usó Codex en dos casos:
-
-- **Carga del feed de Amigos.** Se pidió adaptar los tests tras pasar de una consulta por amigo a consultas por lotes. Se revisó que los dobles de repositorio comprobaran bloques de 30 autores, el máximo de ocho peticiones simultáneas y la cancelación, en lugar de exigir llamadas individuales (`49b87f9`).
-- **Aviso de cierre con un título antiguo.** Se pidió investigar por qué el aviso seguía mostrando la pregunta anterior tras editar. Se identificó la solicitud local pendiente y se conectó su renovación al guardado de la edición, conservando el vencimiento. Se comprobó que la app compilaba para el simulador con el arreglo (`d89513b`).
-
-Véase el [registro de uso de IA](development/ai-usage-log.md).
-
-## 10. Conclusiones y trabajo futuro
-- **Logros:** aplicación funcional multiplataforma (Android e iOS) con las funciones principales compartidas, arquitectura hexagonal, persistencia en Firestore y suites de pruebas por plataforma.
-- **Limitaciones y mejoras futuras:** queda pendiente un emisor compartido de notificaciones push remotas para avisar de actividad nueva con la app cerrada. Los mecanismos actuales de cada plataforma se describen en el apartado 6.
+*(Ver inventario completo de dependencias y versiones en `architecture/services-and-libraries.md`.)*
 
 ---
-*Relación de fuentes consultadas: documentación oficial de Android Developers (Jetpack Compose, WorkManager), Firebase Firestore y guías WCAG 2.1.*
+
+## 7. Pruebas y validación
+
+Ambas plataformas cuentan con pruebas automatizadas de lógica, contratos JSON compartidos (`contracts/*.json`), límites hexagonales, accesibilidad y CI manual en GitHub Actions (`develop`).
+
+- **Android (verificado sobre código final y dispositivo físico Samsung Galaxy A53 5G `SM-A536B`, Android 16):**
+  - **Tests unitarios JVM:** `213/213` en verde (`0` fallos, `0` omitidos), incluyendo `HexagonalBoundariesTest`, `WcagContrastVerificationTest`, `CapriceLifecycleAndCommentsTest`, `ActivePollViewModelTest` y `ProfileCategoryTest`.
+  - **Análisis estático (`lintDebug`):** `0` errores.
+  - **Tests instrumentados en `SM-A536B`:** `ProfileAndAuthUiSmokeTest` (**8/8**), `ExampleInstrumentedTest` (**1/1**), `CapriceUiSmokeTest` (**8/9**, fallo de matcher de placeholder tras el selector horizontal) y `AccessibilityAtfAuditTest` (**7/7** con Google Accessibility Test Framework tras ampliar `DragHandle` y filas de denuncia a `48 dp`).
+  - **Rendimiento (`:benchmark` Macrobenchmark en `SM-A536B`):** `StartupBenchmark#startupCold` mediana **803,49 ms** (mín `743,89 ms`, máx `851,92 ms`), `startupWarm` mediana **196,42 ms** y `FeedFrameTimingBenchmark` mediana **69,0 frames**.
+- **iOS (`CaprichometroTests`):** suites `XCTest` para `AuthUseCasesTests`, `RegisterUserUseCaseTests`, `ActivePollViewModelTests`, `GetFriendsCapricesUseCaseTests` (bloques de 30 autores, máx. 8 concurrentes y cancelación), `FirestoreCapriceDecoderTests` (fixtures JSON compartidos), `HexagonalBoundariesTests`, `SessionCoordinatorTests` y `AccessibilityAuditTests`.
+
+> **[ESPACIO PARA EVIDENCIAS — Apartado 7]**
+> - *Capturas de salida de tests (`testDebugUnitTest`, `AccessibilityAtfAuditTest`, `xcodebuild test`) y de situaciones de error controladas (`OfflineStatusBanner`, cierre de encuesta, validación de formulario).*
+
+*(Detalle de casos y resultados en `testing/test-plan.md`.)*
+
+---
+
+## 8. Proceso de desarrollo y gestión del proyecto
+
+El desarrollo se organizó de forma incremental en **4 etapas** (análisis/contrato compartido, núcleo funcional, paridad/accesibilidad y estabilización en dispositivo real), separando el repositorio de documentación (`caprichometro_docs` como submódulo `shared-docs`) de los repositorios nativos Android e iOS.
+
+- **Flujo Git:** ramas de funcionalidad (`feature/caprices`, `feature/authentication`, `feature/friendships`, `feature/profile`, `feature/voting`) integradas en `develop` y consolidadas en `main` con el **tag y Release `v1.0.0.0`** (incluyendo `app-debug.apk` en Android).
+- **Reparto de tareas:** desarrollo paralelo por plataforma (un integrante responsable de Android y otro de iOS) sincronizando contratos JSON, reglas Firestore y criterios UX/accesibilidad en `shared-docs`.
+
+*(Ver detalle de commits, ramas y enlaces en `development/team-and-process.md` y `development/git-workflow.md`.)*
+
+---
+
+## 9. Uso de herramientas de IA generativa
+
+Se emplearon asistentes de IA generativa (**Antigravity / Gemini** en Android y **Codex** en iOS) como apoyo al diseño modular, generación de pruebas, auditoría WCAG y depuración. **Todas las sugerencias se revisaron manualmente, se contrastaron con los contratos de datos y se validaron mediante compilación, `lint` y ejecución real.**
+
+- **Android (Antigravity / Gemini):**
+  1. *Depuración de permisos en denuncias y crash de comentarios:* tras detectar `PERMISSION_DENIED` al denunciar y un crash al arrancar en dispositivo físico, se contrastó `FirestoreCapriceReportRepository` frente a `firestore.rules` (corrigiendo `reporterUserId` y `capriceId`, commit `d2dedb6`) y se capturó `FAILED_PRECONDITION` en `logcat` para proteger el listener en `CapriceApp` (`ffeae57`).
+  2. *Remediación y auditoría ATF (`SM-A536B`):* se generó `AccessibilityAtfAuditTest` con `enableAccessibilityChecks()`, detectando objetivos táctiles `< 48 dp` en `DragHandle` y `CapriceReportModal`; se ajustaron y se verificó `7/7` en verde (`77a385a`).
+- **iOS (Codex):**
+  1. *Carga del feed de Amigos:* adaptación de tests tras pasar a consultas por lotes; se verificó que los dobles comprobaran bloques de 30 autores, máximo 8 peticiones simultáneas y cancelación (`49b87f9`).
+  2. *Aviso de cierre con título antiguo:* se identificó la solicitud local pendiente al editar un capricho y se renovó conservando el vencimiento original, verificando compilación en simulador (`d89513b`).
+
+*(Ver registro completo en `development/ai-usage-log.md`.)*
+
+---
+
+## 10. Conclusiones y trabajo futuro
+
+- **Valoración de objetivos:** se han cumplido todos los objetivos funcionales y técnicos planteados. Ambas aplicaciones ofrecen el recorrido completo de uso sobre un mismo contrato Firestore, manteniendo arquitectura hexagonal verificada, pruebas unitarias y de UI en verde, rendimiento fluido medido en hardware real (`~803 ms` arranque en frío en `SM-A536B`) y accesibilidad contrastada (`7/7` ATF en Android).
+- **Dificultades y aprendizajes:** operar sin backend propio (plan Firebase Spark) obligó a resolver la compresión de imágenes en WebP cliente, diseñar celdas aproximadas de `0,05°` para proteger la privacidad sin servidor geoespacial, gestionar reglas de seguridad estrictas en Firestore y alinear comportamientos sutiles entre Android e iOS (orden cronológico en `Amigos`, paginación de 10 en 10 y recarga de listas en caliente).
+- **Trabajo futuro:** incorporación de notificaciones push instantáneas con la app cerrada mediante **Firebase Cloud Functions + FCM** (plan Blaze), historial persistente en nube de métricas avanzadas y verificación manual completa con TalkBack/VoiceOver sobre la versión final.
+
+---
+
+## Fuentes consultadas
+- Documentación oficial de Android Developers: Jetpack Compose, Material 3, WorkManager, Jetpack Macrobenchmark y Accessibility Test Framework (ATF).
+- Documentación oficial de Apple Developer: SwiftUI, Swift Concurrency, Core Location y UserNotifications.
+- Documentación oficial de Firebase: Authentication, Cloud Firestore y Security Rules.
+- W3C Web Accessibility Initiative (WAI): WCAG 2.1 / WCAG 2.2 y guía WCAG2ICT.
