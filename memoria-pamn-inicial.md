@@ -43,24 +43,17 @@
 - **Android:** Jetpack Compose + Material 3, soporte edge-to-edge (`navigationBarsPadding()`), objetivos táctiles `≥ 48 dp`, `heading()` y `liveRegion` para TalkBack.
 - **iOS:** SwiftUI con pila de navegación por pestaña, VoiceOver y áreas táctiles de referencia de `44 pt`.
 
-> **[CAPTURAS DE PANTALLA — Apartado 3 (Android — Samsung Galaxy A53 5G `SM-A536B`, Android 16)]**
->
-> **Feed principal:**
-> ![Feed principal en Android](captures/android/01_home_feed.png)
->
-> **Crear capricho (7 categorías):**
-> ![Crear capricho en Android](captures/android/02_create_caprice.png)
->
-> **Votación activa:**
-> ![Votación activa en Android](captures/android/03_active_poll.png)
->
-> **Veredicto y resultados:**
-> ![Veredicto y resultados en Android](captures/android/04_result_verdict.png)
->
-> **Perfil (estadísticas y recuerdos):**
-> ![Perfil en Android](captures/android/05_profile_stats_memories.png)
->
-> - *Pendiente de añadir: prototipos iniciales y capturas de iOS.*
+### Capturas de pantalla — Android (Samsung Galaxy A53 5G `SM-A536B`, Android 16)
+
+| Feed principal | Crear capricho (7 categorías) | Votación activa |
+| :---: | :---: | :---: |
+| <img src="captures/android/01_home_feed.png" width="210" alt="Feed principal en Android" /> | <img src="captures/android/02_create_caprice.png" width="210" alt="Crear capricho en Android" /> | <img src="captures/android/03_active_poll.png" width="210" alt="Votación activa en Android" /> |
+
+| Veredicto y resultados | Perfil (estadísticas y recuerdos) | |
+| :---: | :---: | :---: |
+| <img src="captures/android/04_result_verdict.png" width="210" alt="Veredicto y resultados en Android" /> | <img src="captures/android/05_profile_stats_memories.png" width="210" alt="Perfil en Android" /> | |
+
+- *Pendiente de añadir: prototipos iniciales y capturas de iOS.*
 
 *(Ver auditoría completa en `architecture/accessibility-audit-2026-11-29.md`.)*
 
