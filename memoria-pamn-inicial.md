@@ -44,8 +44,13 @@
 - **iOS:** SwiftUI con pila de navegación por pestaña, VoiceOver y áreas táctiles de referencia de `44 pt`.
 
 > **[ESPACIO PARA CAPTURAS DE PANTALLA — Apartado 3]**
-> - *Prototipos iniciales / evolución visual.*
-> - *Pantallas finales (Android e iOS): Auth, Feed Amigos/General, Crear (7 categorías), Votación Activa, Veredicto/Comentarios y Perfil/Estadísticas.*
+> - **Android (capturadas en Samsung Galaxy A53 5G `SM-A536B`, Android 16):**
+>   - Feed principal: `captures/android/01_home_feed.png`
+>   - Crear capricho (7 categorías): `captures/android/02_create_caprice.png`
+>   - Votación activa: `captures/android/03_active_poll.png`
+>   - Veredicto y resultados: `captures/android/04_result_verdict.png`
+>   - Perfil (estadísticas y recuerdos): `captures/android/05_profile_stats_memories.png`
+> - *Pendiente de añadir: prototipos iniciales y capturas de iOS.*
 
 *(Ver auditoría completa en `architecture/accessibility-audit-2026-11-29.md`.)*
 
