@@ -137,13 +137,13 @@ Caprichómetro ofrece el mismo recorrido principal en ambas plataformas. Estas p
 | **Recuerdos del perfil** | <img src="captures/ios/03_profile_memories.png" width="210" alt="Recuerdos del perfil en iOS" /> | <img src="captures/android/03_profile_memories.jpg" width="210" alt="Recuerdos del perfil en Android" /> |
 | **Estadísticas del perfil** | <img src="captures/ios/04_profile_statistics.png" width="210" alt="Estadísticas del perfil en iOS" /> | <img src="captures/android/04_profile_statistics.jpg" width="210" alt="Estadísticas del perfil en Android" /> |
 
-### Capturas adicionales de iOS
+### Capturas adicionales
 
-Estas pantallas no tienen una captura equivalente entre las recibidas de Android; completan el recorrido de votación:
+Estas pantallas amplían el recorrido de votación con el detalle de una votación activa, el veredicto cerrado y la lista de votantes:
 
 | Votación activa | Veredicto cerrado | Lista de votantes |
 |---|---|---|
-| <img src="captures/ios/05_active_poll.png" width="150" alt="Detalle de una votación activa en iOS" /> | <img src="captures/ios/06_closed_verdict.png" width="150" alt="Veredicto de una votación cerrada en iOS" /> | <img src="captures/ios/07_voter_list.png" width="150" alt="Personas agrupadas por opción votada en iOS" /> |
+| <img src="captures/ios/05_active_poll.png" width="150" alt="Detalle de una votación activa" /> | <img src="captures/ios/06_closed_verdict.png" width="150" alt="Veredicto de una votación cerrada" /> | <img src="captures/ios/07_voter_list.png" width="150" alt="Personas agrupadas por opción votada" /> |
 
 ---
 
@@ -279,6 +279,7 @@ Se utilizaron asistentes de IA generativa (**Antigravity / Gemini** en Android y
 - **Ejemplo 1 (Depuración de permisos y cierres inesperados):** al detectar un error de permisos en las denuncias y un fallo al abrir comentarios en dispositivo real, la IA ayudó a contrastar la petición con las reglas de Firestore y a proteger los escuchadores en tiempo real; se verificó la corrección probando el flujo completo entre dos cuentas reales.
 - **Ejemplo 2 (Auditoría de accesibilidad en dispositivo físico):** se generaron comprobaciones automáticas de accesibilidad que detectaron botones y filas por debajo de `48 dp`; tras ajustar los tamaños, se volvió a ejecutar la auditoría en el teléfono físico logrando `7/7` en verde.
 - **Ejemplo 3 (Sincronización de avisos y carga por lotes en iOS):** al pasar a consultas por bloques de 30 amigos y al editar caprichos antes del primer voto, la IA asistió en la adaptación de pruebas unitarias y en la renovación del aviso local conservando el tiempo restante original, validado en simulador.
+- **Ejemplo 4 (Refinamiento de interfaz):** en iOS se utilizó la skill `unslop-ui` de Codex como guía para revisar las pantallas y quitar contenido redundante, como textos que repetían el resultado ya visible, etiquetas innecesarias y elementos visuales que ocupaban espacio sin aportar información. Los cambios se revisaron sobre la interfaz de la app.
 
 ---
 
