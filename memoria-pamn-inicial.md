@@ -41,20 +41,22 @@ Para mayor claridad, la interacción del usuario se divide en tres diagramas seg
 #### 1. Acceso, perfil y red de amistades
 
 ```mermaid
-flowchart LR
+flowchart TB
     U(["Usuario"])
 
     subgraph Acceso ["Acceso y cuenta"]
-        A1["Registrarse o iniciar sesión (Email / Google)"]
-        A2["Elegir @username único y validar edad (+13)"]
-        A3["Cambiar idioma (ES/EN), foto o eliminar cuenta"]
+        direction TB
+        A1["Registro / login (Email o Google)"]
+        A2["Elegir @username único y edad (+13)"]
+        A3["Idioma (ES/EN), foto o eliminar cuenta"]
     end
 
     subgraph Red ["Amistades y privacidad"]
-        R1["Buscar usuarios y gestionar solicitudes"]
+        direction TB
+        R1["Buscar usuarios y solicitudes"]
         R2["Compartir o abrir invitación VIP"]
         R3["Bloquear o desbloquear usuarios"]
-        R4["Consultar estadísticas y Recuerdos"]
+        R4["Ver estadísticas y Recuerdos"]
     end
 
     U --> Acceso
@@ -64,21 +66,23 @@ flowchart LR
 #### 2. Creación de caprichos y exploración de feeds
 
 ```mermaid
-flowchart LR
+flowchart TB
     U(["Usuario autenticado"])
 
     subgraph Crear ["Crear capricho"]
-        C1["Elegir categoría (7 opciones) y pregunta"]
-        C2["Definir opciones A/B y precio opcional"]
+        direction TB
+        C1["Categoría (7 opciones) y pregunta"]
+        C2["Opciones A/B y precio opcional"]
         C3["Adjuntar foto (cámara o galería)"]
-        C4["Elegir audiencia (Todos o selectiva)"]
+        C4["Audiencia (Todos o selectiva)"]
     end
 
     subgraph Feeds ["Inicio: Amigos y General"]
+        direction TB
         F1["Alternar entre Amigos y General"]
-        F2["Explorar tarjetas paginadas (10 en 10)"]
-        F3["Ver publicaciones cercanas (celda 0,05°)"]
-        F4["Enviar solicitud de amistad desde General"]
+        F2["Explorar tarjetas (10 en 10)"]
+        F3["Publicaciones cercanas (0,05°)"]
+        F4["Enviar amistad desde General"]
     end
 
     U --> Crear
@@ -88,20 +92,22 @@ flowchart LR
 #### 3. Votación, comentarios y moderación
 
 ```mermaid
-flowchart LR
+flowchart TB
     U(["Usuario (Autor o Votante)"])
 
     subgraph Votacion ["Votación en 5 minutos"]
-        V1["Votar opción A o B en tiempo real"]
-        V2["Rectificar voto mientras siga abierta"]
-        V3["Ver porcentajes y resultado final"]
-        V4["Registrar decisión final del autor"]
+        direction TB
+        V1["Votar opción A o B en vivo"]
+        V2["Rectificar voto antes del cierre"]
+        V3["Ver porcentajes y resultado"]
+        V4["Decisión final del autor"]
     end
 
     subgraph Social ["Comentarios y control"]
-        S1["Leer y publicar comentarios en vivo"]
-        S2["Editar capricho (con 0 votos) o borrarlo"]
-        S3["Denunciar publicación y bloquear al autor"]
+        direction TB
+        S1["Leer y comentar en vivo"]
+        S2["Editar (0 votos) o borrar"]
+        S3["Denunciar y bloquear autor"]
     end
 
     U --> Votacion
@@ -139,23 +145,23 @@ Ambas plataformas comparten una **Arquitectura Hexagonal (Puertos y Adaptadores)
 
 ```mermaid
 flowchart TB
-    UI["Capa de Presentación (Jetpack Compose / SwiftUI)"]
-    APP["Capa de Aplicación (Casos de Uso)"]
-    DOM["Capa de Dominio (Entidades, Reglas de Votación y Puertos)"]
-    INF["Capa de Infraestructura (Adaptadores)"]
+    UI["Presentación (Compose / SwiftUI)"]
+    APP["Aplicación (Casos de Uso)"]
+    DOM["Dominio (Entidades, Reglas y Puertos)"]
+    INF["Infraestructura (Adaptadores)"]
 
-    FB_AUTH["Firebase Auth"]
-    FB_DB["Cloud Firestore"]
-    SYS_LOC["Ubicación aproximada del dispositivo"]
-    SYS_NOTIF["Notificaciones locales del sistema"]
+    subgraph EXT ["Servicios externos y del sistema"]
+        direction TB
+        FB_AUTH["Firebase Auth"]
+        FB_DB["Cloud Firestore"]
+        SYS_LOC["Ubicación aproximada"]
+        SYS_NOTIF["Notificaciones locales"]
+    end
 
     UI --> APP
     APP --> DOM
     INF --> DOM
-    INF --> FB_AUTH
-    INF --> FB_DB
-    INF --> SYS_LOC
-    INF --> SYS_NOTIF
+    INF --> EXT
 ```
 
 - **Dominio:** contiene los modelos principales (usuario, capricho, voto, comentario, denuncia), las reglas de cierre y empate, y las interfaces (*puertos*) que definen qué necesita la app del exterior. No tiene dependencias externas.
