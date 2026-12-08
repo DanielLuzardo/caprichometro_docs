@@ -1,0 +1,10 @@
+Enlaces a los repositorios de Caprichómetro
+
+Android:
+https://github.com/adrianrobaina102/Caprichometro-Android
+
+iOS:
+https://github.com/DanielLuzardo/caprichometro_ios
+
+Documentación y contratos compartidos:
+https://github.com/DanielLuzardo/caprichometro_docs

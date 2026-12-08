@@ -7,6 +7,7 @@ Guías y contrato de datos compartidos de Caprichómetro para Android e iOS. Las
 | Documento | Contenido |
 | --- | --- |
 | [Memoria PAMN](memoria-pamn-inicial.md) | Memoria principal del proyecto (requisitos, UX, arquitectura, datos, pruebas, proceso, IA y trabajo futuro). |
+| [Enlaces a repositorios](enlaces-repositorios.txt) | URLs de los repositorios del proyecto. |
 | [AGENTS.md](AGENTS.md) | Entrada para la IA y reglas para mantener esta documentación. |
 | [Guía común](agent-guides/common.md) | Acuerdos compartidos de producto, arquitectura y desarrollo. |
 | [Guía Android](agent-guides/android.md) | Particularidades de Kotlin, Jetpack Compose, Gradle, App Check y pruebas en Android. |
@@ -28,6 +29,7 @@ Guías y contrato de datos compartidos de Caprichómetro para Android e iOS. Las
 
 ```text
 memoria-pamn-inicial.md   Memoria final del proyecto (visión global, casos de uso y diagramas).
+enlaces-repositorios.txt  Listado de repositorios del proyecto.
 agent-guides/             Instrucciones comunes y de cada plataforma.
 architecture/             Contrato de datos compartido, servicios/librerías, ADRs y detalle por módulo.
 captures/                 Capturas de pantalla de la aplicación.
