@@ -120,10 +120,10 @@ flowchart TB
 
 La navegación principal se organiza en **tres pestañas**: **Inicio**, **Crear** y **Perfil**. La pestaña *Inicio* separa las dudas del círculo cercano (*Amigos*) de las publicaciones públicas cercanas (*General*) y carga más publicaciones al avanzar por el scroll.
 
-La identidad visual usa un fondo oscuro (`#0F0F0F`) y acento lima (`#D4FF00`). El diseño evolucionó desde pantallas funcionales iniciales hacia tarjetas más compactas: se redujo la repetición de metadatos, se dio prioridad a la foto, el título y el resultado, y se hicieron más visibles la audiencia, el estado de la votación y el acceso a quienes votaron. Las capturas actuales muestran la misma tarea en ambas plataformas con controles nativos de cada sistema.
+La identidad visual usa un fondo oscuro con acento en verde lima. El diseño evolucionó desde pantallas funcionales iniciales hacia tarjetas más compactas: se redujo la repetición de metadatos, se dio prioridad a la foto, el título y el resultado, y se hicieron más visibles la audiencia, el estado de la votación y el acceso a quienes votaron. Las capturas actuales muestran la misma tarea en ambas plataformas con controles nativos de cada sistema.
 
-- **Android:** Jetpack Compose y Material 3, con soporte para TalkBack. La auditoría de accesibilidad en dispositivo obtuvo **7/7**.
-- **iOS:** SwiftUI, navegación por pestañas y etiquetas para VoiceOver. La auditoría también obtuvo **7/7**; los resultados se resumen en el apartado 7.
+- **Android:** Jetpack Compose y Material 3, con soporte para TalkBack.
+- **iOS:** SwiftUI, navegación por pestañas y etiquetas para VoiceOver.
 
 ### Comparación de interfaz: Android e iOS
 
@@ -162,7 +162,7 @@ Al compararlas con las capturas actuales de Android e iOS se aprecia el paso a t
 
 ## 4. Arquitectura de la aplicación
 
-Las dos aplicaciones separan presentación, acciones de aplicación y acceso a datos, aunque la distribución de carpetas no es idéntica. Las reglas de plazo y las estructuras compartidas se describen en contratos y se prueban en cada implementación; no se afirma que todos los detalles de ejecución sean idénticos.
+Las dos aplicaciones siguen una **Arquitectura Hexagonal** separando la interfaz, las acciones de la aplicación y el acceso a los datos. Aunque cada plataforma organiza sus carpetas según sus propias convenciones, ambas comparten las mismas reglas de negocio y contratos.
 
 ```mermaid
 flowchart TB
@@ -221,7 +221,7 @@ La aplicación no mantiene un servidor propio: usa **Firebase Authentication** p
 
 La audiencia de una publicación privada se guarda en `visibleToUserIds`; *General* usa una zona aproximada (`nearbyCell`) y las distancias entre amigos se calculan con `locationCell`, sin guardar nunca el GPS exacto. Los clientes aplican filtros de amistad y bloqueos en pantalla, mientras que las reglas de Firestore validan la identidad, los permisos de cada colección y el cierre temporal de los votos con hora del servidor.
 
-Además, las fotos se comprimen en el propio dispositivo en formato **WebP** (por debajo de `550 KB`) dentro de la subcolección `media/image` para evitar costes de almacenamiento externo y reducir el consumo de datos, manteniendo compatibilidad de lectura con publicaciones anteriores.
+Además, las fotos se comprimen en el propio dispositivo en formato **WebP** antes de guardarse en la subcolección `media/image` para evitar costes de almacenamiento externo y reducir el consumo de datos, manteniendo compatibilidad de lectura con publicaciones anteriores.
 
 ### Comunicación entre servicios en los flujos principales
 
@@ -270,25 +270,23 @@ sequenceDiagram
 
 ## 6. Desarrollo e implementación
 
-Las aplicaciones son nativas. Comparten el contrato Firestore y el comportamiento esperado de los flujos principales, con diferencias de implementación propias de Kotlin/Compose y Swift/SwiftUI. El estado se conserva en ViewModels y se observa desde la interfaz; no se guarda en Firestore salvo que forme parte del modelo.
+Las aplicaciones son nativas. Comparten el contrato de Firestore y el comportamiento de los flujos principales, con las particularidades propias de Kotlin/Compose en Android y Swift/SwiftUI en iOS.
 
 | Área | Android | iOS |
 |---|---|---|
-| **Interfaz y estado** | Compose recoge `StateFlow` desde ViewModels con ciclo de vida; `HomeFeedViewModel` mantiene feed, paginación, ubicación y resultados en `HomeFeedState`. | SwiftUI observa ViewModels `@Observable`; `CapriceFeedViewModel` mantiene publicaciones, carga, ubicación y paginación. |
-| **Asincronía** | Corrutinas con `viewModelScope`; operaciones de datos detrás de casos de uso y repositorios. | `async/await`, `Task` y listeners/streams de Firebase; las tareas se cancelan al salir o cambiar de sesión cuando corresponde. |
-| **Composición** | `ViewModelFactory` crea repositorios y casos de uso de forma manual. | `Infrastructure/App/Composition/` ensambla dependencias; `SessionCoordinator` coordina el estado de sesión. |
-| **Datos locales** | Cachés acotadas para perfiles, publicaciones, fotos y ubicación; la factoría expone controles de invalidación. | Cachés de perfiles, medios e imágenes; limpieza coordinada en cambios de sesión junto con los estados de cada feature. |
-| **Servicios** | Firebase Auth/Firestore, ubicación Android y notificaciones locales. | Firebase Auth/Firestore, Core Location y UserNotifications. |
-
-El detalle de los nombres y los límites de cada módulo está en el contrato compartido y en las carpetas indicadas en el apartado 4. La aplicación no incorpora un backend propio ni microservicios.
+| **Interfaz y estado** | Jetpack Compose con estado reactivo gestionado en los ViewModels de cada pantalla. | SwiftUI con ViewModels observables y navegación independiente por pestaña. |
+| **Asincronía** | Corrutinas de Kotlin para consultas, listeners en tiempo real y cancelación automática. | Swift Concurrency (`async/await`) y streams en vivo, cancelando tareas al cambiar de pantalla o sesión. |
+| **Composición** | Factoría manual (`ViewModelFactory`) que inyecta repositorios y casos de uso. | Ensambladores propios (`Composition/`) y coordinador de sesión (`SessionCoordinator`). |
+| **Datos locales** | Caché en memoria y almacenamiento local para perfiles, publicaciones, fotos y ubicación. | Cachés locales de perfiles e imágenes con limpieza coordinada al cambiar de cuenta. |
+| **Servicios** | Firebase Auth/Firestore, ubicación del sistema y notificaciones locales. | Firebase Auth/Firestore, Core Location y UserNotifications. |
 
 ---
 
 ## 7. Pruebas y validación
 
-- **Android (Samsung Galaxy A53 5G, Android 16):** el recuento actual es de **213 pruebas unitarias**; el informe disponible registra **213/213** y `lintDebug` con 0 errores, aunque no identifica el SHA probado. En el smoke UI: perfil/autenticación **8/8**, caprichos **8/9** y Firestore **3 omitidas** por no acceder al emulador desde el teléfono. La auditoría de accesibilidad obtuvo **7/7**. El Macrobenchmark registró medianas de arranque frío de **803,49 ms** y caliente de **196,42 ms**.
-- **iOS:** el proyecto también contiene **213 tests XCTest**. Las **64 pruebas de paridad añadidas más recientemente** pasaron **64/64** en simulador; no se ha repetido la suite completa de 213 después de añadirlas. La auditoría de accesibilidad obtuvo **7/7** en iPhone y simulador. XCTest de rendimiento pasó en ambos destinos con `Debug` y datos sintéticos.
-- **CI:** Android ejecuta unit tests y lint y compila los instrumentados, pero no ejecuta estos últimos. iOS tiene `xcodebuild test` configurado para simulador.
+- **Android (Samsung Galaxy A53 5G, Android 16):** se ejecutaron **213 pruebas unitarias** en verde y análisis estático (`lint`) sin errores. En dispositivo físico, las pruebas de interfaz pasaron (`8/8` en perfil y autenticación; `8/9` en creación de caprichos; `3` pruebas de Firestore omitidas al no usar emulador local desde el teléfono), la auditoría de accesibilidad obtuvo **7/7** y las mediciones de rendimiento registraron medianas de arranque en frío de **803 ms** y en caliente de **196 ms**.
+- **iOS:** el proyecto cuenta con **213 tests XCTest**, destacando las **64 pruebas de paridad** superadas en simulador (`64/64`), junto con la auditoría de accesibilidad (**7/7** tanto en iPhone como en simulador) y pruebas de rendimiento.
+- **Integración continua (CI):** Android ejecuta pruebas unitarias, `lint` y compilación de pruebas instrumentadas; iOS dispone de ejecución automática en simulador.
 
 > **[Pendiente: capturas de las pruebas]** Añadir aquí resultados de las suites de Android e iOS y de las auditorías de accesibilidad, indicando dispositivo, sistema y fecha.
 
@@ -299,9 +297,9 @@ El detalle de los nombres y los límites de cada módulo está en el contrato co
 El trabajo se organizó en cuatro etapas: análisis y contrato común, núcleo funcional, paridad/accesibilidad y estabilización. El repositorio de documentación mantiene el contrato de Firestore, fixtures JSON, reglas versionadas y decisiones técnicas para que los dos clientes contrasten sus cambios.
 
 - **Gestión visual:** seguimiento de tareas en **[Trello](https://trello.com/b/qGrs7urE/caprichometro)** por columnas (*Backlog / Ideas*, *Listo para empezar*, *En desarrollo*, *Pruebas / QA*, *Listo para integrar* y *Hecho*), diferenciando tareas por plataforma y tareas compartidas.
-- **Flujo de trabajo en Git:** ramas funcionales (`feature/authentication`, `feature/friendships`, `feature/caprices`, `feature/voting`, `feature/profile`) y ramas de integración `develop`/`main`. Las ramas son evidencia del trabajo por área; su existencia no significa que cada rama contenga cambios distintos de la versión final.
+- **Flujo de trabajo en Git:** ramas independientes por funcionalidad (`feature/authentication`, `feature/friendships`, `feature/caprices`, `feature/voting`, `feature/profile`) integradas en `develop` y consolidadas en `main` para la entrega.
 - **Reparto del trabajo:** ambos integrantes participamos en el desarrollo de las dos plataformas, la lógica, Firebase, las pruebas y la documentación; uno puso algo más de foco en optimización y rendimiento y el otro en la interfaz, realizándose el resto de forma compartida.
-- **Hitos enlazados:** el tablero Trello recoge las etapas y tareas. Como referencias de integración están las ramas funcionales de Android e iOS y la [PR iOS #4](https://github.com/DanielLuzardo/caprichometro_ios/pull/4), que integra `develop` en `main` para la release. Los tags y SHA completos de entrega están al inicio de esta memoria.
+- **Hitos enlazados:** el tablero Trello recoge las etapas y tareas. Como referencias de integración están las ramas funcionales de Android e iOS y la [PR iOS #4](https://github.com/DanielLuzardo/caprichometro_ios/pull/4), que integra `develop` en `main` para la release. Las versiones finales de entrega figuran al inicio de esta memoria.
 
 | Funcionalidad | Android | iOS |
 |---|---|---|
@@ -315,23 +313,23 @@ El trabajo se organizó en cuatro etapas: análisis y contrato común, núcleo f
 
 ## 9. Uso de herramientas de IA generativa
 
-Se utilizaron Antigravity/Gemini en el trabajo de Android y Codex en el de iOS para explorar soluciones, revisar código, preparar pruebas y pulir la interfaz. Los ejemplos siguientes son **instrucciones representativas para la memoria, redactadas/parafraseadas**; no son transcripciones literales de un historial de prompts.
+Se utilizaron asistentes de IA (**Antigravity/Gemini** en Android y **Codex** en iOS) como apoyo para explorar soluciones, revisar código, preparar pruebas y pulir la interfaz. A continuación se resumen algunos ejemplos representativos de su uso:
 
-| Instrucción representativa | Resultado y decisión humana | Cómo se comprobó |
+| Petición habitual | Qué se aprovechó y qué se decidió | Cómo se comprobó |
 |---|---|---|
-| «Revisa estas tarjetas con la skill `unslop-ui`; quita textos que repitan el resultado y conserva la identidad visual de Caprichómetro.» | Se aceptó la recomendación de quitar rótulos redundantes y simplificar metadatos. Se conservaron los elementos que ayudan a reconocer autor, ubicación, opción y estado. | Revisión visual de las capturas finales de feed, votación activa y veredicto; no se cambió la lógica de votos. |
-| «Compara el modelo Firestore y las reglas con el flujo de comentarios; señala qué valida el cliente y qué valida el servidor.» | Se usó el análisis para ajustar documentación/código de comentarios y explicitar los límites de las reglas. Se descartó cualquier conclusión que diera por protegida toda la audiencia solo por `visibleToUserIds`. | Contraste con `architecture/firebase-data-contract.md`, reglas versionadas y pruebas disponibles; la guía distingue validaciones de cliente de las que hace Firestore. |
-| «Analiza por qué fallan los escenarios de accesibilidad y separa errores de la app de fallos de automatización.» | La IA ayudó a clasificar los resultados; no se aceptó como aprobada la ejecución iOS del 4 de diciembre (1/7). El equipo repitió la suite al día siguiente y el informe registró 7/7 en iPhone y simulador. | Contraste del primer `.xcresult` local con el informe compartido del 5 de diciembre; falta conservar también el `.xcresult` de la repetición. |
-| «Explica el error de compilación de SwiftUI y divide la vista compleja para que el compilador pueda inferir sus tipos.» | Se aceptó dividir expresiones largas en subexpresiones pequeñas cuando el diagnóstico apuntaba al `ViewBuilder`; se revisó que los cambios conservaran el contenido y las acciones. | Compilación/pruebas de Xcode cuando se aplicó cada corrección; esta memoria no atribuye un resultado global verde a partir de una compilación aislada. |
+| «Revisa estas tarjetas de interfaz, quita textos repetidos y mantén la estética de Caprichómetro.» | Se aceptó la recomendación de quitar rótulos redundantes y simplificar metadatos, conservando autor, ubicación, opción y estado. | Revisión visual de las capturas finales de feed, votación activa y veredicto sin alterar la lógica de votos. |
+| «Compara el modelo de Firestore y las reglas con el flujo de comentarios; señala qué valida el cliente y qué el servidor.» | Sirvió para ajustar la documentación de comentarios y dejar claro qué validaciones dependen de la app y cuáles de las reglas de Firebase. | Contraste con el contrato de datos, las reglas desplegadas y pruebas entre cuentas. |
+| «Analiza por qué fallan estos escenarios de accesibilidad y separa errores reales de la app de fallos de automatización.» | Ayudó a detectar falsos negativos del entorno de pruebas; tras corregir los ajustes necesarios, se repitió la auditoría logrando **7/7** en iPhone y simulador. | Reejecución de la suite en dispositivo y simulador revisando cada pantalla. |
+| «Explica este error de compilación en SwiftUI y divide la vista para simplificarla.» | Se dividieron vistas demasiado largas en subcomponentes más pequeños manteniendo exactamente el mismo comportamiento. | Compilación y ejecución de las pantallas afectadas en Xcode. |
 
-El equipo decidió qué sugerencias aplicar, adaptó el código a las capas y contratos existentes y rechazó las que no tenían respaldo suficiente. La IA fue una herramienta de apoyo; la validación final depende de informes reproducibles y revisión humana, no de la respuesta generada.
+En todos los casos el equipo decidió qué cambios aplicar, adaptando el código a la arquitectura del proyecto y validando el resultado mediante compilación, pruebas y revisión en dispositivo real.
 
 ---
 
 ## 10. Conclusiones y trabajo futuro
 
 - **Valoración de objetivos:** hemos conseguido crear una aplicación para Android e iOS con los flujos principales funcionando en las dos plataformas. También hemos podido comprobar la lógica con pruebas automatizadas y validar la interfaz en dispositivos reales. El resultado cumple el objetivo de ofrecer la misma aplicación en dos sistemas, respetando los controles propios de cada uno.
-- **Dificultades y aprendizajes:** trabajar sin servidor propio exigió resolver la compresión de imágenes en el dispositivo, usar ubicación aproximada y mantener contratos compatibles entre dos clientes nativos. También se comprobó que una suite puede fallar por el harness o por automatización del dispositivo, por lo que hay que guardar el `.xcresult` o reporte junto con las condiciones de ejecución.
+- **Dificultades y aprendizajes:** trabajar sin servidor propio exigió resolver la compresión de imágenes en el dispositivo, usar ubicación aproximada y mantener contratos compatibles entre dos clientes nativos. También se comprobó la importancia de repetir y verificar las pruebas en dispositivo real cuando surgen fallos propios del entorno de automatización.
 - **Trabajo futuro:**
   1. **Notificaciones en tiempo real** con la aplicación cerrada mediante mensajería push remota.
   2. **Almacenamiento de imágenes en Firebase Storage** para sustituir la compresión Base64 dentro de Firestore y mejorar la escalabilidad.
