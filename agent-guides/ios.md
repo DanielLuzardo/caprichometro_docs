@@ -4,6 +4,8 @@ Instrucciones específicas de Swift, SwiftUI y Xcode. Se utilizan junto con [com
 
 ## 1. Descripción y objetivo del proyecto
 
+Al publicar un capricho, `SaveCapriceUseCase` crea el timestamp numérico en milisegundos Unix. Las reglas compartidas versionadas aceptan ±120 segundos frente a la hora del servidor; `CreateCapriceViewModel` muestra una indicación sobre hora automática y permisos si Firestore devuelve `permissionDenied`. Un reintento genera una fecha nueva. Las reglas se desplegaron en `caprichometro-7b290` el 8 de diciembre de 2026.
+
 La aplicación iOS utiliza Swift, SwiftUI, el SDK Firebase para Apple y Google Sign-In. Su entrada es `CaprichometroApp`, con `AppDelegate` adaptado al ciclo de vida SwiftUI.
 
 El selector de **Idioma** ofrece «Seguir idioma del sistema», «Español» e «English». `AppLanguage` persiste la selección con `@AppStorage` y aplica el `Locale` a toda la jerarquía SwiftUI; los catálogos `es.lproj`/`en.lproj` contienen los textos estáticos de interfaz, errores habituales y avisos locales. Los textos de permisos de cámara y ubicación también están localizados. El formato del precio sigue el idioma seleccionado.

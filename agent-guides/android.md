@@ -4,6 +4,8 @@ Instrucciones específicas de Kotlin, Jetpack Compose, Gradle y Android Studio. 
 
 ## 1. Descripción y objetivo del proyecto
 
+Al publicar un capricho, `CreateCapriceViewModel` fija el timestamp numérico en milisegundos Unix justo antes del guardado. Las reglas compartidas versionadas aceptan ±120 segundos frente a la hora del servidor; `CapriceScreen` muestra una indicación sobre hora automática y permisos si Firestore devuelve `PERMISSION_DENIED`. Un reintento genera una fecha nueva. Las reglas se desplegaron en `caprichometro-7b290` el 8 de diciembre de 2026.
+
 La aplicación Android utiliza Kotlin nativo, Jetpack Compose (Material 3), el SDK de Firebase para Android (Firebase Authentication y Cloud Firestore) y Google Credential Manager para el inicio de sesión con Google. Su punto de entrada es `MainActivity` con `ComponentActivity` y ciclo de vida de Jetpack Compose.
 
 La base cuenta con selección de fotos con Photo Picker, compresión WebP en memoria (`ImageCompressor`), almacenamiento Base64 a coste cero (`Base64ImageStorageRepository`), renderizado anti-parpadeo con Coil (`ImageModelHelper` con `BoundedImageByteCache` acotado a `4 MiB` limpiado al cerrar sesión), pantalla de perfil con recuerdos y estadísticas, feed social de inicio (`HomeScreen` + `GetFriendsCapricesUseCase`), y votaciones en tiempo real con veredicto final (`ActivePollScreen`, `ResultScreen`, `ActivePollViewModel`).

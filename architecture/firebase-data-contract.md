@@ -89,6 +89,8 @@ Para caprichos, iOS genera WebP con un máximo inicial de 800 px y prueba calida
 
 `Timestamp` es el tipo nativo de Firestore. El campo `caprices.timestamp` es numérico: Android usa `Long` e iOS usa `Int64`.
 
+**Fecha de publicación:** las reglas versionadas exigen al crear `caprices/{id}` que `timestamp` sea un entero de milisegundos Unix a no más de 120 segundos de `request.time` del servidor, tanto hacia el pasado como hacia el futuro. La zona horaria no influye. Si el dispositivo tiene la fecha mal ajustada o una escritura pendiente llega demasiado tarde al servidor, se rechaza; al reintentar, Android e iOS generan una fecha nueva. El rechazo `PERMISSION_DENIED` puede deberse también a otros permisos, por lo que ambos clientes sugieren comprobar hora automática y permisos. Los documentos existentes no se corrigen ni se invalidan al leerlos. Las escrituras con Admin SDK eluden estas reglas y el generador de datos debe validar su propio reloj. **Reglas desplegadas en `caprichometro-7b290` el 8 de diciembre de 2026.** La regla pasó pruebas con el emulador para desfases de 10 segundos y un minuto y rechazó desfases de un día; todavía no se ha probado la publicación desde ambos móviles tras el despliegue.
+
 Los clientes escriben `caprices.timestamp` como milisegundos Unix numéricos. Para leer documentos antiguos, el decoder iOS también acepta un `Timestamp` de Firestore o un string numérico; si una lectura permisiva no puede convertirlo, usa `0`, igual que el lector Android. Ambos clientes omiten una publicación si `question`, `answer1` o `answer2` faltan o están vacíos. `FirestoreCapriceDecoderTests` en iOS consume los fixtures canónicos de [`contracts/`](../contracts/README.md); esto no modifica el esquema de escritura.
 
 ## Usuarios

@@ -31,6 +31,7 @@ Este documento describe la validación desacoplada, la construcción inmutable, 
        │
        ▼
 [ ☁️ FirestoreCapriceRepository — Escribe caprices/{id}; con foto añade media/image y hasImage en el mismo WriteBatch ]
+       │ (firebase/firestore.rules — valida timestamp ±120 s frente a request.time al crear; no cambia el documento)
        │
        ▼ (5. Navega automáticamente a la pantalla de votación activa)
 [ ⏱️ ActivePollScreen.kt / ActivePollView.swift — Muestra cuenta atrás de 5 min y programa aviso ]

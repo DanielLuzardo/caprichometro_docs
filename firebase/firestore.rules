@@ -10,6 +10,16 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
+    // The clients store epoch milliseconds. Allow normal clock drift while
+    // rejecting publications dated far in the past or future.
+    function hasValidCapricePublishTime(data) {
+      let serverMillis = request.time.toMillis();
+      return data.keys().hasAll(['timestamp'])
+        && data.timestamp is int
+        && data.timestamp >= serverMillis - 120000
+        && data.timestamp <= serverMillis + 120000;
+    }
+
     function canReadCapriceMedia(capriceId) {
       let caprice = get(/databases/$(database)/documents/caprices/$(capriceId)).data;
       return caprice.userId == request.auth.uid
@@ -76,6 +86,7 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow create: if isSignedIn()
         && request.resource.data.userId == request.auth.uid
+        && hasValidCapricePublishTime(request.resource.data)
         && request.resource.data.question is string
         && request.resource.data.question.size() >= 1
         && request.resource.data.question.size() <= 200
