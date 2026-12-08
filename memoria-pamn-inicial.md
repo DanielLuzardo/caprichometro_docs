@@ -313,16 +313,21 @@ El trabajo se organizó en cuatro etapas: análisis y contrato común, núcleo f
 
 ## 9. Uso de herramientas de IA generativa
 
-Se utilizaron asistentes de IA (**Antigravity/Gemini** en Android y **Codex** en iOS) como apoyo para explorar soluciones, revisar código, preparar pruebas y pulir la interfaz. A continuación se resumen algunos ejemplos representativos de su uso:
+Se utilizaron asistentes de IA (**Antigravity/Gemini** en Android y **Codex** en iOS) como apoyo técnico durante el desarrollo. En todos los casos el equipo mantuvo el control de las decisiones, adaptando cada propuesta a la arquitectura del proyecto y validando los cambios mediante compilación, pruebas y revisión en dispositivo real.
 
-| Petición habitual | Qué se aprovechó y qué se decidió | Cómo se comprobó |
-|---|---|---|
-| «Revisa estas tarjetas de interfaz, quita textos repetidos y mantén la estética de Caprichómetro.» | Se aceptó la recomendación de quitar rótulos redundantes y simplificar metadatos, conservando autor, ubicación, opción y estado. | Revisión visual de las capturas finales de feed, votación activa y veredicto sin alterar la lógica de votos. |
-| «Compara el modelo de Firestore y las reglas con el flujo de comentarios; señala qué valida el cliente y qué el servidor.» | Sirvió para ajustar la documentación de comentarios y dejar claro qué validaciones dependen de la app y cuáles de las reglas de Firebase. | Contraste con el contrato de datos, las reglas desplegadas y pruebas entre cuentas. |
-| «Analiza por qué fallan estos escenarios de accesibilidad y separa errores reales de la app de fallos de automatización.» | Ayudó a detectar falsos negativos del entorno de pruebas; tras corregir los ajustes necesarios, se repitió la auditoría logrando **7/7** en iPhone y simulador. | Reejecución de la suite en dispositivo y simulador revisando cada pantalla. |
-| «Explica este error de compilación en SwiftUI y divide la vista para simplificarla.» | Se dividieron vistas demasiado largas en subcomponentes más pequeños manteniendo exactamente el mismo comportamiento. | Compilación y ejecución de las pantallas afectadas en Xcode. |
+### Trabajo en Android (Antigravity / Gemini)
 
-En todos los casos el equipo decidió qué cambios aplicar, adaptando el código a la arquitectura del proyecto y validando el resultado mediante compilación, pruebas y revisión en dispositivo real.
+La forma de trabajo en Android siguió siempre un ciclo de **debate, implementación y revisión**: primero se planteaba y acordaba la solución con el asistente antes de modificar código, después se implementaba según lo decidido y, por último, se revisaba el resultado buscando posibles mejoras.
+
+- **Diseño, paridad y rendimiento:** antes de reestructurar módulos u optimizar la carga de los feeds, se contrastaban distintas alternativas hasta acordar la opción más limpia; tras implementarla, se comprobaba con la batería de pruebas unitarias y mediciones de arranque en dispositivo físico.
+- **Revisión y mejora continua en dispositivo:** ante errores de permisos en Firestore o detalles visuales detectados al probar en el teléfono, se analizaba la causa conjunta y se ajustaban reglas, vistas y tamaños táctiles hasta superar la auditoría de accesibilidad (`7/7`).
+
+### Trabajo en iOS (Codex)
+
+En iOS la IA se utilizó principalmente para contrastar código existente, simplificar vistas y diagnosticar fallos de compilación o pruebas:
+
+- **Revisión de reglas y flujo de comentarios:** contraste entre las validaciones realizadas en la app y las reglas de Firebase para dejar claras las comprobaciones de servidor y cliente.
+- **Simplificación de vistas y accesibilidad:** división de pantallas SwiftUI extensas en componentes más pequeños para resolver errores de compilación y revisión de escenarios de accesibilidad en simulador e iPhone (`7/7`).
 
 ---
 
