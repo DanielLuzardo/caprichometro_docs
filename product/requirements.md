@@ -84,4 +84,4 @@ CapriceApp (Barra inferior: Inicio | Crear | Perfil)
 ### 4.3 Mejoras futuras
 - Persistencia real de comentarios e hilos de discusión por capricho.
 - Notificaciones *push* remotas mediante Firebase Cloud Functions (plan Blaze) y migración del adaptador `ImageStorageRepository` a Cloud Storage/CDN sin tocar dominio ni casos de uso.
-- Pruebas en dispositivo físico para `:benchmark` (Baseline Profile) y recorrido completo manual con TalkBack/VoiceOver.
+- Recorrido completo manual con TalkBack/VoiceOver sobre la versión final de entrega.

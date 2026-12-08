@@ -72,7 +72,7 @@ Este documento describe la autenticación (email/Google Sign-In + App Check), la
        │
        ├──> [ 🖼️ ProfileMemoriesTab.kt — Cuadrícula 3 columnas con miniaturas WebP y distintivos:
        │         reloj (Activa), ✅/❌ (ganador vs finalDecision), sello Verified en empate y "Pendiente" ]
-       ├──> [ 📊 ProfileStatsTab.kt — DecisionDonutChart ("Hice caso en X de Y dudas") + 4 categorías ]
+       ├──> [ 📊 ProfileStatsTab.kt — DecisionDonutChart ("Hice caso en X de Y dudas") + 7 categorías ]
        └──> [ ⚙️ ProfileSettingsSheet.kt — ModalBottomSheet oscuro de Ajustes (solo perfil propio):
                ├── 📸 Cambiar/quitar foto ──> [ ImageCompressor (300px WebP 75%) -> UpdateProfilePhotoUseCase ]
                ├── ✏️ Editar biografía ─────> [ UpdateBioUseCase -> update("bio", trimmedBio) ]

@@ -17,17 +17,17 @@ flowchart TB
     end
 
     subgraph App["2. Application — Casos de Uso"]
-        UCs["UseCases de acción única<br/>(SaveCaprice, GetFriendsCaprices, GetNearbyCaprices, CastVote, UpdateFinalDecision, ObserveFriendCaprices, NotifyFriendCaprice, DeleteAccount...)"]
+        UCs["UseCases de acción única<br/>(SaveCaprice, UpdateCaprice, DeleteCaprice, ReportCaprice, CommentUseCases, GetFriendsCaprices, GetNearbyCaprices, CastVote, UpdateFinalDecision, ObserveFriendCaprices, NotifyFriendCaprice, DeleteAccount...)"]
     end
 
     subgraph Domain["3. Domain — Núcleo Puro (0 imports de SDK/UI)"]
-        Models["Entidades & Reglas Puras<br/>(Caprice + Builder, CapriceFeedSections, ProgressiveFeedBatch, UserProfile, Friendship, Vote, PollTiming, PollState, VerdictStrategy, NearbyCellGrid, InviteDeepLink, UsernameRules, CapriceValidators)"]
-        Ports["Puertos / Interfaces (Repository)<br/>(CapriceRepository, NearbyCapriceRepository, UserProfileRepository, AuthRepository, FriendshipRepository, VoteRepository, ImageStorageRepository, CapriceObservationRepository, DeviceLocationRepository...)"]
+        Models["Entidades & Reglas Puras<br/>(Caprice + Builder, CapriceCategory, CapriceComment, CapriceReport, CapriceFeedSections, ProgressiveFeedBatch, UserProfile, Friendship, Vote, PollTiming, PollState, VerdictStrategy, NearbyCellGrid, InviteDeepLink, UsernameRules, CapriceValidators)"]
+        Ports["Puertos / Interfaces (Repository)<br/>(CapriceRepository, CapriceCommentRepository, CapriceReportRepository, NearbyCapriceRepository, UserProfileRepository, AuthRepository, FriendshipRepository, VoteRepository, ImageStorageRepository, CapriceObservationRepository, DeviceLocationRepository...)"]
     end
 
     subgraph Adapters["4. Infrastructure — Adaptadores Técnicos"]
         FirebaseAdapters["Firestore*Repository & FirebaseAuthRepository<br/>Firebase App Check (Debug / Play Integrity)"]
-        DeviceAdapters["ImageCompressor / ImageModelHelper (4 MiB LRU)<br/>Base64ImageStorageRepository / FirebaseStorageImageRepository<br/>AndroidLocationRepository & Geocoder / CoreLocation<br/>PollNotificationScheduler / AlarmManager / UNUserNotificationCenter"]
+        DeviceAdapters["ImageCompressor / ImageModelHelper (4 MiB LRU)<br/>Base64ImageStorageRepository / FirebaseStorageImageRepository<br/>AndroidLocationRepository & Geocoder / CoreLocation<br/>PollNotificationScheduler / AlarmManager / WorkManager / UNUserNotificationCenter"]
     end
 
     VMs -->|"Ejecuta"| UCs
