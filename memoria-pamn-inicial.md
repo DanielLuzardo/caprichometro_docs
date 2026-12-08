@@ -11,10 +11,10 @@
 
 ## 1. Introducción y objetivos
 
-**Caprichómetro** es una aplicación móvil nativa social pensada para resolver dudas cotidianas sobre compras y planes en **5 minutos** mediante micro-encuestas binarias (*caprichos*). Frente a los chats grupales, donde las preguntas se pierden entre mensajes sin llegar a una conclusión clara, la aplicación estructura cada consulta con una pregunta, dos opciones (A/B), foto opcional, precio orientativo y un veredicto final trazable.
+**Caprichómetro** es una aplicación móvil nativa social pensada para resolver dudas cotidianas sobre compras y planes en **5 minutos** mediante encuestas rápidas de dos opciones (*caprichos*). Frente a los chats grupales, donde las preguntas se pierden entre mensajes sin llegar a una conclusión clara, la aplicación organiza cada duda con una pregunta, dos respuestas posibles, foto opcional, precio orientativo y un resultado final claro.
 
 - **Público objetivo:** jóvenes y adultos que comparten decisiones rápidas de consumo o tiempo libre con su círculo cercano o con personas de su misma zona.
-- **Objetivos y alcance:** ofrecer un recorrido de extremo a extremo (registro e inicio de sesión, red de amistades y bloqueos, creación en 7 categorías, feeds *Amigos* y *General*, votación en tiempo real con rectificación, comentarios en vivo, edición/borrado/denuncia, accesibilidad auditada y funcionamiento parcial sin conexión), buscando compatibilidad de datos y paridad de los flujos principales entre Android e iOS sin servidor propio.
+- **Objetivos y alcance:** ofrecer la experiencia completa dentro de la aplicación (registro e inicio de sesión, red de amistades y bloqueos, creación en 7 categorías, feeds *Amigos* y *General*, votación en tiempo real con cambio de voto, comentarios en vivo, edición, borrado y denuncia, accesibilidad revisada y funcionamiento parcial sin conexión), manteniendo la compatibilidad de datos y las mismas funciones principales en Android e iOS sin servidor propio.
 
 ---
 
@@ -219,13 +219,9 @@ La aplicación no mantiene un servidor propio: usa **Firebase Authentication** p
 | `caprices/{id}/media/image` | `imageUrl`, `userId`, `createdAt` | Foto del capricho; el contrato admite WebP como data URI o URL HTTPS y mantiene lectura de `imageUrl` legado. |
 | `caprices/{id}/reports/{reporterId}` y `users/{uid}/reportedCaprices/{id}` | autor, denunciante, razón, fecha | Registro de denuncias y publicaciones que el denunciante oculta. |
 
-La audiencia de una publicación privada se guarda en `visibleToUserIds`; *General* usa una celda aproximada `nearbyCell`. La ubicación del usuario para distancias entre amigos se conserva como `locationCell` (celda de `0,05°`); no se persiste el GPS exacto. Los clientes aplican filtros de amistad y bloqueos, pero las reglas de Firestore no garantizan por sí solas todas las condiciones de audiencia, amistad y bloqueo: algunas comprobaciones siguen estando en las aplicaciones. El cierre temporal de votos sí se valida con tiempo de servidor en las reglas versionadas.
+La audiencia de una publicación privada se guarda en `visibleToUserIds`; *General* usa una zona aproximada (`nearbyCell`) y las distancias entre amigos se calculan con `locationCell`, sin guardar nunca el GPS exacto. Los clientes aplican filtros de amistad y bloqueos en pantalla, mientras que las reglas de Firestore validan la identidad, los permisos de cada colección y el cierre temporal de los votos con hora del servidor.
 
-Las imágenes se reducen en el dispositivo antes de guardarse para limitar el tamaño transferido. Las nuevas escrituras usan la subcolección `media/image`; se conserva compatibilidad de lectura con `imageUrl` del documento principal en publicaciones antiguas. Las ubicaciones se transforman en celdas aproximadas para evitar guardar coordenadas GPS exactas.
-
-Dos decisiones clave condicionaron el modelo de datos:
-1. **Imágenes optimizadas en cliente:** en lugar de usar un almacenamiento de archivos aparte, las fotos se comprimen localmente en formato **WebP** por debajo de `550 KB` antes de guardarse, reduciendo consumo de datos y manteniendo compatibilidad en ambas plataformas.
-2. **Privacidad de ubicación aproximada:** el feed *General* no guarda ni muestra coordenadas GPS exactas, sino una zona geográfica aproximada calculada en el dispositivo.
+Además, las fotos se comprimen en el propio dispositivo en formato **WebP** (por debajo de `550 KB`) dentro de la subcolección `media/image` para evitar costes de almacenamiento externo y reducir el consumo de datos, manteniendo compatibilidad de lectura con publicaciones anteriores.
 
 ### Comunicación entre servicios en los flujos principales
 
@@ -304,7 +300,7 @@ El trabajo se organizó en cuatro etapas: análisis y contrato común, núcleo f
 
 - **Gestión visual:** seguimiento de tareas en **[Trello](https://trello.com/b/qGrs7urE/caprichometro)** por columnas (*Backlog / Ideas*, *Listo para empezar*, *En desarrollo*, *Pruebas / QA*, *Listo para integrar* y *Hecho*), diferenciando tareas por plataforma y tareas compartidas.
 - **Flujo de trabajo en Git:** ramas funcionales (`feature/authentication`, `feature/friendships`, `feature/caprices`, `feature/voting`, `feature/profile`) y ramas de integración `develop`/`main`. Las ramas son evidencia del trabajo por área; su existencia no significa que cada rama contenga cambios distintos de la versión final.
-- **Reparto del trabajo:** ambos participamos en el desarrollo de las dos plataformas, la lógica, Firebase, las pruebas y la documentación. Adrian puso algo más de foco en optimización y rendimiento; Daniel, en la interfaz. El resto del trabajo se realizó de forma compartida.
+- **Reparto del trabajo:** ambos integrantes participamos en el desarrollo de las dos plataformas, la lógica, Firebase, las pruebas y la documentación; uno puso algo más de foco en optimización y rendimiento y el otro en la interfaz, realizándose el resto de forma compartida.
 - **Hitos enlazados:** el tablero Trello recoge las etapas y tareas. Como referencias de integración están las ramas funcionales de Android e iOS y la [PR iOS #4](https://github.com/DanielLuzardo/caprichometro_ios/pull/4), que integra `develop` en `main` para la release. Los tags y SHA completos de entrega están al inicio de esta memoria.
 
 | Funcionalidad | Android | iOS |
