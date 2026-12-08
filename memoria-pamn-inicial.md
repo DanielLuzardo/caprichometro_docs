@@ -354,7 +354,9 @@ A continuación se muestran ejemplos representativos de cómo se formularon las 
 ## 10. Conclusiones y trabajo futuro
 
 - **Valoración de objetivos:** hemos conseguido crear una aplicación para Android e iOS con los flujos principales funcionando en las dos plataformas. También hemos podido comprobar la lógica con pruebas automatizadas y validar la interfaz en dispositivos reales. El resultado cumple el objetivo de ofrecer la misma aplicación en dos sistemas, respetando los controles propios de cada uno.
-- **Dificultades y aprendizajes:** trabajar sin servidor propio exigió resolver la compresión de imágenes en el dispositivo, usar ubicación aproximada y mantener contratos compatibles entre dos clientes nativos. También se comprobó la importancia de repetir y verificar las pruebas en dispositivo real cuando surgen fallos propios del entorno de automatización.
+- **Dificultades y aprendizajes:**
+  - **Desarrollo simultáneo en dos plataformas nativas:** mantener Android e iOS avanzando en paralelo con un equipo de dos personas resultó muy costoso y poco práctico. Cualquier cambio de diseño, regla de negocio o ajuste en Firestore obligaba a replicar la implementación, las pruebas y la validación visual por duplicado en dos ecosistemas distintos (Kotlin/Compose y Swift/SwiftUI), multiplicando el esfuerzo de coordinación y depuración.
+  - **Operación sin servidor propio y pruebas en dispositivo:** trabajar sin backend propio exigió resolver la compresión de imágenes en el dispositivo y usar ubicación aproximada. Además, se comprobó la importancia de repetir y verificar las pruebas en dispositivo real cuando surgen fallos propios del entorno de automatización.
 - **Trabajo futuro:**
   1. **Notificaciones en tiempo real** con la aplicación cerrada mediante mensajería push remota.
   2. **Almacenamiento de imágenes en Firebase Storage** para sustituir la compresión Base64 dentro de Firestore y mejorar la escalabilidad.
