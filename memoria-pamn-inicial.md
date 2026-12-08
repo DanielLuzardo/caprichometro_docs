@@ -258,12 +258,12 @@ sequenceDiagram
     A->>AppA: Selecciona opción A o B (o comenta)
     AppA->>Auth: Comprueba la sesión activa
     Auth-->>AppA: Usuario autenticado
-    AppA->>DB: Escribe el voto; las reglas comprueban UID y plazo
+    AppA->>DB: Escribe el voto (reglas validan UID y plazo)
     DB-->>AppA: Voto confirmado
-    DB-->>AppO: Evento en tiempo real (nuevo voto / comentario)
+    DB-->>AppO: Evento en tiempo real (voto o comentario)
     AppO->>AppO: Recalcula porcentajes y actualiza la pantalla
     Note over AppO,DB: Tras el cierre, el autor puede confirmar su decisión final
-    AppO->>DB: Guarda finalDecision y finalDecisionAt
+    AppO->>DB: Guarda la decisión final
 ```
 
 ---
