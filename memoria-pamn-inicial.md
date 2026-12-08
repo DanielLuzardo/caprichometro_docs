@@ -119,17 +119,24 @@ Toda la interfaz adopta un tema oscuro de alto contraste (`#0F0F0F` con acento l
 - **Android:** desarrollada con Jetpack Compose y Material 3, adaptada a pantallas completas (*edge-to-edge*), áreas táctiles mínimas de `48 dp` y soporte semántico para TalkBack.
 - **iOS:** desarrollada con SwiftUI, navegación independiente por pestaña, áreas táctiles de referencia de `44 pt` y etiquetas adaptadas para VoiceOver.
 
-### Capturas de pantalla — Android (Samsung Galaxy A53 5G, Android 16)
+### Capturas comparativas — Android e iOS
 
-| Feed principal | Crear capricho (7 categorías) | Votación activa |
-| :---: | :---: | :---: |
-| <img src="captures/android/01_home_feed.png" width="210" alt="Feed principal en Android" /> | <img src="captures/android/02_create_caprice.png" width="210" alt="Crear capricho en Android" /> | <img src="captures/android/03_active_poll.png" width="210" alt="Votación activa en Android" /> |
+Caprichómetro ofrece el mismo recorrido principal en ambas plataformas. Estas parejas muestran el feed, la sección Tu gente, los recuerdos y las estadísticas; cada versión conserva los componentes visuales propios de Android o iOS.
 
-| Veredicto y resultados | Perfil (estadísticas y recuerdos) | |
-| :---: | :---: | :---: |
-| <img src="captures/android/04_result_verdict.png" width="210" alt="Veredicto y resultados en Android" /> | <img src="captures/android/05_profile_stats_memories.png" width="210" alt="Perfil en Android" /> | |
+| Flujo | iOS | Android |
+|---|---|---|
+| **Inicio — General** | <img src="captures/ios/01_feed_general.png" width="210" alt="Feed General en iOS" /> | <img src="captures/android/01_feed_general.jpg" width="210" alt="Feed General en Android" /> |
+| **Tu gente** | <img src="captures/ios/02_friends.png" width="210" alt="Tu gente en iOS" /> | <img src="captures/android/02_friends.jpg" width="210" alt="Tu gente en Android" /> |
+| **Recuerdos del perfil** | <img src="captures/ios/03_profile_memories.png" width="210" alt="Recuerdos del perfil en iOS" /> | <img src="captures/android/03_profile_memories.jpg" width="210" alt="Recuerdos del perfil en Android" /> |
+| **Estadísticas del perfil** | <img src="captures/ios/04_profile_statistics.png" width="210" alt="Estadísticas del perfil en iOS" /> | <img src="captures/android/04_profile_statistics.jpg" width="210" alt="Estadísticas del perfil en Android" /> |
 
-- *Pendiente de añadir: prototipos iniciales y capturas finales de iOS.*
+### Capturas adicionales de iOS
+
+Estas pantallas no tienen una captura equivalente entre las recibidas de Android; completan el recorrido de votación:
+
+| Votación activa | Veredicto cerrado | Lista de votantes |
+|---|---|---|
+| <img src="captures/ios/05_active_poll.png" width="150" alt="Detalle de una votación activa en iOS" /> | <img src="captures/ios/06_closed_verdict.png" width="150" alt="Veredicto de una votación cerrada en iOS" /> | <img src="captures/ios/07_voter_list.png" width="150" alt="Personas agrupadas por opción votada en iOS" /> |
 
 ---
 
