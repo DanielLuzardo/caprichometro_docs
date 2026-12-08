@@ -6,6 +6,7 @@
   - Android: `https://github.com/adrianrobaina102/Caprichometro-Android` (entrega: `https://github.com/adrianrobaina102/Caprichometro`) — Tag `v1.0.0.0`
   - iOS: `https://github.com/DanielLuzardo/caprichometro_ios`
   - Contratos y documentación compartida: `https://github.com/DanielLuzardo/caprichometro_docs`
+- **Tablero de seguimiento:** [Caprichómetro en Trello](https://trello.com/b/qGrs7urE/caprichometro)
 
 ---
 
@@ -24,12 +25,12 @@
 
 | ID | Tipo | Descripción | Criterio de verificación |
 |---|---|---|---|
-| **RF-01** | Funcional | Registro e inicio de sesión con correo o Google, eligiendo un `@username` único. | Validación de edad mínima (13 años) y reserva única del nombre de usuario. |
-| **RF-02** | Funcional | Gestión de amistades (búsqueda, solicitudes, aceptación/rechazo, enlaces de invitación) y bloqueos mutuos. | Al bloquear a un usuario dejan de verse perfiles, búsquedas y publicaciones entre ambos. |
-| **RF-03** | Funcional | Creación de caprichos en 7 categorías (*Compra*, *Plan*, *Ropa*, *Tecnología*, *Comida*, *Viajes*, *Otro*), foto opcional y precio. | Validación de campos, compresión automática de imagen y selección de audiencia (*Todos* o amigos concretos). |
-| **RF-04** | Funcional | Feeds *Amigos* (orden cronológico) y *General* (publicaciones cercanas por zona aproximada) paginados de 10 en 10. | Carga rápida desde caché local primero y distancia orientativa sin exponer la ubicación exacta. |
-| **RF-05** | Funcional | Votación de 5 minutos en tiempo real, cambio de voto mientras siga abierta y decisión final del autor. | Registro atómico del voto, cuenta atrás sincronizada y actualización en vivo de porcentajes. |
-| **RF-06** | Funcional | Comentarios en vivo, edición antes del primer voto, borrado y denuncia de contenido inapropiado. | Persistencia de comentarios y denuncias, con opción directa de bloquear al autor denunciado. |
+| **RF-01** | Funcional | Registro e inicio de sesión con correo o Google, eligiendo un `@username` único. | Verificación de credenciales, fecha de nacimiento obligatoria y reserva única del nombre de usuario. |
+| **RF-02** | Funcional | Gestión de amistades (búsqueda, solicitudes, aceptación/rechazo, enlaces de invitación) y bloqueos mutuos. | Ocultación mutua de perfiles, búsquedas y publicaciones al bloquear a un usuario. |
+| **RF-03** | Funcional | Creación de caprichos en 7 categorías (*Compra*, *Plan*, *Ropa*, *Tecnología*, *Comida*, *Viajes*, *Otro*), foto opcional y precio. | Validación de campos obligatorios, compresión automática de imagen y filtrado por audiencia elegida. |
+| **RF-04** | Funcional | Feeds *Amigos* (orden cronológico) y *General* (publicaciones cercanas por zona aproximada) paginados de 10 en 10. | Carga desde caché local primero, orden cronológico en *Amigos* y distancia aproximada en *General*. |
+| **RF-05** | Funcional | Votación de 5 minutos en tiempo real, cambio de voto mientras siga abierta y decisión final del autor. | Registro único de voto, cuenta atrás sincronizada y actualización en vivo de porcentajes. |
+| **RF-06** | Funcional | Comentarios en vivo, edición antes del primer voto, borrado y denuncia de contenido inapropiado. | Guardado de comentarios y denuncias, con opción directa de bloquear al autor. |
 | **RNF-01** | No funcional | Arquitectura Hexagonal desacoplada entre lógica de negocio, casos de uso y servicios externos. | Reglas de dependencia verificadas automáticamente en ambas plataformas. |
 | **RNF-02** | No funcional | Accesibilidad (contraste AA, áreas táctiles amplias, lectores de pantalla) e interfaz bilingüe ES/EN. | Auditorías automáticas de accesibilidad superadas y cambio de idioma integrado en Ajustes. |
 | **RNF-03** | No funcional | Operación parcial sin conexión, tolerancia a errores y coste cero de infraestructura. | Uso de caché local con avisos claros de falta de red y botón de reintento. |
@@ -41,20 +42,22 @@ Para mayor claridad, la interacción del usuario se divide en tres diagramas seg
 #### 1. Acceso, perfil y red de amistades
 
 ```mermaid
-flowchart LR
+flowchart TB
     U(["Usuario"])
 
     subgraph Acceso ["Acceso y cuenta"]
-        A1["Registrarse o iniciar sesión (Email / Google)"]
-        A2["Elegir @username único y validar edad (+13)"]
-        A3["Cambiar idioma (ES/EN), foto o eliminar cuenta"]
+        direction TB
+        A1["Registro / login (Email o Google)"]
+        A2["Elegir @username único y fecha de nacimiento"]
+        A3["Idioma (ES/EN), foto o eliminar cuenta"]
     end
 
     subgraph Red ["Amistades y privacidad"]
-        R1["Buscar usuarios y gestionar solicitudes"]
+        direction TB
+        R1["Buscar usuarios y solicitudes"]
         R2["Compartir o abrir invitación VIP"]
         R3["Bloquear o desbloquear usuarios"]
-        R4["Consultar estadísticas y Recuerdos"]
+        R4["Ver estadísticas y Recuerdos"]
     end
 
     U --> Acceso
@@ -64,21 +67,23 @@ flowchart LR
 #### 2. Creación de caprichos y exploración de feeds
 
 ```mermaid
-flowchart LR
+flowchart TB
     U(["Usuario autenticado"])
 
     subgraph Crear ["Crear capricho"]
-        C1["Elegir categoría (7 opciones) y pregunta"]
-        C2["Definir opciones A/B y precio opcional"]
+        direction TB
+        C1["Categoría (7 opciones) y pregunta"]
+        C2["Opciones A/B y precio opcional"]
         C3["Adjuntar foto (cámara o galería)"]
-        C4["Elegir audiencia (Todos o selectiva)"]
+        C4["Audiencia (Todos o selectiva)"]
     end
 
     subgraph Feeds ["Inicio: Amigos y General"]
+        direction TB
         F1["Alternar entre Amigos y General"]
-        F2["Explorar tarjetas paginadas (10 en 10)"]
-        F3["Ver publicaciones cercanas (celda 0,05°)"]
-        F4["Enviar solicitud de amistad desde General"]
+        F2["Explorar tarjetas (10 en 10)"]
+        F3["Ver publicaciones cercanas"]
+        F4["Enviar amistad desde General"]
     end
 
     U --> Crear
@@ -88,20 +93,22 @@ flowchart LR
 #### 3. Votación, comentarios y moderación
 
 ```mermaid
-flowchart LR
+flowchart TB
     U(["Usuario (Autor o Votante)"])
 
     subgraph Votacion ["Votación en 5 minutos"]
-        V1["Votar opción A o B en tiempo real"]
-        V2["Rectificar voto mientras siga abierta"]
-        V3["Ver porcentajes y resultado final"]
-        V4["Registrar decisión final del autor"]
+        direction TB
+        V1["Votar opción A o B en vivo"]
+        V2["Rectificar voto antes del cierre"]
+        V3["Ver porcentajes y resultado"]
+        V4["Decisión final del autor"]
     end
 
     subgraph Social ["Comentarios y control"]
-        S1["Leer y publicar comentarios en vivo"]
-        S2["Editar capricho (con 0 votos) o borrarlo"]
-        S3["Denunciar publicación y bloquear al autor"]
+        direction TB
+        S1["Leer y comentar en vivo"]
+        S2["Editar (0 votos) o borrar"]
+        S3["Denunciar y bloquear autor"]
     end
 
     U --> Votacion
@@ -146,23 +153,23 @@ Ambas plataformas comparten una **Arquitectura Hexagonal (Puertos y Adaptadores)
 
 ```mermaid
 flowchart TB
-    UI["Capa de Presentación (Jetpack Compose / SwiftUI)"]
-    APP["Capa de Aplicación (Casos de Uso)"]
-    DOM["Capa de Dominio (Entidades, Reglas de Votación y Puertos)"]
-    INF["Capa de Infraestructura (Adaptadores)"]
+    UI["Presentación (Compose / SwiftUI)"]
+    APP["Aplicación (Casos de Uso)"]
+    DOM["Dominio (Entidades, Reglas y Puertos)"]
+    INF["Infraestructura (Adaptadores)"]
 
-    FB_AUTH["Firebase Auth"]
-    FB_DB["Cloud Firestore"]
-    SYS_LOC["Ubicación aproximada del dispositivo"]
-    SYS_NOTIF["Notificaciones locales del sistema"]
+    subgraph EXT ["Servicios externos y del sistema"]
+        direction TB
+        FB_AUTH["Firebase Auth"]
+        FB_DB["Cloud Firestore"]
+        SYS_LOC["Ubicación aproximada"]
+        SYS_NOTIF["Notificaciones locales"]
+    end
 
     UI --> APP
     APP --> DOM
     INF --> DOM
-    INF --> FB_AUTH
-    INF --> FB_DB
-    INF --> SYS_LOC
-    INF --> SYS_NOTIF
+    INF --> EXT
 ```
 
 - **Dominio:** contiene los modelos principales (usuario, capricho, voto, comentario, denuncia), las reglas de cierre y empate, y las interfaces (*puertos*) que definen qué necesita la app del exterior. No tiene dependencias externas.
@@ -177,7 +184,7 @@ Para operar sin servidor propio (plan gratuito Firebase Spark), toda la persiste
 
 Dos decisiones clave condicionaron el modelo de datos:
 1. **Imágenes optimizadas en cliente:** en lugar de usar un almacenamiento de archivos aparte, las fotos se comprimen localmente en formato **WebP** por debajo de `550 KB` antes de guardarse, reduciendo consumo de datos y manteniendo compatibilidad en ambas plataformas.
-2. **Privacidad de ubicación por celdas:** el feed *General* no guarda ni muestra coordenadas GPS exactas, sino una cuadrícula aproximada de `0,05°` (~5 km) calculada en el dispositivo.
+2. **Privacidad de ubicación aproximada:** el feed *General* no guarda ni muestra coordenadas GPS exactas, sino una zona geográfica aproximada calculada en el dispositivo.
 
 ### Comunicación entre servicios en los flujos principales
 
@@ -193,7 +200,7 @@ sequenceDiagram
 
     U->>App: Pulsa "Publicar capricho"
     App->>Loc: Solicita posición aproximada (si es público)
-    Loc-->>App: Coordenadas redondeadas a celda 0,05°
+    Loc-->>App: Zona aproximada (sin GPS exacto)
     App->>App: Valida campos y comprime foto (WebP)
     App->>DB: Guarda capricho, media y audiencia
     DB-->>App: Confirmación de publicación
@@ -259,7 +266,7 @@ La calidad del sistema se ha verificado mediante pruebas automáticas compartida
 
 El trabajo se organizó de forma iterativa en **4 etapas** (análisis y contrato común, núcleo funcional, paridad/accesibilidad y estabilización en dispositivo real), manteniendo un repositorio compartido de documentación y contratos separado de las dos aplicaciones nativas.
 
-- **Gestión visual:** seguimiento de tareas en **Trello** por columnas (*Backlog / Ideas*, *Listo para empezar*, *En desarrollo*, *Pruebas / QA*, *Listo para integrar* y *Hecho*), diferenciando tareas por plataforma y tareas compartidas.
+- **Gestión visual:** seguimiento de tareas en **[Trello](https://trello.com/b/qGrs7urE/caprichometro)** por columnas (*Backlog / Ideas*, *Listo para empezar*, *En desarrollo*, *Pruebas / QA*, *Listo para integrar* y *Hecho*), diferenciando tareas por plataforma y tareas compartidas.
 - **Flujo de trabajo en Git:** ramas independientes por funcionalidad integradas en `develop` y consolidadas en `main` bajo la versión etiquetada `v1.0.0.0`.
 - **Coordinación del equipo:** desarrollo en paralelo (un responsable en Android y otro en iOS) validando cada cambio de modelo contra fixtures JSON compartidos.
 
@@ -278,7 +285,7 @@ Se utilizaron asistentes de IA generativa (**Antigravity / Gemini** en Android y
 ## 10. Conclusiones y trabajo futuro
 
 - **Valoración de objetivos:** se han cumplido los objetivos funcionales y técnicos propuestos. Android e iOS ofrecen el recorrido completo sobre un mismo esquema en Firebase, con arquitectura desacoplada, rendimiento medido en hardware real y accesibilidad contrastada.
-- **Dificultades y aprendizajes:** trabajar sin servidor propio exigió resolver la compresión de imágenes en el dispositivo, diseñar celdas geográficas aproximadas para proteger la privacidad y alinear comportamientos entre dos plataformas nativas (paginación, caché local y actualización en tiempo real).
+- **Dificultades y aprendizajes:** trabajar sin servidor propio exigió resolver la compresión de imágenes en el dispositivo, trabajar con ubicación aproximada por zonas para proteger la privacidad y alinear comportamientos entre dos plataformas nativas (paginación, caché local y actualización en tiempo real).
 - **Trabajo futuro:**
   1. **Notificaciones en tiempo real** con la aplicación cerrada mediante mensajería push remota.
   2. **Almacenamiento de imágenes en Firebase Storage** para sustituir la compresión Base64 dentro de Firestore y mejorar la escalabilidad.
