@@ -328,6 +328,7 @@ En iOS la IA se utilizó principalmente para contrastar código existente, simpl
 
 - **Revisión de reglas y flujo de comentarios:** contraste entre las validaciones realizadas en la app y las reglas de Firebase para dejar claras las comprobaciones de servidor y cliente.
 - **Simplificación de vistas y accesibilidad:** división de pantallas SwiftUI extensas en componentes más pequeños para resolver errores de compilación y revisión de escenarios de accesibilidad en simulador e iPhone (`7/7`).
+- **Mejora de interfaz con la skill `Unslop UI`:** se utilizó como guía para detectar textos repetidos y elementos visuales que recargaban las tarjetas. El equipo aplicó las simplificaciones que mantenían la identidad de Caprichómetro y comprobó el resultado revisando las capturas del feed y del veredicto.
 
 ### Ejemplos de consultas y validación
 
@@ -345,7 +346,7 @@ A continuación se muestran ejemplos representativos de cómo se formularon las 
 
 | Consulta representativa | Decisión y cambio aplicado | Cómo se comprobó |
 |---|---|---|
-| «Revisa estas tarjetas de interfaz, quita textos repetidos y mantén la estética de Caprichómetro.» | Se aceptó simplificar metadatos redundantes conservando la información clave de autor, ubicación, opción y estado. | Revisión visual de las capturas finales de feed, votación activa y veredicto sin alterar la lógica de votos. |
+| «Revisa estas tarjetas de interfaz, quita textos repetidos y mantén la estética de Caprichómetro.» | Con apoyo de la skill `Unslop UI`, se simplificaron metadatos redundantes conservando la información clave de autor, ubicación, opción y estado. | Revisión visual de las capturas finales de feed, votación activa y veredicto, sin alterar la lógica de votos. |
 | «Compara el modelo de Firestore y las reglas con el flujo de comentarios; señala qué valida el cliente y qué el servidor.» | Sirvió para ajustar la documentación y dejar claro qué comprobaciones realiza la app y cuáles garantizan las reglas de Firebase. | Contraste con el contrato de datos compartido, las reglas desplegadas y pruebas entre cuentas. |
 | «Explica este error de compilación en SwiftUI y divide la vista para simplificarla.» | Se dividieron pantallas extensas en subcomponentes más pequeños manteniendo exactamente el mismo comportamiento y acciones. | Compilación en Xcode y comprobación en simulador e iPhone junto con la auditoría de accesibilidad (**7/7**). |
 
