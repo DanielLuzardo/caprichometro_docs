@@ -7,6 +7,7 @@ Guías y contrato de datos compartidos de Caprichómetro para Android e iOS. Las
 | Documento | Contenido |
 | --- | --- |
 | [Memoria PAMN](memoria-pamn-inicial.md) | Memoria principal del proyecto (requisitos, UX, arquitectura, datos, pruebas, proceso, IA y trabajo futuro). |
+| [Roadmap de calidad y SonarQube](roadmaps/ROADMAP.md) | Resumen de los cambios en pruebas unitarias, lint y SonarQube hasta `v1.0.0` (`30c6e9d`). |
 | [Enlaces a repositorios](enlaces-repositorios.txt) | URLs de los repositorios del proyecto. |
 | [AGENTS.md](AGENTS.md) | Entrada para la IA y reglas para mantener esta documentación. |
 | [Guía común](agent-guides/common.md) | Acuerdos compartidos de producto, arquitectura y desarrollo. |

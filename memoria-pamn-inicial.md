@@ -3,7 +3,7 @@
 - **Aplicación:** Caprichómetro (Android en Kotlin + Jetpack Compose / iOS en Swift + SwiftUI)
 - **Grupo:** Grupo de prácticas 14
 - **Versiones estables identificadas:**
-  - Android `v1.0.0` — commit `8a3d399` (8 de diciembre de 2026).
+  - Android `v1.0.0` — commit `30c6e9d` (9 de diciembre de 2026).
   - iOS `v1.0.0` — commit `047d8dc64bda36624fe2f092ac7cc5352c199289` (8 de diciembre de 2026).
 - **Tablero de seguimiento:** [Caprichómetro en Trello](https://trello.com/b/qGrs7urE/caprichometro)
 
@@ -284,7 +284,7 @@ Las aplicaciones son nativas. Comparten el contrato de Firestore y el comportami
 
 ## 7. Pruebas y validación
 
-- **Android (Samsung Galaxy A53 5G, Android 16):** se ejecutaron **213 pruebas unitarias** en verde y análisis estático (`lint`) sin errores. En dispositivo físico, las pruebas de interfaz pasaron (`8/8` en perfil y autenticación; `8/9` en creación de caprichos; `3` pruebas de Firestore omitidas al no usar emulador local desde el teléfono), la auditoría de accesibilidad obtuvo **7/7** y las mediciones de rendimiento registraron medianas de arranque en frío de **803 ms** y en caliente de **196 ms**.
+- **Android (Samsung Galaxy A53 5G, Android 16):** se ejecutaron **229 pruebas unitarias** en verde, análisis estático (`lint`) sin errores y **SonarQube** con Quality Gate en estado **Passed** (`81,0 %` de cobertura en código nuevo, `81,2 %` de cobertura global, `0` bugs y `0` incidencias nuevas). En dispositivo físico, las pruebas de interfaz pasaron (`8/8` en perfil y autenticación; `8/9` en creación de caprichos; `3` pruebas de Firestore omitidas al no usar emulador local desde el teléfono), la auditoría de accesibilidad obtuvo **7/7** y las mediciones de rendimiento registraron medianas de arranque en frío de **803 ms** y en caliente de **196 ms**.
 - **iOS:** el proyecto cuenta con **213 tests XCTest**, destacando las **64 pruebas de paridad** superadas en simulador (`64/64`), junto con la auditoría de accesibilidad (**7/7** tanto en iPhone como en simulador) y pruebas de rendimiento.
 - **Integración continua (CI):** Android ejecuta pruebas unitarias, `lint` y compilación de pruebas instrumentadas; iOS dispone de ejecución automática en simulador.
 
