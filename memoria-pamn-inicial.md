@@ -286,9 +286,28 @@ Las aplicaciones son nativas. Comparten el contrato de Firestore y el comportami
 
 - **Android (Samsung Galaxy A53 5G, Android 16):** se ejecutaron **229 pruebas unitarias** en verde, análisis estático (`lint`) sin errores y **SonarQube** con Quality Gate en estado **Passed** (`81,0 %` de cobertura en código nuevo, `81,2 %` de cobertura global, `0` bugs y `0` incidencias nuevas). En dispositivo físico, las pruebas de interfaz pasaron (`8/8` en perfil y autenticación; `8/9` en creación de caprichos; `3` pruebas de Firestore omitidas al no usar emulador local desde el teléfono), la auditoría de accesibilidad obtuvo **7/7** y las mediciones de rendimiento registraron medianas de arranque en frío de **803 ms** y en caliente de **196 ms**.
 - **iOS:** el proyecto cuenta con **213 tests XCTest**, destacando las **64 pruebas de paridad** superadas en simulador (`64/64`), junto con la auditoría de accesibilidad (**7/7** tanto en iPhone como en simulador) y pruebas de rendimiento.
-- **Integración continua (CI):** Android ejecuta pruebas unitarias, `lint` y compilación de pruebas instrumentadas; iOS dispone de ejecución automática en simulador.
+- **Integración continua (CI):** ambos repositorios utilizan **GitHub Actions** con ejecución automática en cada `push` y `pull_request` sobre `main` y `develop`. En Android (`Android CI`), la canalización descarga el submódulo de documentación compartida y ejecuta las pruebas unitarias, `lintDebug` y la compilación de pruebas instrumentadas y de `benchmark`. En iOS (`iOS CI`), compila y ejecuta la suite en simulador de Xcode junto con la generación de cobertura mediante **Slather** y el análisis en **SonarQube Cloud**.
 
-> **[Pendiente: capturas de las pruebas]** Añadir aquí resultados de las suites de Android e iOS y de las auditorías de accesibilidad, indicando dispositivo, sistema y fecha.
+### Evidencias de calidad e integración continua
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="captures/quality/sonarqube-quality-gate.png" width="420" alt="Panel de SonarQube de Caprichómetro con Quality Gate Passed y 81,2 % de cobertura" /><br />
+      <sub><strong>SonarQube (Android):</strong> Quality Gate <em>Passed</em>, 81,2 % de cobertura global y 1,7 % de duplicación.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="captures/quality/github-actions-android-ci.png" width="420" alt="Ejecución en verde de Android CI en GitHub Actions" /><br />
+      <sub><strong>GitHub Actions (Android CI):</strong> pruebas unitarias, <code>lint</code> y compilación de tests en verde (4m 47s).</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="captures/quality/github-actions-ios-ci.png" width="460" alt="Ejecución en verde de iOS CI en GitHub Actions" /><br />
+      <sub><strong>GitHub Actions (iOS CI):</strong> compilación, suite XCTest en simulador, Slather y SonarQube Cloud en verde (10m 10s).</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -308,6 +327,15 @@ El trabajo se organizó en cuatro etapas: análisis y contrato común, núcleo f
 | Caprichos y feeds | [feature/caprices](https://github.com/adrianrobaina102/Caprichometro-Android/tree/feature/caprices) | [feature/caprices](https://github.com/DanielLuzardo/caprichometro_ios/tree/feature/caprices) |
 | Votaciones | [feature/voting](https://github.com/adrianrobaina102/Caprichometro-Android/tree/feature/voting) | [feature/voting](https://github.com/DanielLuzardo/caprichometro_ios/tree/feature/voting) |
 | Perfil | [feature/profile](https://github.com/adrianrobaina102/Caprichometro-Android/tree/feature/profile) | [feature/profile](https://github.com/DanielLuzardo/caprichometro_ios/tree/feature/profile) |
+
+### Herramientas empleadas
+
+- **Desarrollo y compilación:** Android Studio, Gradle y Jetpack Macrobenchmark en Android; Xcode, Swift Package Manager y Xcode Instruments en iOS.
+- **Backend y pruebas locales:** Firebase Authentication, Cloud Firestore y Firebase Firestore Emulator (sobre Node.js) para validar reglas y flujos de integración.
+- **Control de versiones e integración continua:** Git, GitHub y **GitHub Actions** (`Android CI` e `iOS CI`).
+- **Calidad de código y cobertura:** Android Lint, **SonarQube** desplegado en local mediante **Docker** para Android, y **Slather** junto con **SonarQube Cloud** en iOS.
+- **Diseño y organización:** **Figma** para el prototipado visual inicial y **Trello** para la gestión del tablero Kanban.
+- **Asistencia con IA generativa:** Antigravity/Gemini y Codex, cuyo flujo de trabajo se detalla en el apartado siguiente.
 
 ---
 
