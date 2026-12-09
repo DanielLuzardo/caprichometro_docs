@@ -3,8 +3,8 @@
 - **Aplicación:** Caprichómetro (Android en Kotlin + Jetpack Compose / iOS en Swift + SwiftUI)
 - **Grupo:** Grupo de prácticas 14
 - **Versiones estables identificadas:**
-  - Android `v1.0.0` — commit `30c6e9d` (9 de diciembre de 2026).
-  - iOS `v1.0.0` — commit `047d8dc64bda36624fe2f092ac7cc5352c199289` (8 de diciembre de 2026).
+  - Android `v1.0.0` — commit `416ebfa` (9 de diciembre de 2026).
+  - iOS `v1.0.0` — commit `96058fb` (9 de diciembre de 2026).
 - **Tablero de seguimiento:** [Caprichómetro en Trello](https://trello.com/b/qGrs7urE/caprichometro)
 
 ---
