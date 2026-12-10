@@ -199,7 +199,16 @@ flowchart TB
 
 En Android, `ViewModelFactory` conecta casos de uso con adaptadores y crea ViewModels. En iOS, los ensambladores de `Composition/` crean las dependencias; `SessionCoordinator` coordina cambios de cuenta, arranque inicial y recuperación de sesión, mientras cada ViewModel conserva la lógica de su pantalla o feed.
 
-> **[Pendiente: capturas de las carpetas del proyecto]** Incluir una captura de `domain/`, `application/usecase/`, `infrastructure/data/` e `infrastructure/ui/` en Android, y de `Domain/`, `Application/`, `Infrastructure/App/Composition/` e `Infrastructure/Presentation/` en iOS.
+### Estructura del proyecto iOS en Xcode
+
+Estas capturas muestran la vista general del proyecto y las capas `Application`, `Domain` e `Infrastructure` desplegadas:
+
+<p align="center">
+  <img src="captures/architecture/ios-project-overview.png" width="300" alt="Vista general de las carpetas del proyecto iOS en Xcode" />
+  <img src="captures/architecture/ios-layers.png" width="300" alt="Capas Application, Domain e Infrastructure del proyecto iOS en Xcode" />
+</p>
+
+> **Pendiente para cerrar el apartado de arquitectura:** falta añadir una captura de Android Studio con `domain/`, `application/usecase/`, `infrastructure/data/` e `infrastructure/ui/` visibles. Las capturas incluidas arriba corresponden únicamente al árbol de carpetas de iOS.
 
 ---
 
@@ -285,7 +294,7 @@ Las aplicaciones son nativas. Comparten el contrato de Firestore y el comportami
 ## 7. Pruebas y validación
 
 - **Android (Samsung Galaxy A53 5G, Android 16):** se ejecutaron **229 pruebas unitarias** en verde, análisis estático (`lint`) sin errores y **SonarQube** con Quality Gate en estado **Passed** (`81,0 %` de cobertura en código nuevo, `81,2 %` de cobertura global, `0` bugs y `0` incidencias nuevas). En dispositivo físico, las pruebas de interfaz pasaron (`8/8` en perfil y autenticación; `8/9` en creación de caprichos; `3` pruebas de Firestore omitidas al no usar emulador local desde el teléfono), la auditoría de accesibilidad obtuvo **7/7** y las mediciones de rendimiento registraron medianas de arranque en frío de **803 ms** y en caliente de **196 ms**.
-- **iOS:** el proyecto cuenta con **213 tests XCTest**, destacando las **64 pruebas de paridad** superadas en simulador (`64/64`), junto con la auditoría de accesibilidad (**7/7** tanto en iPhone como en simulador) y pruebas de rendimiento.
+- **iOS:** se ejecutaron **229 tests XCTest** en el simulador iPhone 18 Pro con iOS 27.2: **225 aprobados, 4 omitidos y 0 fallidos** (4 min 34 s, según el informe de Xcode). La suite incluye las pruebas de paridad, la auditoría de accesibilidad (**7/7** tanto en iPhone como en simulador) y pruebas de rendimiento.
 - **Integración continua (CI):** ambos repositorios utilizan **GitHub Actions** con ejecución automática en cada `push` y `pull_request` sobre `main` y `develop`. En Android (`Android CI`), la canalización descarga el submódulo de documentación compartida y ejecuta las pruebas unitarias, `lintDebug` y la compilación de pruebas instrumentadas y de `benchmark`. En iOS (`iOS CI`), compila y ejecuta la suite en simulador de Xcode junto con la generación de cobertura mediante **Slather** y el análisis en **SonarQube Cloud**.
 
 ### Evidencias de calidad e integración continua
@@ -308,6 +317,20 @@ Las aplicaciones son nativas. Comparten el contrato de Firestore y el comportami
     </td>
   </tr>
 </table>
+
+### Resultado local de XCTest en Xcode
+
+El target `CaprichometroTests` agrupa los tests automatizados por áreas del proyecto:
+
+<p align="center">
+  <img src="captures/testing/ios-test-target.png" width="360" alt="Suites XCTest organizadas dentro del target CaprichometroTests en Xcode" />
+</p>
+
+El informe de esta ejecución local muestra **225 tests aprobados, 4 omitidos y 0 fallidos** en el simulador iPhone 18 Pro con iOS 27.2:
+
+<p align="center">
+  <img src="captures/quality/xcode-tests-ios.png" width="900" alt="Resumen gráfico de XCTest en Xcode: 225 aprobados, 4 omitidos y cero fallidos" />
+</p>
 
 ---
 
