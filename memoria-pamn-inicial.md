@@ -208,7 +208,14 @@ Estas capturas muestran la vista general del proyecto y las capas `Application`,
   <img src="captures/architecture/ios-layers.png" width="300" alt="Capas Application, Domain e Infrastructure del proyecto iOS en Xcode" />
 </p>
 
-> **Pendiente para cerrar el apartado de arquitectura:** falta añadir una captura de Android Studio con `domain/`, `application/usecase/`, `infrastructure/data/` e `infrastructure/ui/` visibles. Las capturas incluidas arriba corresponden únicamente al árbol de carpetas de iOS.
+### Estructura del proyecto Android
+
+De forma equivalente, las siguientes capturas muestran la estructura general de módulos (`app`, `benchmark`, `shared-docs`) y las capas `application/usecase`, `domain` e `infrastructure` desplegadas:
+
+<p align="center">
+  <img src="captures/architecture/android-project-overview.png" width="300" alt="Vista general de módulos y carpetas del proyecto Android" />
+  <img src="captures/architecture/android-layers.png" width="300" alt="Capas application, domain e infrastructure del proyecto Android" />
+</p>
 
 ---
 
@@ -330,6 +337,20 @@ El informe de esta ejecución local muestra **225 tests aprobados, 4 omitidos y 
 
 <p align="center">
   <img src="captures/quality/xcode-tests-ios.png" width="900" alt="Resumen gráfico de XCTest en Xcode: 225 aprobados, 4 omitidos y cero fallidos" />
+</p>
+
+### Resultado local de JUnit 5 en Android (Gradle)
+
+El paquete `app/src/test` agrupa las **38 suites** de pruebas unitarias organizadas por capa y módulo funcional:
+
+<p align="center">
+  <img src="captures/testing/android-test-target.png" width="420" alt="Suites JUnit 5 organizadas dentro de app/src/test en Android" />
+</p>
+
+El informe oficial de Gradle (`:app:testDebugUnitTest`) muestra **229 tests aprobados, 0 fallidos y 0 omitidos** (`100 %` de éxito en `19,66 s`):
+
+<p align="center">
+  <img src="captures/quality/gradle-tests-android.png" width="900" alt="Resumen oficial de Gradle Test Run en Android: 229 tests aprobados, 0 fallidos y 0 omitidos" />
 </p>
 
 ---
