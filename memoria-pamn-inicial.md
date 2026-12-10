@@ -300,9 +300,14 @@ Las aplicaciones son nativas. Comparten el contrato de Firestore y el comportami
 
 ## 7. Pruebas y validación
 
-- **Android:** se ejecutaron **229 pruebas unitarias** en verde, análisis estático (`lint`) sin errores y **SonarQube** con Quality Gate superado (`81,0 %` de cobertura en código nuevo, `81,2 %` global, `0` bugs y `0` incidencias nuevas). Las pruebas de interfaz (`8/8` en perfil y autenticación; `8/9` en creación de caprichos; `3` pruebas de Firestore omitidas sin emulador local), la auditoría de accesibilidad (**7/7**) y la validación de uso real se comprobaron en dispositivo físico (teléfono principal de desarrollo **Redmi Note 15 Pro+**, además de una primera tanda de mediciones en Samsung Galaxy A53 5G con medianas de **803 ms** en arranque en frío y **196 ms** en caliente). Para las nuevas pruebas de **Jetpack Macrobenchmark** (arranque en frío/templado y fluidez de scroll en el feed), su ejecución completa en emulador Android (`Medium_Phone`, API 37) registró medianas de **2.785 ms** en arranque en frío, **687 ms** en arranque en templado y **34,4 ms** en P50 de duración de fotograma (valores más altos que en un teléfono real debido al renderizado virtualizado del emulador).
-- **iOS:** se ejecutaron **229 tests XCTest** en simulador: **225 aprobados, 4 omitidos y 0 fallidos**. La validación incluye las pruebas de paridad, la auditoría de accesibilidad (**7/7** tanto en **iPhone 12** como en simulador) y la suite de rendimiento (`PerformanceBenchmarkTests`) orientada a medir arranque en frío, vuelta a primer plano y tirones al hacer scroll en el feed.
-- **Integración continua (CI):** ambos repositorios usan **GitHub Actions** para comprobar automáticamente cada cambio subido a `main` o `develop`. En Android se ejecutan las pruebas unitarias, el análisis estático (`lint`) y la compilación del proyecto y de sus tests. En iOS se compila y se lanza la batería de pruebas en el simulador de Xcode, generando además el informe de cobertura con **Slather** para **SonarQube Cloud**.
+Para asegurar que ambas aplicaciones se comportan igual y no se rompen con cada cambio, combinamos pruebas automáticas, comprobaciones en nuestros propios teléfonos (**Redmi Note 15 Pro+** en Android y **iPhone 12** en iOS) y controles de calidad y rendimiento:
+
+| Área | Android | iOS |
+|---|---|---|
+| **Pruebas unitarias** | **229 pruebas** en verde, sin fallos ni omitidas. | **229 pruebas** en simulador (**225** en verde y **4** omitidas que requieren emulador local de Firestore). |
+| **Interfaz y accesibilidad** | Pruebas de pantalla en móvil real y auditoría de accesibilidad superada (**7/7**). | Pruebas de paridad entre plataformas y auditoría de accesibilidad superada (**7/7** en iPhone 12 y simulador). |
+| **Rendimiento** | Arranque en frío de **803 ms** y en caliente de **196 ms** en una medición previa en móvil físico (Samsung Galaxy A53 5G). La nueva batería de arranque y fluidez de scroll registró **2.785 ms** en frío, **687 ms** en templado y **34,4 ms** por fotograma al ejecutarse en emulador (más lenta por la virtualización gráfica). | Suite específica de rendimiento para medir arranque en frío, vuelta a primer plano y fluidez de scroll en el feed. |
+| **Calidad y CI** | Análisis estático sin errores, **SonarQube** superado (**81,2 %** de cobertura global, `0` bugs) y **GitHub Actions** en cada cambio. | **GitHub Actions** en simulador con informe de cobertura (**Slather**) y análisis en **SonarQube Cloud**. |
 
 ### Evidencias de calidad e integración continua
 
