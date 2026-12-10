@@ -210,7 +210,7 @@ Estas capturas muestran la vista general del proyecto y las capas `Application`,
 
 ### Estructura del proyecto Android
 
-De forma equivalente, las siguientes capturas muestran la estructura general de módulos (`app`, `benchmark`, `shared-docs`) y las capas `application/usecase`, `domain` e `infrastructure` desplegadas:
+En Android la organización sigue la misma idea: las capturas muestran los módulos del proyecto y las capas `application`, `domain` e `infrastructure` desplegadas:
 
 <p align="center">
   <img src="captures/architecture/android-project-overview.png" width="300" alt="Vista general de módulos y carpetas del proyecto Android" />
@@ -302,7 +302,7 @@ Las aplicaciones son nativas. Comparten el contrato de Firestore y el comportami
 
 - **Android (Samsung Galaxy A53 5G, Android 16):** se ejecutaron **229 pruebas unitarias** en verde, análisis estático (`lint`) sin errores y **SonarQube** con Quality Gate en estado **Passed** (`81,0 %` de cobertura en código nuevo, `81,2 %` de cobertura global, `0` bugs y `0` incidencias nuevas). En dispositivo físico, las pruebas de interfaz pasaron (`8/8` en perfil y autenticación; `8/9` en creación de caprichos; `3` pruebas de Firestore omitidas al no usar emulador local desde el teléfono), la auditoría de accesibilidad obtuvo **7/7** y las mediciones de rendimiento registraron medianas de arranque en frío de **803 ms** y en caliente de **196 ms**.
 - **iOS:** se ejecutaron **229 tests XCTest** en el simulador iPhone 18 Pro con iOS 27.2: **225 aprobados, 4 omitidos y 0 fallidos** (4 min 34 s, según el informe de Xcode). La suite incluye las pruebas de paridad, la auditoría de accesibilidad (**7/7** tanto en iPhone como en simulador) y pruebas de rendimiento.
-- **Integración continua (CI):** ambos repositorios utilizan **GitHub Actions** con ejecución automática en cada `push` y `pull_request` sobre `main` y `develop`. En Android (`Android CI`), la canalización descarga el submódulo de documentación compartida y ejecuta las pruebas unitarias, `lintDebug` y la compilación de pruebas instrumentadas y de `benchmark`. En iOS (`iOS CI`), compila y ejecuta la suite en simulador de Xcode junto con la generación de cobertura mediante **Slather** y el análisis en **SonarQube Cloud**.
+- **Integración continua (CI):** ambos repositorios usan **GitHub Actions** para comprobar automáticamente cada cambio subido a `main` o `develop`. En Android se ejecutan las pruebas unitarias, el análisis estático (`lint`) y la compilación del proyecto y de sus tests. En iOS se compila y se lanza la batería de pruebas en el simulador de Xcode, generando además el informe de cobertura con **Slather** para **SonarQube Cloud**.
 
 ### Evidencias de calidad e integración continua
 
@@ -310,47 +310,47 @@ Las aplicaciones son nativas. Comparten el contrato de Firestore y el comportami
   <tr>
     <td align="center" width="50%">
       <img src="captures/quality/sonarqube-quality-gate.png" width="420" alt="Panel de SonarQube de Caprichómetro con Quality Gate Passed y 81,2 % de cobertura" /><br />
-      <sub><strong>SonarQube (Android):</strong> Quality Gate <em>Passed</em>, 81,2 % de cobertura global y 1,7 % de duplicación.</sub>
+      <sub><strong>SonarQube (Android):</strong> Quality Gate superado, 81,2 % de cobertura global y 1,7 % de duplicación.</sub>
     </td>
     <td align="center" width="50%">
       <img src="captures/quality/github-actions-android-ci.png" width="420" alt="Ejecución en verde de Android CI en GitHub Actions" /><br />
-      <sub><strong>GitHub Actions (Android CI):</strong> pruebas unitarias, <code>lint</code> y compilación de tests en verde (4m 47s).</sub>
+      <sub><strong>GitHub Actions (Android):</strong> pruebas unitarias, análisis estático y compilación de tests en verde.</sub>
     </td>
   </tr>
   <tr>
     <td colspan="2" align="center">
       <img src="captures/quality/github-actions-ios-ci.png" width="460" alt="Ejecución en verde de iOS CI en GitHub Actions" /><br />
-      <sub><strong>GitHub Actions (iOS CI):</strong> compilación, suite XCTest en simulador, Slather y SonarQube Cloud en verde (10m 10s).</sub>
+      <sub><strong>GitHub Actions (iOS):</strong> compilación, pruebas en simulador, cobertura con Slather y análisis en SonarQube Cloud en verde.</sub>
     </td>
   </tr>
 </table>
 
-### Resultado local de XCTest en Xcode
+### Resultado local de las pruebas en iOS
 
-El target `CaprichometroTests` agrupa los tests automatizados por áreas del proyecto:
+Las pruebas de iOS están organizadas por áreas del proyecto dentro de `CaprichometroTests`:
 
 <p align="center">
   <img src="captures/testing/ios-test-target.png" width="360" alt="Suites XCTest organizadas dentro del target CaprichometroTests en Xcode" />
 </p>
 
-El informe de esta ejecución local muestra **225 tests aprobados, 4 omitidos y 0 fallidos** en el simulador iPhone 18 Pro con iOS 27.2:
+En la ejecución local en el simulador pasaron **225 pruebas**, con 4 omitidas (las que requieren emulador local de Firestore) y ningún fallo:
 
 <p align="center">
   <img src="captures/quality/xcode-tests-ios.png" width="900" alt="Resumen gráfico de XCTest en Xcode: 225 aprobados, 4 omitidos y cero fallidos" />
 </p>
 
-### Resultado local de JUnit 5 en Android (Gradle)
+### Resultado local de las pruebas en Android
 
-El paquete `app/src/test` agrupa las **38 suites** de pruebas unitarias organizadas por capa y módulo funcional:
+En Android las pruebas unitarias se organizan por capas y módulos dentro de la carpeta de tests:
 
 <p align="center">
   <img src="captures/testing/android-test-target.png" width="420" alt="Suites JUnit 5 organizadas dentro de app/src/test en Android" />
 </p>
 
-El informe oficial de Gradle (`:app:testDebugUnitTest`) muestra **229 tests aprobados, 0 fallidos y 0 omitidos** (`100 %` de éxito en `19,66 s`):
+El resumen de la ejecución local confirma las **229 pruebas unitarias en verde**, sin fallos ni pruebas omitidas:
 
 <p align="center">
-  <img src="captures/quality/gradle-tests-android.png" width="900" alt="Resumen oficial de Gradle Test Run en Android: 229 tests aprobados, 0 fallidos y 0 omitidos" />
+  <img src="captures/quality/gradle-tests-android.png" width="900" alt="Resumen de pruebas unitarias en Android: 229 tests aprobados, 0 fallidos y 0 omitidos" />
 </p>
 
 ---
@@ -374,12 +374,12 @@ El trabajo se organizó en cuatro etapas: análisis y contrato común, núcleo f
 
 ### Herramientas empleadas
 
-- **Desarrollo y compilación:** Android Studio, Gradle y Jetpack Macrobenchmark en Android; Xcode, Swift Package Manager y Xcode Instruments en iOS.
-- **Backend y pruebas locales:** Firebase Authentication, Cloud Firestore y Firebase Firestore Emulator (sobre Node.js) para validar reglas y flujos de integración.
-- **Control de versiones e integración continua:** Git, GitHub y **GitHub Actions** (`Android CI` e `iOS CI`).
-- **Calidad de código y cobertura:** Android Lint, **SonarQube** desplegado en local mediante **Docker** para Android, y **Slather** junto con **SonarQube Cloud** en iOS.
-- **Diseño y organización:** **Figma** para el prototipado visual inicial y **Trello** para la gestión del tablero Kanban.
-- **Asistencia con IA generativa:** Antigravity/Gemini y Codex, cuyo flujo de trabajo se detalla en el apartado siguiente.
+- **Desarrollo y compilación:** Android Studio, Gradle y Macrobenchmark en Android; Xcode, Swift Package Manager e Instruments en iOS.
+- **Backend y pruebas locales:** Firebase Authentication, Cloud Firestore y el emulador local de Firestore para probar reglas e integración.
+- **Control de versiones e integración continua:** Git, GitHub y **GitHub Actions** para ejecutar las comprobaciones automáticas en cada cambio.
+- **Calidad de código y cobertura:** Android Lint y **SonarQube** en local (con Docker) para Android, y **Slather** junto con **SonarQube Cloud** en iOS.
+- **Diseño y organización:** **Figma** para los prototipos de pantalla y **Trello** para organizar las tareas del equipo.
+- **Asistencia con IA generativa:** Antigravity/Gemini y Codex, detallados en el siguiente apartado.
 
 ---
 
