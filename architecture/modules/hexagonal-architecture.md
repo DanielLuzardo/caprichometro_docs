@@ -135,8 +135,8 @@ La documentación funcional y técnica de Caprichómetro se divide en **5 docume
    - Transacciones idempotentes (`db.runTransaction`), patrón `PollState` y `VerdictStrategy` (`StandardVerdictStrategy`), votos públicos en **General**, píldora compartida `CapriceLocationPill`, confirmación/rectificación de `finalDecision` y sello en empate.
 4. [**Temporizador de 5 Minutos y Notificaciones (`notifications.md`)**](notifications.md):
    - Reglas puras en `PollTiming`, alarma exacta de 5 min con `AlarmManager` / `UNTimeIntervalNotificationTrigger`, escucha unificada en vivo por amigo (nuevos caprichos + decisiones finales), recuperación al abrir la app y deep-link directo por `capriceId`.
-5. [**Contrato de Datos de Firebase (`../firebase-data-contract.md`)**](../firebase-data-contract.md) y [**Roadmap Compartido (`../../roadmaps/ROADMAP.md`)**](../../roadmaps/ROADMAP.md):
-   - Esquema exacto compartido entre Android e iOS (`users`, `usernames`, `friendships`, `userBlocks`, `caprices` + `votes`) y matriz real de paridad e hitos pendientes.
+5. [**Contrato de Datos de Firebase (`../firebase-data-contract.md`)**](../firebase-data-contract.md):
+   - Esquema exacto compartido entre Android e iOS (`users`, `usernames`, `friendships`, `userBlocks`, `caprices` + `votes`).
 
 ---
 

@@ -29,4 +29,4 @@ Caprichómetro funciona íntegramente con clientes nativos (Kotlin/Compose y Swi
   - El filtrado de `visibleToUserIds` y la lectura sin índices compuestos descargan historial por `userId` o publicaciones públicas `nearbyCell` antes de recortar localmente; al crecer el volumen hará falta paginación por cursores/ventanas temporales e índices compuestos.
   - Sigue pendiente endurecer y auditar en Firebase Console las reglas de Firestore para confidencialidad estricta de `visibleToUserIds`, `userBlocks` y votos de no amigos sobre `nearbyCell`, así como valorar FCM/Cloud Functions para push con la app cerrada.
 
-> Referencias: [hexagonal-architecture.md](../modules/hexagonal-architecture.md) · [ROADMAP.md](../../roadmaps/ROADMAP.md)
+> Referencias: [hexagonal-architecture.md](../modules/hexagonal-architecture.md) · [firebase-data-contract.md](../firebase-data-contract.md)

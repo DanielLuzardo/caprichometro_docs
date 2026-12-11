@@ -1,6 +1,6 @@
 # android.md — Caprichómetro para Android
 
-Instrucciones específicas de Kotlin, Jetpack Compose, Gradle y Android Studio. Se utilizan junto con [common.md](common.md), donde se recogen los acuerdos compartidos, y con la [Hoja de Ruta Compartida](../roadmaps/ROADMAP.md).
+Instrucciones específicas de Kotlin, Jetpack Compose, Gradle y Android Studio. Se utilizan junto con [common.md](common.md), donde se recogen los acuerdos compartidos.
 
 ## 1. Descripción y objetivo del proyecto
 

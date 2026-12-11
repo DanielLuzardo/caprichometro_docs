@@ -266,7 +266,7 @@ Android e iOS permiten elegir quién ve cada capricho en Amigos. El selector est
 
 El cliente filtra caprichos ajenos en el feed, los recuerdos de perfil visitante, la apertura desde notificación y el poll; la transacción de voto vuelve a comprobar el campo antes de escribir. En iOS isVisibleInFriendsFeed(to:) aplica la audiencia a Amigos, avisos y perfil visitante aunque el autor también publique en General. General conserva la visibilidad pública basada en nearbyCell; Android aplica su propio predicado. Las consultas siguen siendo por userId, por lo que el filtro se aplica tras descargar documentos. Los caprichos antiguos con una lista no vacía no se migran: pueden ser audiencias personalizadas y no existe un dato que permita distinguirlas de una antigua lista de todos los amigos.
 
-**Límite de seguridad:** esta comprobación es lógica de las apps. No se cambiaron las reglas de Firestore y no impide que un cliente autenticado consulte datos directamente si las reglas lo permiten. Para que la audiencia sea confidencial se deben endurecer las reglas y adaptar consultas de ambas plataformas; el detalle está en el [contrato de Firebase](../firebase-data-contract.md#amistades-y-caprichos) y el [roadmap](../../roadmaps/ROADMAP.md). No afirmar que `visibleToUserIds` por sí solo protege los documentos.
+**Límite de seguridad:** esta comprobación es lógica de las apps. No se cambiaron las reglas de Firestore y no impide que un cliente autenticado consulte datos directamente si las reglas lo permiten. Para que la audiencia sea confidencial se deben endurecer las reglas y adaptar consultas de ambas plataformas; el detalle está en el [contrato de Firebase](../firebase-data-contract.md#amistades-y-caprichos). No afirmar que `visibleToUserIds` por sí solo protege los documentos.
 
 ## 11. Feed público opcional «Para ti» por cercanía (15 de noviembre de 2026)
 
@@ -282,7 +282,7 @@ La pestaña Inicio alterna entre **Amigos** y **Para ti**. Amigos conserva su fe
 
 iOS solicita la ubicación solo al activar la opción o cargar Para ti. `CoreLocationLocationRepository` usa permiso durante el uso, solicita precisión de unos 3 km y rechaza lecturas antiguas o con precisión peor que 20 km antes de convertirlas en celda. En la tarjeta se muestra la distancia aproximada; `CoreLocationPlaceNameRepository` obtiene para el detalle la localidad o zona administrativa del centro de la celda. Si no hay nombre disponible, el detalle puede continuar sin él.
 
-El plan Kotlin paso a paso y los criterios de alcance/paridad están en la [Tarea 13 del roadmap](../../roadmaps/ROADMAP.md). Debe reutilizar el mismo formato de celda, orden y significado público para que los documentos sean compatibles entre plataformas.
+Android reutiliza el mismo formato de celda, orden y significado público para que los documentos sean compatibles entre plataformas.
 
 ### Visibilidad y Firebase
 
@@ -378,7 +378,7 @@ La consulta cercana adelanta los primeros resultados y la paginación reduce las
 - `CreateCapriceView` registra las áreas de sus campos: un toque fuera de ellos cierra el teclado y tocar otro campo mantiene el foco. El botón fijo deja 45 puntos adicionales respecto a la barra inferior.
 - `ActivePollView` permite volver con un gesto horizontal que empieza en los 28 puntos del borde izquierdo y debe desplazarse al menos 90 puntos, principalmente en horizontal.
 
-Son cambios de presentación e interacción SwiftUI. No cambian el modelo, los casos de uso, el esquema de Firestore ni las reglas. Android alinea las alturas de imagen (`230.dp` en `HomeFeedComponents` y `260.dp` en `ActivePollScreen` / `ResultScreen`); el resto de detalles queda registrado en la matriz del [roadmap](../../roadmaps/ROADMAP.md).
+Son cambios de presentación e interacción SwiftUI. No cambian el modelo, los casos de uso, el esquema de Firestore ni las reglas. Android alinea las alturas de imagen (`230.dp` en `HomeFeedComponents` y `260.dp` en `ActivePollScreen` / `ResultScreen`).
 
 ## 17. Abrir autores desconocidos desde General en iOS (18 de noviembre de 2026)
 
@@ -386,7 +386,7 @@ En General, tocar el avatar o `@username` navega a `FriendProfileView` si el aut
 
 `GetNearbyCapricesUseCase` marca `canOpenAuthorProfile = true` al hidratar los elementos públicos. `CapriceFeedView` usa esa propiedad en las acciones del avatar y del nombre, y conserva el `UserProfile` del propio `CapriceFeedItem`: no hace otra lectura de perfil para abrir la hoja. La hoja enseña el username y la biografía, no recuerdos privados, y ofrece enviar una solicitud.
 
-Para reutilizar el flujo ya existente, la hoja prepara `SearchUserViewModel` con `prepareResult(for:)` usando el perfil recibido; el botón llama a `sendFriendRequest()`, con los mismos estados de carga, solicitud enviada, solicitud existente y errores de la pantalla de búsqueda. No se añaden consultas, colecciones, campos ni reglas de Firestore. El roadmap compartido describe en Android la apertura de `GeneralAuthorProfileSheet` y el acceso a búsqueda/solicitud en «Tu gente», pero queda pendiente revisar su código actual para confirmar si la solicitud también se envía dentro de la hoja. Android debe avisar personalmente a Daniel del comportamiento; si difiere, ambos decidirán qué interacción conservar antes de hacer más cambios.
+Para reutilizar el flujo ya existente, la hoja prepara `SearchUserViewModel` con `prepareResult(for:)` usando el perfil recibido; el botón llama a `sendFriendRequest()`, con los mismos estados de carga, solicitud enviada, solicitud existente y errores de la pantalla de búsqueda. No se añaden consultas, colecciones, campos ni reglas de Firestore. En Android también se utiliza `GeneralAuthorProfileSheet` para presentar el perfil del autor y permitir el envío de solicitud.
 
 ## 18. Respuestas iniciales según el tipo de capricho en iOS (21 de noviembre de 2026)
 
@@ -399,7 +399,7 @@ Para reutilizar el flujo ya existente, la hoja prepara `SearchUserViewModel` con
 
 La selección de categoría llama a `selectType(_:)`. El ViewModel compara **las dos** respuestas actuales con los valores predeterminados del tipo anterior. Solo si ambas siguen intactas actualiza las respuestas al par del nuevo tipo; si el usuario ha personalizado cualquiera de ellas, conserva las dos respuestas introducidas. De este modo no se pisan respuestas escritas al alternar Compra/Plan. Los placeholders de pregunta y respuestas siguen el tipo activo. Tras una publicación correcta se limpia el borrador y el formulario vuelve a Compra con sus respuestas iniciales; un error de publicación conserva el borrador.
 
-Esto es comportamiento de presentación y estado del formulario. `Caprice.answer1` y `Caprice.answer2` se guardan como texto normal: no cambia el modelo, la validación, `SaveCapriceUseCase`, el payload de Firestore ni las reglas. El equivalente Android debe seguir el contrato en [roadmaps/ROADMAP.md](../../roadmaps/ROADMAP.md#8-respuestas-iniciales-de-compra-y-plan-en-android).
+Esto es comportamiento de presentación y estado del formulario. `Caprice.answer1` y `Caprice.answer2` se guardan como texto normal: no cambia el modelo, la validación, `SaveCapriceUseCase`, el payload de Firestore ni las reglas. Android sigue las mismas respuestas iniciales por categoría.
 
 ## 19. Media subcollection, bloqueo bidireccional y validadores anti-spam en iOS (24 de noviembre de 2026)
 
