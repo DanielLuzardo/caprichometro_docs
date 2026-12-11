@@ -7,7 +7,7 @@ Guías y contrato de datos compartidos de Caprichómetro para Android e iOS. Las
 | Documento | Contenido |
 | --- | --- |
 | [Memoria PAMN](memoria-pamn-inicial.md) | Memoria principal del proyecto (requisitos, UX, arquitectura, datos, pruebas, proceso, IA y trabajo futuro). |
-| [Roadmap de calidad y SonarQube](roadmaps/ROADMAP.md) | Resumen de los cambios en pruebas unitarias, lint y SonarQube hasta `v1.0.0` (`30c6e9d`). |
+| [Roadmap de calidad y SonarQube](roadmaps/ROADMAP.md) | Resumen de los cambios en pruebas unitarias, lint y SonarQube hasta `v1.0.0`. |
 | [Enlaces a repositorios](enlaces-repositorios.txt) | URLs de los repositorios del proyecto. |
 | [AGENTS.md](AGENTS.md) | Entrada para la IA y reglas para mantener esta documentación. |
 | [Guía común](agent-guides/common.md) | Acuerdos compartidos de producto, arquitectura y desarrollo. |
@@ -37,6 +37,7 @@ captures/                 Capturas de pantalla de la aplicación.
 contracts/                Fixtures JSON canónicos compartidos para validar el esquema Firestore.
 development/              Convenciones de Git y actualización del submódulo.
 firebase/                 Reglas e índices de Firestore.
+roadmaps/                 Registro de estabilización de pruebas, lint y SonarQube.
 ```
 
 El flujo de Git permite integrar una rama funcional en `develop` directamente cuando trabaja una sola persona. Las pull requests son opcionales, salvo que las reglas del repositorio las exijan.
