@@ -11,7 +11,7 @@
 
 ## 1. Introducción y objetivos
 
-**Caprichómetro** es una aplicación móvil nativa social pensada para resolver dudas cotidianas sobre compras y planes en **5 minutos** mediante encuestas rápidas de dos opciones (*caprichos*). Frente a los chats grupales, donde las preguntas se pierden entre mensajes sin llegar a una conclusión clara, la aplicación organiza cada duda con una pregunta, dos respuestas posibles, foto opcional, precio orientativo y un resultado final claro.
+**Caprichómetro** es una aplicación móvil nativa social pensada para resolver dudas cotidianas sobre compras, planes u otros en **5 minutos** mediante encuestas rápidas de dos opciones (*caprichos*). Frente a los chats grupales, donde las preguntas se pierden entre mensajes sin llegar a una conclusión clara, la aplicación organiza cada duda con una pregunta, dos respuestas posibles, foto opcional, precio orientativo y un resultado final claro.
 
 - **Público objetivo:** jóvenes y adultos que comparten decisiones rápidas de consumo o tiempo libre con su círculo cercano o con personas de su misma zona.
 - **Objetivos y alcance:** ofrecer la experiencia completa dentro de la aplicación (registro e inicio de sesión, red de amistades y bloqueos, creación en 7 categorías, feeds *Amigos* y *General*, votación en tiempo real con cambio de voto, comentarios en vivo, edición, borrado y denuncia, accesibilidad revisada y funcionamiento parcial sin conexión), manteniendo la compatibilidad de datos y las mismas funciones principales en Android e iOS sin servidor propio.
@@ -230,7 +230,7 @@ La aplicación no mantiene un servidor propio: usa **Firebase Authentication** p
 | `friendships/{id}` | `memberIDs`, `requestedBy`, `status`, fechas | Solicitudes y amistades aceptadas o rechazadas. |
 | `userBlocks/{blocker}/blockedUsers/{blocked}` | `createdAt` | Bloqueos dirigidos. |
 | `caprices/{id}` | `userId`, `type`, `question`, `answer1`, `answer2`, `price?`, `timestamp`, `visibleToUserIds?`, `nearbyCell?`, `locationCell?`, `finalDecision?`, `finalDecisionAt?` | Publicación, audiencia, geografía aproximada y decisión final. `timestamp` es Unix en milisegundos; el voto dura cinco minutos. |
-| `caprices/{id}/votes/{voterId}` | `option` (`1` o `2`), `voterId`, `timestamp` | Un voto por usuario y capricho; puede actualizarse durante el plazo permitido. |
+| `caprices/{documentID}/votes/{voterId}` | `option` (`1` o `2`), `voterId`, `timestamp` | Un voto por usuario y capricho; puede actualizarse durante el plazo permitido. |
 | `caprices/{id}/comments/{commentId}` | `userId`, `username`, `text` (1–200 caracteres), `createdAt` | Comentarios asociados a la publicación. |
 | `caprices/{id}/media/image` | `imageUrl`, `userId`, `createdAt` | Foto del capricho; el contrato admite WebP como data URI o URL HTTPS y mantiene lectura de `imageUrl` legado. |
 | `caprices/{id}/reports/{reporterId}` y `users/{uid}/reportedCaprices/{id}` | autor, denunciante, razón, fecha | Registro de denuncias y publicaciones que el denunciante oculta. |
@@ -307,7 +307,7 @@ Para asegurar que ambas aplicaciones se comportan igual y no se rompen con cada 
 | **Pruebas unitarias** | **229 pruebas** en verde, sin fallos ni omitidas. | **229 pruebas** en simulador (**225** en verde y **4** omitidas que requieren emulador local de Firestore). |
 | **Interfaz y accesibilidad** | Pruebas de pantalla en móvil real y auditoría de accesibilidad superada (**7/7**). | Pruebas de paridad entre plataformas y auditoría de accesibilidad superada (**7/7** en iPhone 12 y simulador). |
 | **Rendimiento** | Arranque en frío de **803 ms** y en caliente de **196 ms** en una medición previa en móvil físico (Samsung Galaxy A53 5G). La nueva batería de arranque y fluidez de scroll registró **2.785 ms** en frío, **687 ms** en templado y **34,4 ms** por fotograma al ejecutarse en emulador (más lenta por la virtualización gráfica). | Suite específica de rendimiento para medir arranque en frío, vuelta a primer plano y fluidez de scroll en el feed. |
-| **Calidad y CI** | Análisis estático sin errores, **SonarQube** superado (**81,2 %** de cobertura global, `0` bugs) y **GitHub Actions** en cada cambio. | **GitHub Actions** en simulador con informe de cobertura (**Slather**) y análisis en **SonarQube Cloud**. |
+| **Calidad y CI** | Análisis estático sin errores, **SonarQube** superado (**81,2 %** de cobertura global, `0` bugs) y **GitHub Actions** en cada cambio. | **GitHub Actions** y análisis en **SonarQube Cloud**. |
 
 ### Evidencias de calidad e integración continua
 
@@ -362,7 +362,38 @@ El resumen de la ejecución local confirma las **229 pruebas unitarias en verde*
 
 ## 8. Proceso de desarrollo y gestión del proyecto
 
-El trabajo se organizó en cuatro etapas: análisis y contrato común, núcleo funcional, paridad/accesibilidad y estabilización. El repositorio de documentación mantiene el contrato de Firestore, fixtures JSON, reglas versionadas y decisiones técnicas para que los dos clientes contrasten sus cambios.
+El trabajo se organizó en cuatro etapas: análisis y contrato común, desarrollo de las funciones principales, paridad/accesibilidad y estabilización. Para mantener los mismos criterios, enlazamos `caprichometro_docs` en los repositorios de Android e iOS como el submódulo `shared-docs/`. Ahí reunimos el contrato de Firestore, fixtures JSON, reglas versionadas y decisiones técnicas. Cuando cambiaba un acuerdo compartido, actualizábamos la documentación y la revisión del submódulo para que ambas plataformas trabajaran con la misma referencia.
+
+### Cómo compartíamos el contexto de trabajo
+
+```mermaid
+flowchart LR
+    DOCS["Documentación compartida<br/>Reglas · ejemplos · acuerdos"]
+    ANDROID["App Android"]
+    IOS["App iOS"]
+    GEMINI["Asistente de Android<br/>Antigravity / Gemini"]
+    CODEX["Asistente de iOS<br/>Codex"]
+    TEAM["Equipo<br/>revisa los cambios"]
+
+    DOCS -->|"se comparte con"| ANDROID
+    DOCS -->|"se comparte con"| IOS
+    ANDROID -->|"da contexto"| GEMINI
+    IOS -->|"da contexto"| CODEX
+    GEMINI -->|"propone cambios"| TEAM
+    CODEX -->|"propone cambios"| TEAM
+    TEAM -->|"actualiza lo acordado"| DOCS
+```
+
+Por ejemplo, el [contrato de Firebase](architecture/firebase-data-contract.md) definía así dónde y cómo guardar cada voto:
+
+```text
+caprices/{documentID}/votes/{voterId}
+  option: 1 o 2
+  voterId: UID del votante
+  timestamp: milisegundos desde Unix epoch
+```
+
+De este modo, Android e iOS guardaban el voto con el mismo formato. Los equipos y sus asistentes consultaban esa regla, y las pruebas con ejemplos comunes ayudaban a comprobar que se respetara.
 
 - **Gestión visual:** seguimiento de tareas en **[Trello](https://trello.com/b/qGrs7urE/caprichometro)** por columnas (*Backlog / Ideas*, *Listo para empezar*, *En desarrollo*, *Pruebas / QA*, *Listo para integrar* y *Hecho*), diferenciando tareas por plataforma y tareas compartidas.
 - **Flujo de trabajo en Git:** ramas independientes por funcionalidad (`feature/authentication`, `feature/friendships`, `feature/caprices`, `feature/voting`, `feature/profile`) integradas en `develop` y consolidadas en `main` para la entrega.
@@ -390,7 +421,7 @@ El trabajo se organizó en cuatro etapas: análisis y contrato común, núcleo f
 
 ## 9. Uso de herramientas de IA generativa
 
-Se utilizaron asistentes de IA (**Antigravity/Gemini** en Android y **Codex** en iOS) como apoyo técnico durante el desarrollo. En todos los casos el equipo mantuvo el control de las decisiones, adaptando cada propuesta a la arquitectura del proyecto y validando los cambios mediante compilación, pruebas y revisión en dispositivo real.
+Se utilizaron asistentes de IA (**Antigravity/Gemini** en Android y **Codex** en iOS) como apoyo técnico durante el desarrollo. `shared-docs` les daba el contexto común: en Android se consultaban `agent-guides/common.md` y `agent-guides/android.md`; en iOS, `common.md` e `ios.md`. Codex consultaba también el contrato de Firebase al trabajar con datos y la guía de Git al integrar ramas o actualizar el submódulo. El equipo mantuvo el control de las decisiones, adaptó las propuestas a la arquitectura del proyecto y validó los cambios mediante compilación, pruebas y revisión en dispositivo real.
 
 ### Trabajo en Android (Antigravity / Gemini)
 
