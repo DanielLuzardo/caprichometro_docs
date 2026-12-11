@@ -3,8 +3,8 @@
 - **Aplicación:** Caprichómetro (Android en Kotlin + Jetpack Compose / iOS en Swift + SwiftUI)
 - **Grupo:** Grupo de prácticas 14
 - **Versiones estables identificadas:**
-  - Android `v1.0.0` — commit `416ebfa` (9 de diciembre de 2026).
-  - iOS `v1.0.0` — commit `96058fb` (9 de diciembre de 2026).
+  - Android `v1.0.0` — commit `8aea260` (11 de diciembre de 2026).
+  - iOS `v1.0.0` — commit `b5eb30e` (11 de diciembre de 2026).
 - **Tablero de seguimiento:** [Caprichómetro en Trello](https://trello.com/b/qGrs7urE/caprichometro)
 
 ---
@@ -31,7 +31,7 @@
 | **RF-05** | Funcional | Votación de 5 minutos en tiempo real, cambio de voto mientras siga abierta y decisión final del autor. | Registro único de voto, cuenta atrás sincronizada y actualización en vivo de porcentajes. |
 | **RF-06** | Funcional | Comentarios en vivo, edición antes del primer voto, borrado y denuncia de contenido inapropiado. | Guardado de comentarios y denuncias, con opción directa de bloquear al autor. |
 | **RNF-01** | No funcional | Arquitectura Hexagonal desacoplada entre lógica de negocio, casos de uso y servicios externos. | Reglas de dependencia verificadas automáticamente en ambas plataformas. |
-| **RNF-02** | No funcional | Accesibilidad (contraste, áreas táctiles, lectores de pantalla) e interfaz bilingüe ES/EN. | Auditorías automatizadas y revisión manual con resultados, alcance e incidencias documentados; cambio de idioma integrado en Ajustes. |
+| **RNF-02** | No funcional | Accesibilidad (contraste, áreas táctiles, lectores de pantalla) e interfaz bilingüe ES/EN. | Auditorías de accesibilidad y revisión manual en ambos dispositivos; cambio de idioma en Ajustes. |
 | **RNF-03** | No funcional | Operación parcial sin conexión, tolerancia a errores y coste cero de infraestructura. | Uso de caché local con avisos claros de falta de red y botón de reintento. |
 
 ### Casos de uso por categorías funcionales
@@ -164,6 +164,8 @@ Al compararlas con las capturas actuales de Android e iOS se aprecia el paso a t
 
 Las dos aplicaciones siguen una **Arquitectura Hexagonal** separando la interfaz, las acciones de la aplicación y el acceso a los datos. Aunque cada plataforma organiza sus carpetas según sus propias convenciones, ambas comparten las mismas reglas de negocio y contratos.
 
+Elegimos esta arquitectura para mantener el mismo comportamiento en Android e iOS sin depender de un servidor propio: aislar el dominio y los casos de uso nos permitió probar toda la lógica sin Firebase ni emuladores, y ajustar detalles de infraestructura (como cachés o compresión de fotos) sin tocar las pantallas.
+
 ```mermaid
 flowchart TB
     UI["Presentación (Compose / SwiftUI)"]
@@ -232,7 +234,7 @@ La aplicación no mantiene un servidor propio: usa **Firebase Authentication** p
 | `caprices/{id}` | `userId`, `type`, `question`, `answer1`, `answer2`, `price?`, `timestamp`, `visibleToUserIds?`, `nearbyCell?`, `locationCell?`, `finalDecision?`, `finalDecisionAt?` | Publicación, audiencia, geografía aproximada y decisión final. `timestamp` es Unix en milisegundos; el voto dura cinco minutos. |
 | `caprices/{documentID}/votes/{voterId}` | `option` (`1` o `2`), `voterId`, `timestamp` | Un voto por usuario y capricho; puede actualizarse durante el plazo permitido. |
 | `caprices/{id}/comments/{commentId}` | `userId`, `username`, `text` (1–200 caracteres), `createdAt` | Comentarios asociados a la publicación. |
-| `caprices/{id}/media/image` | `imageUrl`, `userId`, `createdAt` | Foto del capricho; el contrato admite WebP como data URI o URL HTTPS y mantiene lectura de `imageUrl` legado. |
+| `caprices/{id}/media/image` | `imageUrl`, `userId`, `createdAt` | Foto del capricho; admite imágenes WebP codificadas o enlaces HTTPS, manteniendo compatibilidad con publicaciones anteriores. |
 | `caprices/{id}/reports/{reporterId}` y `users/{uid}/reportedCaprices/{id}` | autor, denunciante, razón, fecha | Registro de denuncias y publicaciones que el denunciante oculta. |
 
 La audiencia de una publicación privada se guarda en `visibleToUserIds`; *General* usa una zona aproximada (`nearbyCell`) y las distancias entre amigos se calculan con `locationCell`, sin guardar nunca el GPS exacto. Los clientes aplican filtros de amistad y bloqueos en pantalla, mientras que las reglas de Firestore validan la identidad, los permisos de cada colección y el cierre temporal de los votos con hora del servidor.
@@ -296,6 +298,38 @@ Las aplicaciones son nativas. Comparten el contrato de Firestore y el comportami
 | **Datos locales** | Caché en memoria y almacenamiento local para perfiles, publicaciones, fotos y ubicación. | Cachés locales de perfiles e imágenes con limpieza coordinada al cambiar de cuenta. |
 | **Servicios** | Firebase Auth/Firestore, ubicación del sistema y notificaciones locales. | Firebase Auth/Firestore, Core Location y UserNotifications. |
 
+### Patrones y librerías principales
+
+- **Patrones empleados:** Puertos y Adaptadores, *Repository* para abstraer Firestore y almacenamiento local, Casos de Uso de acción única, estado reactivo en ViewModels (MVVM), validación encadenada al crear caprichos, estrategia de cálculo de veredicto (`VerdictStrategy`) y construcción manual de dependencias sin frameworks pesados.
+- **Librerías principales:** en Android usamos Jetpack Compose (Material 3), Kotlin Coroutines, Firebase Auth/Firestore, Credential Manager (Google Sign-In), Coil y WorkManager; en iOS, SwiftUI, Swift Concurrency, Firebase Apple SDK y Google Sign-In iOS SDK (versiones y licencias completas en [architecture/services-and-libraries.md](architecture/services-and-libraries.md)).
+
+### Ejemplo representativo: validación de un voto en ambas plataformas
+
+Un buen ejemplo de cómo las mismas reglas de negocio viven en la capa de aplicación, desacopladas de Firebase y de la interfaz, es `CastVoteUseCase` (impide votar tu propio capricho, valida la audiencia y comprueba el cierre a los 5 minutos antes de escribir en el repositorio):
+
+```kotlin
+// Android — application/usecase/voting/CastVoteUseCase.kt
+suspend fun execute(caprice: Caprice, voterId: String, option: Int, allowChange: Boolean = false): Result<Unit> {
+    if (caprice.userId == voterId) return Result.failure(IllegalStateException("No puedes votar en tu propio capricho"))
+    if (!caprice.isVisibleTo(voterId)) return Result.failure(IllegalStateException("No tienes permiso para votar en este capricho"))
+    if (PollTiming.isPollExpired(caprice.timestamp)) return Result.failure(IllegalStateException("La votación ya ha cerrado"))
+    if (option != 1 && option != 2) return Result.failure(IllegalArgumentException("Opción inválida"))
+    // ... comprobación de voto previo / bloqueo y guardado en voteRepository
+}
+```
+
+```swift
+// iOS — Application/Voting/CastVoteUseCase.swift
+func execute(caprice: Caprice, voterID: String, option: Int, allowChange: Bool = false) async throws -> Vote {
+    guard voterID != caprice.userID else { throw CastVoteError.ownCaprice }
+    guard caprice.isVisible(to: voterID) else { throw CastVoteError.capriceNotVisible }
+    guard option == 1 || option == 2 else { throw CastVoteError.invalidOption }
+    guard currentTimestamp() < caprice.expirationTimestamp else { throw CastVoteError.pollClosed }
+    let vote = Vote(capriceID: caprice.id, voterID: voterID, option: option, timestamp: currentTimestamp())
+    return allowChange ? try await repository.updateVote(vote) : try await repository.castVote(vote)
+}
+```
+
 ---
 
 ## 7. Pruebas y validación
@@ -308,6 +342,24 @@ Para asegurar que ambas aplicaciones se comportan igual y no se rompen con cada 
 | **Interfaz y accesibilidad** | Pruebas de pantalla en móvil real y auditoría de accesibilidad superada (**7/7**). | Pruebas de paridad entre plataformas y auditoría de accesibilidad superada (**7/7** en iPhone 12 y simulador). |
 | **Rendimiento** | Arranque en frío de **803 ms** y en caliente de **196 ms** en una medición previa en móvil físico (Samsung Galaxy A53 5G). La nueva batería de arranque y fluidez de scroll registró **2.785 ms** en frío, **687 ms** en templado y **34,4 ms** por fotograma al ejecutarse en emulador (más lenta por la virtualización gráfica). | Suite específica de rendimiento para medir arranque en frío, vuelta a primer plano y fluidez de scroll en el feed. |
 | **Calidad y CI** | Análisis estático sin errores, **SonarQube** superado (**81,2 %** de cobertura global, `0` bugs) y **GitHub Actions** en cada cambio. | **GitHub Actions** y análisis en **SonarQube Cloud**. |
+
+### Casos de prueba y errores corregidos
+
+Además de las suites automatizadas, se validaron los recorridos principales y casos de error relevantes en ambas plataformas:
+
+| Caso | Condición y acción | Resultado esperado | Resultado obtenido |
+|---|---|---|---|
+| **Registro y edad mínima** | Intentar registrarse con `@username` ya existente o fecha menor de 13 años. | El formulario bloquea el alta con aviso claro sin crear cuenta incompleta. | Validado en Android e iOS (pruebas unitarias y móvil real). |
+| **Publicación con foto** | Crear un capricho con imagen, categoría y precio en *Amigos* o *General*. | Se comprime a WebP, aparece en el feed y programa el aviso a 5 minutos. | Publicación visible en ambos clientes respetando audiencia. |
+| **Voto en vivo y cierre** | Emitir voto, cambiar de opción antes de 5 min e intentar votar tras cerrar. | Porcentajes actualizados en vivo; voto fuera de plazo rechazado por app y Firestore. | Reglas y clientes bloquean votos tras los 5 minutos. |
+| **Bloqueo mutuo** | Bloquear a un usuario desde su perfil o desde una denuncia. | Desaparecen recíprocamente de búsquedas, amigos y feeds. | Ocultación inmediata en ambos sentidos. |
+| **Denuncia y comentarios** | Publicar comentario en vivo y denunciar un capricho de otro usuario. | El comentario sincroniza en tiempo real y el capricho denunciado se oculta. | Comprobado entre dos cuentas reales en físico. |
+| **Sin conexión** | Abrir *Inicio* en modo avión y volver a activar la red. | Muestra contenido en caché con aviso de falta de red y permite reintentar. | Sin cierres; sincroniza al recuperar conexión. |
+
+**Errores detectados y correcciones aplicadas durante las pruebas:**
+- **Permisos en denuncias y comentarios:** al probar entre dos cuentas en físico fallaban algunas lecturas/escrituras; se ajustaron las reglas de Firestore y se protegieron los listeners en tiempo real.
+- **Accesibilidad en pantalla:** la auditoría inicial detectó controles por debajo del área táctil recomendada (`48 dp`) y contrastes justos; se ampliaron los controles y se revalidó hasta lograr **7/7** en ambas plataformas.
+- **Integración continua y tests desfasados:** al activar GitHub Actions en cada subida salieron a la luz tests de interfaz con firmas antiguas (`FeedItemsList` en Android y `AccessibilityAuditHost` en iOS), la falta del submódulo `shared-docs` en el checkout de CI y dos tests de registro en iOS con fecha de nacimiento del día actual; se corrigieron todos hasta dejar ambas CI en verde.
 
 ### Evidencias de calidad e integración continua
 
@@ -398,6 +450,7 @@ De este modo, Android e iOS guardaban el voto con el mismo formato. Los equipos 
 - **Gestión visual:** seguimiento de tareas en **[Trello](https://trello.com/b/qGrs7urE/caprichometro)** por columnas (*Backlog / Ideas*, *Listo para empezar*, *En desarrollo*, *Pruebas / QA*, *Listo para integrar* y *Hecho*), diferenciando tareas por plataforma y tareas compartidas.
 - **Flujo de trabajo en Git:** ramas independientes por funcionalidad (`feature/authentication`, `feature/friendships`, `feature/caprices`, `feature/voting`, `feature/profile`) integradas en `develop` y consolidadas en `main` para la entrega.
 - **Reparto del trabajo:** ambos integrantes participamos en el desarrollo de las dos plataformas, la lógica, Firebase, las pruebas y la documentación; uno puso algo más de foco en optimización y rendimiento y el otro en la interfaz, realizándose el resto de forma compartida.
+- **Cambios de planificación:** durante el desarrollo decidimos descartar las notificaciones push remotas y Firebase Storage para mantener la app a coste cero en el plan gratuito de Firebase (resolviéndolo con avisos locales y compresión WebP en Firestore). También retiramos los workflows nocturnos pesados con emulador en GitHub Actions porque resultaban inestables y los sustituimos por una CI rápida y fiable en cada subida.
 - **Hitos enlazados:** el tablero Trello recoge las etapas y tareas. Como referencias de integración están las ramas funcionales de Android e iOS y la [PR iOS #4](https://github.com/DanielLuzardo/caprichometro_ios/pull/4), que integra `develop` en `main` para la release. Las versiones finales de entrega figuran al inicio de esta memoria.
 
 | Funcionalidad | Android | iOS |
@@ -466,6 +519,7 @@ A continuación se muestran ejemplos representativos de cómo se formularon las 
 - **Dificultades y aprendizajes:**
   - **Desarrollo simultáneo en dos plataformas nativas:** mantener Android e iOS avanzando en paralelo con un equipo de dos personas resultó muy costoso y poco práctico. Cualquier cambio de diseño, regla de negocio o ajuste en Firestore obligaba a replicar la implementación, las pruebas y la validación visual por duplicado en dos ecosistemas distintos (Kotlin/Compose y Swift/SwiftUI), multiplicando el esfuerzo de coordinación y depuración.
   - **Operación sin servidor propio y pruebas en dispositivo:** trabajar sin backend propio exigió resolver la compresión de imágenes en el dispositivo y usar ubicación aproximada. Además, se comprobó la importancia de repetir y verificar las pruebas en dispositivo real cuando surgen fallos propios del entorno de automatización.
+- **Limitaciones actuales:** al no utilizar un servidor propio ni planes de pago en Firebase, las notificaciones de actividad dependen de la app abierta o de alarmas locales (sin mensajería push remota), el tamaño de las fotos está acotado por el límite de documento de Firestore y la nueva batería de rendimiento se midió en emulador en Android (quedando preparada en iOS para futuras mediciones en dispositivo físico).
 - **Trabajo futuro:**
   1. **Notificaciones en tiempo real** con la aplicación cerrada mediante mensajería push remota.
   2. **Almacenamiento de imágenes en Firebase Storage** para sustituir la compresión Base64 dentro de Firestore y mejorar la escalabilidad.
