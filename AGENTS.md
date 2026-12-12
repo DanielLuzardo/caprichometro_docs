@@ -18,7 +18,6 @@ Consulta los documentos relacionados con la tarea:
 - Documenta los acuerdos expresos y el funcionamiento comprobado. Distingue lo implementado de lo pendiente.
 - **Sincronización de la documentación:** Cada vez que se complete una funcionalidad en Android o iOS, o cuando se sincronicen avances entre repositorios, el agente **DEBE** contrastar el código real de ambos repositorios (`Caprichometro-Android` y `caprichometro_ios`) y actualizar la guía de la plataforma y los esquemas de `architecture/modules/`.
 - **Commits estrictamente atómicos (Atomic Commits):** Cada commit debe ser pequeño, indivisible y enfocado en una única tarea o cambio lógico concreto. Queda prohibido agrupar múltiples tareas o funcionalidades independientes en un único commit grande.
-- **Explicación y muestra obligatoria del código implementado:** Cada vez que el agente implemente o modifique código, **DEBE mostrar los fragmentos de código clave** que ha creado o modificado en su respuesta al usuario y **explicar por encima cómo funciona** y qué hace cada parte antes de dar por cerrada la tarea.
 - No añadas funcionalidades, validaciones, restricciones o tareas que el usuario no haya pedido.
 - Mantén las instrucciones compartidas en `common.md` y solo las particularidades en las guías de plataforma.
 - Conserva los nueve apartados existentes de las guías `common.md`, `android.md` e `ios.md`.

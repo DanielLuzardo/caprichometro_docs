@@ -24,7 +24,7 @@ Caprichómetro funciona íntegramente con clientes nativos (Kotlin/Compose y Swi
 
 ## Consecuencias y revisión futura (pendientes antes de producción masiva)
 
-- **Ventajas:** arranque rápido desde caché local, menor consumo de lecturas/listeners en Spark y arquitectura lista para pruebas offline (147 tests JUnit 5 en Android + suites XCTest en iOS).
+- **Ventajas:** arranque rápido desde caché local, menor consumo de lecturas/listeners en Spark y una arquitectura respaldada por suites automatizadas JUnit y XCTest. El recuento de pruebas cambia con el desarrollo y se registra en la memoria de entrega.
 - **Límites y deuda conocida:**
   - El filtrado de `visibleToUserIds` y la lectura sin índices compuestos descargan historial por `userId` o publicaciones públicas `nearbyCell` antes de recortar localmente; al crecer el volumen hará falta paginación por cursores/ventanas temporales e índices compuestos.
   - Sigue pendiente endurecer y auditar en Firebase Console las reglas de Firestore para confidencialidad estricta de `visibleToUserIds`, `userBlocks` y votos de no amigos sobre `nearbyCell`, así como valorar FCM/Cloud Functions para push con la app cerrada.
