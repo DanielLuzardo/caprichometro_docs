@@ -1,6 +1,13 @@
 # Caprichómetro — documentación
 
-Guías y contrato de datos compartidos de Caprichómetro para Android e iOS. Las aplicaciones incorporan este repositorio como submódulo en `shared-docs/`.
+Este es el repositorio de documentación compartida de Caprichómetro. Las aplicaciones Android e iOS se nutren de sus guías, el contrato de Firebase, las reglas, los fixtures y las decisiones técnicas. Ambas incorporan este repositorio como submódulo en `shared-docs/`.
+
+## Repositorios de las aplicaciones
+
+- **Android:** [Caprichometro-Android](https://github.com/adrianrobaina102/Caprichometro-Android).
+- **iOS:** [caprichometro_ios](https://github.com/DanielLuzardo/caprichometro_ios).
+
+Los dos proyectos consultan `shared-docs/` como referencia común para mantener los mismos acuerdos de datos y comportamiento. Al implementar o cambiar una funcionalidad, esta documentación se actualiza para que ambos equipos trabajen con el mismo contexto.
 
 ## Documentos disponibles
 
