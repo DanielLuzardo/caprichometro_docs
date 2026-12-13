@@ -16,7 +16,7 @@ Los usuarios necesitan ver la distancia aproximada en el feed público (**Genera
    - **`locationCell` (`caprices/{id}` y `users/{uid}`):** permite calcular distancias dentro de **Amigos** (incluido respaldo para caprichos históricos sin `locationCell` propio) **sin** hacer público el capricho ni aparecer en la consulta `whereNotEqualTo("nearbyCell", "")`.
 3. **Permiso mínimo en dispositivo:**
    - Android declara únicamente `ACCESS_COARSE_LOCATION` (`AndroidManifest.xml`) y solicita el permiso de forma no bloqueante, reutilizando una caché de 10 minutos (`AndroidLocationRepository`) y mostrando zona aproximada por `Geocoder` (`GetApproximatePlaceNameUseCase`).
-   - Ambos feeds dividen en UI un bloque inicial `< 50 km` (sin cabecera) y otro bloque `Caprichos más lejanos > 50 km` (`CapriceFeedSections`).
+4. **Orden de los feeds.** Amigos se ordena por fecha descendente y muestra la distancia como información adicional. Solo General separa las publicaciones a más de 50 km del resto.
 
 ## Alternativas descartadas en esta fase
 
@@ -28,4 +28,4 @@ Los usuarios necesitan ver la distancia aproximada en el feed público (**Genera
 - **Ventajas:** protección efectiva de la localización exacta, compatibilidad total de distancia Haversine entre Android e iOS usando el centro de celda, y aislamiento claro entre dudas privadas y públicas.
 - **Límites:** la precisión de distancia es orientativa (escala de unos kilómetros) y obtener `General` recorre publicaciones con `nearbyCell` ordenando en memoria.
 
-> Referencias: [caprices.md](../modules/caprices.md#11-feed-público-opcional-para-ti-por-cercanía--15-de-noviembre-de-2026) · [firebase-data-contract.md](../firebase-data-contract.md)
+> Referencias: [caprices.md](../modules/caprices.md#2-audiencia-y-ubicación) · [firebase-data-contract.md](../firebase-data-contract.md)

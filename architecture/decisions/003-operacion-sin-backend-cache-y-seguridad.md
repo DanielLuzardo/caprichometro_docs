@@ -9,9 +9,9 @@ Caprichómetro funciona íntegramente con clientes nativos (Kotlin/Compose y Swi
 
 ## Decisión
 
-1. **Arranque *cache-first* y entrega progresiva (`5 -> 20`) en Android:**
+1. **Arranque *cache-first* y entrega progresiva (`5 -> 10`) en Android:**
    - `MainActivity` prioriza la carga del feed inicial antes de abrir escuchas secundarias (`startup gate`).
-   - `GetFriendsCapricesUseCase` y `GetNearbyCapricesUseCase` emiten primero desde `Source.CACHE` (primeros `5` ítems inmediatos y resto de la página de `20` de `5` en `5`), posponen la hidratación de páginas posteriores a `observeNextPage` y usan caché TTL (`60 s`) con `Mutex` en `FirestoreUserProfileRepository`.
+   - `GetFriendsCapricesUseCase` y `GetNearbyCapricesUseCase` emiten primero desde `Source.CACHE` (primeros `5` ítems inmediatos y resto de la página de `10` de `5` en `5`), posponen la hidratación de páginas posteriores a `observeNextPage` y usan caché TTL (`60 s`) con `Mutex` en `FirestoreUserProfileRepository`.
 2. **Un único listener en vivo por amigo (`ObserveFriendCapricesUseCase.observeAllUpdates`):**
    - `FirestoreCapriceObservationRepository` observa altas (`ADDED`) y decisiones finales (`MODIFIED`) en una sola escucha por `friendUserId`, reduciendo a la mitad los listeners activos.
 3. **Integridad en cliente + App Check + Transacciones:**

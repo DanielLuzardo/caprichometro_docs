@@ -1,55 +1,24 @@
-# Servicios, Configuración, Librerías y Recursos — Caprichómetro
+# Servicios y librerías — Caprichómetro
 
-> Documento base alineado con la sección **«Servicios y recursos»** y los apartados **5 (Gestión y persistencia de datos)** y **6 (Desarrollo e implementación)** de la memoria PAMN.
+Resumen de servicios externos y dependencias directas de las dos apps. Las versiones se consultan en los archivos de dependencias del proyecto; las dependencias transitivas no se duplican aquí.
 
----
+## Servicios usados
 
-## 1. Servicios externos y configuración reproducible (sin credenciales reales)
+| Servicio | Uso |
+|---|---|
+| **Firebase Authentication** | Registro e inicio de sesión con correo y Google. Android usa Credential Manager; iOS, Google Sign-In. |
+| **Cloud Firestore** | Perfiles, amistades, caprichos, votos, comentarios, fotos y denuncias. El esquema común está en [`firebase-data-contract.md`](firebase-data-contract.md). |
+| **Firebase App Check** | Verifica las solicitudes del cliente: proveedor Debug durante desarrollo y Play Integrity en Android / App Attest o Device Check en iOS para distribución. |
+| **Ubicación del dispositivo** | Calcula celdas aproximadas de `0,05°` y nombres de zona. Se solicita permiso de ubicación aproximada; no se guardan coordenadas GPS exactas. |
+| **Capacidades del dispositivo** | Cámara y galería para elegir fotos; notificaciones locales para avisos de cierre de votación. No hay servidor backend propio. |
 
-Caprichómetro opera sin servidor backend propio sobre servicios *serverless* de **Firebase** y capacidades nativas del dispositivo:
+Los archivos de Firebase `app/google-services.json` y `GoogleService-Info.plist` son configuración local y no se incluyen en Git. En Android, `WEB_CLIENT_ID` puede configurarse en `local.properties` para Google Sign-In. No se deben copiar credenciales reales a la documentación.
 
-| Servicio / Capacidad | Uso en la app | Configuración requerida (local) |
-|---|---|---|
-| **Firebase Authentication** | Registro/login Email + Google Sign-In (`Credential Manager` en Android). | `app/google-services.json` (Android) / `GoogleService-Info.plist` (iOS) excluidos de Git; `WEB_CLIENT_ID` opcional en `local.properties`. |
-| **Cloud Firestore** | Colecciones `users`, `usernames`, `friendships`, `caprices` (+ subcolecciones `votes` y `media`). | Reglas de seguridad (`firestore.rules`) e índices compuestos: `(userId ASC, timestamp DESC)` y `(nearbyCell ASC, timestamp DESC)` en `caprices`. |
-| **Firebase App Check** | Protección de peticiones frente a clientes no autorizados (`Debug` en desarrollo, `Play Integrity` en Release Android; `AppAttest` / `DeviceCheck` en iOS). | Token debug registrado en consola Firebase durante desarrollo. |
-| **Ubicación y Geocodificación** | Cálculo de celdas aproximadas de `0,05°` (`ACCESS_COARSE_LOCATION` / `kCLLocationAccuracyKilometer`) y nombre de zona (`Geocoder` / `CLGeocoder`). | Permiso de ubicación aproximada en tiempo de ejecución; nunca se suben coordenadas exactas. |
-| **Notificaciones y Cámara** | Avisos locales al vencer los 5 minutos (`AlarmManager` / `UserNotifications`) y captura/selección de foto WebP. | Permisos `CAMERA` y `POST_NOTIFICATIONS` declarados en `AndroidManifest.xml`. |
+## Dependencias principales
 
-### 1.1 Ejemplo de configuración local (sin secretos)
+### Android
 
-**`local.properties` (Android, raíz del proyecto):**
-```properties
-sdk.dir=/ruta/a/Android/Sdk
-WEB_CLIENT_ID=000000000000-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com
-```
-
-**`app/google-services.json` (plantilla de estructura usada en CI sin credenciales):**
-```json
-{
-  "project_info": {
-    "project_number": "000000000000",
-    "project_id": "caprichometro-ci-stub"
-  },
-  "client": [
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
-        "android_client_info": { "package_name": "com.example.caprichometro" }
-      },
-      "oauth_client": [],
-      "api_key": [{ "current_key": "CI-STUB-KEY" }]
-    }
-  ],
-  "configuration_version": "1"
-}
-```
-
----
-
-## 2. Librerías, versiones y licencias
-
-### 2.1 Android (`gradle/libs.versions.toml` · AGP `9.4.1` · Kotlin `2.2.10` · SDK `26–37` · Java `11`)
+Versiones de referencia: AGP `9.4.1`, Kotlin `2.2.10`, SDK mínimo `26`.
 
 | Librería / Artefacto | Versión | Uso | Licencia |
 |---|---|---|---|
@@ -60,19 +29,21 @@ WEB_CLIENT_ID=000000000000-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.apps.googleuserconte
 | **Firebase Auth / Firestore / App Check** | `22.3.1` / `27.1.0` / `18.0.0` | Autenticación, BD en tiempo real y seguridad | Apache 2.0 |
 | **Coil Compose** (`io.coil-kt:coil-compose`) | `2.6.0` | Carga asíncrona y caché de imágenes | Apache 2.0 |
 | **Kotlinx Coroutines** (`play-services`, `test`) | `1.7.3` | Concurrencia estructurada y pruebas | Apache 2.0 |
+| **AndroidX WorkManager** (`work-runtime-ktx`) | `2.10.0` | Trabajo diferido en segundo plano | Apache 2.0 |
 | **Desugar JDK Libs** (`desugar_jdk_libs`) | `2.0.4` | API `java.time` en Android 8+ (API 26+) | GPLv2 w/ Classpath Exception |
 | **JUnit 5 / AssertJ / MockK / Compose UI Test** | `5.10.1` / `3.24.2` / `1.13.8` | Suite de pruebas unitarias e instrumentadas | EPL 2.0 / Apache 2.0 |
 
-### 2.2 iOS (`caprichometro_ios`)
-- `[COMPLETAR POR EL EQUIPO: añadir versión exacta de Xcode, deployment target de iOS y versiones SPM de Firebase iOS SDK / GoogleSignIn]`.
+La fuente de versiones es `Caprichometro-Android/gradle/libs.versions.toml` y la configuración del módulo `app`.
 
----
+### iOS
 
-## 3. Recursos gráficos y fuentes consultadas
+| Dependencia | Versión fijada | Uso | Licencia |
+|---|---:|---|---|
+| Firebase Apple SDK | `13.1.1` | Authentication, Firestore y App Check | Apache 2.0 |
+| Google Sign-In iOS SDK | `10.1.0` | Inicio con Google | Apache 2.0 |
 
-- **Recursos gráficos:** Iconografía estándar de Material Icons (`material-icons-core`), iconos vectoriales propios dibujados en Compose `Canvas` (`CameraNavIcon`, `GridTabIcon`, `StatsBarTabIcon`, `DecisionDonutChart`) / SF Symbols en iOS y logotipo propio de la aplicación (`ic_caprichometro_logo`).
-- **Fuentes y documentación oficial consultada:**
-  - Documentación oficial de Android Developers (Jetpack Compose, Semantics/Accessibility, Credential Manager).
-  - Documentación oficial de Firebase (Authentication, Cloud Firestore Security Rules & Indexes, App Check).
-  - Documentación oficial de Apple Developer (SwiftUI, Swift Concurrency, UserNotifications, CoreLocation).
-  - W3C WAI — *WCAG 2.2* y *WCAG2ICT* (criterios de contraste y accesibilidad móvil).
+Las versiones fijadas están en `Caprichometro.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`. SwiftUI, Swift Concurrency, Core Location y UserNotifications forman parte de las plataformas de Apple; no son paquetes externos del proyecto.
+
+## Recursos
+
+La interfaz usa Material Icons y dibujos propios en Android, SF Symbols en iOS y el logotipo de Caprichómetro. Las licencias y versiones deben actualizarse desde los archivos de dependencias de cada app, que son la fuente de verdad.

@@ -10,7 +10,7 @@ El proyecto incluye registro e inicio de sesión, perfiles identificados por un 
 
 La duración de cinco minutos es un requisito del producto. Para conocer el comportamiento implementado, consulta las guías de plataforma y los documentos de módulos; no uses notas históricas como estado actual.
 
-Se ha acordado organizar el proyecto en tres repositorios: `Caprichometro-Android`, `Caprichometro-iOS` y `caprichometro_docs`. El repositorio de documentación se utiliza como submódulo Git (`shared-docs/`) de las aplicaciones. Las aplicaciones Android e iOS ya cuentan con repositorios independientes y el submódulo integrado.
+Android (`Caprichometro-Android`) e iOS (`caprichometro_ios`) incorporan `caprichometro_docs` como submódulo Git en `shared-docs/`.
 
 ## 2. Reglas generales para modificar el código
 

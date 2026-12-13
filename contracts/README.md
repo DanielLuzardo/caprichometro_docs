@@ -4,4 +4,4 @@ Fixtures de referencia compartidos entre **Android** e **iOS** para validar que 
 
 - `_documentId` representa `document.documentID` / `DocumentSnapshot.id` en Firestore (no es un campo persistido salvo en casos legados tolerados por lectura).
 - En `users` y `friendships`, los campos `createdAtEpochMillis` / `updatedAtEpochMillis` representan el instante del `Timestamp` nativo de Firestore en milisegundos desde Unix epoch.
-- En Android se validan automáticamente en `FirebaseDataContractTest`. En iOS pueden usarse equivalentes con `Decodable` o tests sobre diccionarios Firestore.
+- Android comprueba los ejemplos con `FirebaseDataContractTest`. En iOS, `FirestoreCapriceDecoderTests` lee `caprice_private.json`, `caprice_nearby.json` y `caprice_legacy_image.json` para comprobar la audiencia, la ubicación y la compatibilidad con fotos antiguas.
