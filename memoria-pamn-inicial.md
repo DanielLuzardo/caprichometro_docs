@@ -5,6 +5,7 @@
 - **Versiones estables identificadas:**
   - Android `v1.0.0` — commit `d1cbe9a` (11 de diciembre de 2026).
   - iOS `v1.0.0` — commit `2c8125f` (12 de diciembre de 2026).
+- **Fecha:** Diciembre 2026
 - **Tablero de seguimiento:** [Caprichómetro en Trello](https://trello.com/b/qGrs7urE/caprichometro)
 
 ---
@@ -223,20 +224,23 @@ En Android la organización sigue la misma idea: las capturas muestran los módu
 
 ## 5. Gestión de datos y comunicación entre servicios
 
-La aplicación no mantiene un servidor propio: usa **Firebase Authentication** para la identidad y **Cloud Firestore** para los datos. El contrato de campos completo y sus notas de compatibilidad están en [architecture/firebase-data-contract.md](architecture/firebase-data-contract.md).
+La aplicación no mantiene un servidor propio: usa **Firebase Authentication** para la identidad y **Cloud Firestore** para los datos.
+
+Durante el desarrollo de la aplicación se incorporó y probó Firebase App Check como mecanismo adicional de protección de los servicios de Firebase. Sin embargo, esta protección se desactivó durante el proceso de desarrollo, con el objetivo de simplificar y facilitar el desarrollo.
+
+El contrato de campos completo y sus notas de compatibilidad están en [architecture/firebase-data-contract.md](architecture/firebase-data-contract.md).
 
 | Ruta Firestore | Campos principales | Uso |
 |---|---|---|
-| `users/{uid}` | `username`, `createdAt`, `bio`, `photoUrl`, `locationCell` | Perfil y celda aproximada del usuario. |
+| `users/{uid}` | `username`, `createdAt`, `bio?`, `photoUrl?`, `locationCell?` | Perfil y celda aproximada del usuario. |
 | `usernames/{username}` | `uid` | Reserva y búsqueda de nombres únicos. |
-| `friendships/{id}` | `memberIDs`, `requestedBy`, `status`, fechas | Solicitudes y amistades aceptadas o rechazadas. |
+| `friendships/{id}` | `memberIDs`, `requestedBy`, `status`, `updatedAt`, `createdAt`, `id` | Solicitudes y amistades aceptadas o rechazadas. |
 | `userBlocks/{blocker}/blockedUsers/{blocked}` | `createdAt` | Bloqueos dirigidos. |
-| `caprices/{id}` | `userId`, `type`, `question`, `answer1`, `answer2`, `price?`, `timestamp`, `visibleToUserIds?`, `nearbyCell?`, `locationCell?`, `finalDecision?`, `finalDecisionAt?` | Publicación, audiencia, geografía aproximada y decisión final. `timestamp` es Unix en milisegundos; el voto dura cinco minutos. |
+| `caprices/{id}` | `answer1`, `answer2`, `hasImage?`, `imageUrl?`, `locationCell?`, `nearbyCell?`, `price?`, `question`, `timestamp`, `type`, `userId`, `visibleToUserIds?`, `finalDecision?`, `finalDecisionAt?` | Publicación, audiencia, geografía aproximada y decisión final. `timestamp` es Unix en milisegundos; el voto dura cinco minutos. |
 | `caprices/{documentID}/votes/{voterId}` | `option` (`1` o `2`), `voterId`, `timestamp` | Un voto por usuario y capricho; puede actualizarse durante el plazo permitido. |
-| `caprices/{id}/comments/{commentId}` | `userId`, `username`, `text` (1–200 caracteres), `createdAt` | Comentarios asociados a la publicación. |
+| `caprices/{id}/comments/{commentId}` | `userId`, `username`, `text`, `createdAt`, `capriceOwnerUserId` | Comentarios asociados a la publicación. |
 | `caprices/{id}/media/image` | `imageUrl`, `userId`, `createdAt` | Foto del capricho; admite imágenes WebP codificadas o enlaces HTTPS, manteniendo compatibilidad con publicaciones anteriores. |
-| `caprices/{id}/reports/{reporterId}` | `capriceId`, `capriceOwnerUserId`, `reporterUserId`, `reason`, `details?`, `createdAt` | Denuncia de una publicación, con motivo y detalles opcionales. |
-| `users/{uid}/reportedCaprices/{id}` | `capriceId`, `capriceOwnerUserId`, `reason`, `createdAt` | Registro privado que permite ocultar la publicación al denunciante. |
+| `caprices/{id}/reports/{reporterId}` y `users/{uid}/reportedCaprices/{id}` | **reports**: `capriceId`, `capriceOwnerUserId`, `reporterUserId`, `reason`, `details` (opcional), `createdAt`<br>**reportedCaprices**: `capriceId`, `capriceOwnerUserId`, `reason`, `createdAt` | Registro de denuncias y publicaciones que el denunciante oculta. |
 
 La audiencia de una publicación privada se guarda en `visibleToUserIds`; *General* usa una zona aproximada (`nearbyCell`) y las distancias entre amigos se calculan con `locationCell`, sin guardar nunca el GPS exacto. Los clientes aplican filtros de amistad y bloqueos en pantalla, mientras que las reglas de Firestore validan la identidad, los permisos de cada colección y el cierre temporal de los votos con hora del servidor.
 
@@ -341,7 +345,6 @@ Para asegurar que ambas aplicaciones se comportan igual y no se rompen con cada 
 |---|---|---|
 | **Pruebas unitarias** | **229 pruebas** en verde, sin fallos ni omitidas. | **229 pruebas** en simulador (**225** en verde y **4** omitidas que requieren emulador local de Firestore). |
 | **Interfaz y accesibilidad** | Pruebas de pantalla en móvil real y auditoría de accesibilidad superada (**7/7**). | Pruebas de paridad entre plataformas y auditoría de accesibilidad superada (**7/7** en iPhone 12 y simulador). |
-| **Rendimiento** | Arranque en frío de **803 ms** y en caliente de **196 ms** en una medición previa en móvil físico (Samsung Galaxy A53 5G). La nueva batería de arranque y fluidez de scroll registró **2.785 ms** en frío, **687 ms** en templado y **34,4 ms** por fotograma al ejecutarse en emulador (más lenta por la virtualización gráfica). | Suite específica de rendimiento para medir arranque en frío, vuelta a primer plano y fluidez de scroll en el feed. |
 | **Rendimiento** | Arranque en frío de **803 ms** y en caliente de **196 ms** en una medición previa en móvil físico (Samsung Galaxy A53 5G). La nueva batería de arranque y fluidez de scroll registró **2.785 ms** en frío, **687 ms** en templado y **34,4 ms** por fotograma al ejecutarse en emulador (más lenta por la virtualización gráfica). | Batería XCTest **ejecutada: 3/3 pruebas superadas** en simulador iPhone 18 Pro y iPhone 12 físico. En el iPhone 12: arranque en frío de **1,53–1,83 s**; reanudación de **2,11–2,55 s**, con **1–3 tirones** (16,7–133,3 ms); scroll del feed de **5,06 s**. |
 | **Calidad y CI** | Análisis estático sin errores, **SonarQube** superado (**81,2 %** de cobertura global, `0` bugs) y **GitHub Actions** en cada cambio. | **GitHub Actions** y análisis en **SonarQube Cloud**. |
 
@@ -510,8 +513,8 @@ A continuación se muestran ejemplos representativos de cómo se formularon las 
 | Consulta representativa | Decisión y cambio aplicado | Cómo se comprobó |
 |---|---|---|
 | «Revisa estas tarjetas de interfaz, quita textos repetidos y mantén la estética de Caprichómetro.» | Con apoyo de la skill `Unslop UI`, se simplificaron metadatos redundantes conservando la información clave de autor, ubicación, opción y estado. | Revisión visual de las capturas finales de feed, votación activa y veredicto, sin alterar la lógica de votos. |
-| «Compara el modelo de Firestore y las reglas con el flujo de comentarios; señala qué valida el cliente y qué el servidor.» | Sirvió para ajustar la documentación y dejar claro qué comprobaciones realiza la app y cuáles garantizan las reglas de Firebase. | Contraste con el contrato de datos compartido, las reglas desplegadas y pruebas entre cuentas. |
-| «Explica este error de compilación en SwiftUI y divide la vista para simplificarla.» | Se dividieron pantallas extensas en subcomponentes más pequeños manteniendo exactamente el mismo comportamiento y acciones. | Compilación en Xcode y comprobación en simulador e iPhone junto con la auditoría de accesibilidad (**7/7**). |
+| «Esta pantalla de SwiftUI es demasiado grande y da errores al compilar. ¿Puedes ayudarme a dividirla?» | Se dividió la pantalla en componentes más pequeños para facilitar su mantenimiento sin cambiar su funcionamiento. | Compilación en Xcode y revisión de la pantalla en simulador y dispositivo físico. |
+| «Al intentar publicar un comentario aparece un error de permisos. ¿Puedes revisar qué está fallando?» | Se revisaron los datos enviados por la aplicación y las reglas de Firestore para corregir los permisos necesarios. | Pruebas entre dos cuentas para comprobar que los comentarios se guardaban y podían consultarse. |
 
 ---
 

@@ -16,6 +16,7 @@ usernames/{username}
   uid: string
 
 friendships/{friendshipID}
+  id: string (opcional, Android también guarda el identificador de la ruta)
   memberIDs: string[] (dos UID)
   requestedBy: string (UID que envió la solicitud)
   status: "pending" | "accepted" | "declined"

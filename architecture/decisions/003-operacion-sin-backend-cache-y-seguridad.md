@@ -15,7 +15,7 @@ Caprichómetro funciona íntegramente con clientes nativos (Kotlin/Compose y Swi
 2. **Un único listener en vivo por amigo (`ObserveFriendCapricesUseCase.observeAllUpdates`):**
    - `FirestoreCapriceObservationRepository` observa altas (`ADDED`) y decisiones finales (`MODIFIED`) en una sola escucha por `friendUserId`, reduciendo a la mitad los listeners activos.
 3. **Integridad en cliente + App Check + Transacciones:**
-   - `AppCheckInstaller` habilita Firebase App Check (`Debug` en desarrollo / `Play Integrity` en `release`), combinado con `isMinifyEnabled = true` + `isShrinkResources = true` (R8).
+   - `AppCheckInstaller` configura los proveedores de Firebase App Check (la exigencia se desactivó durante el desarrollo) (`Debug` en desarrollo / `Play Integrity` en `release`), combinado con `isMinifyEnabled = true` + `isShrinkResources = true` (R8).
    - `FirestoreVoteRepository.castVote` ejecuta `db.runTransaction` (existencia, no-autor, audiencia/General, plazo de 5 min, idempotencia por `votes/{voterId}`, amistad y bloqueos bidireccionales), y `DeleteAccountUseCase` valida sesión reciente antes de borrar colecciones paso a paso.
 
 ## Alternativas descartadas en esta fase

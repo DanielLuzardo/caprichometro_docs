@@ -12,7 +12,7 @@
        │
        ▼ (2. Crea o valida credenciales primero en Firebase Authentication para cumplir isSignedIn())
 [ 🧠 Casos de uso de autenticación + 🔑 FirebaseAuthRepository ]
-       │  (Android protege además los SDK con AppCheckInstaller: Debug / Play Integrity)
+       │  (Android configura AppCheckInstaller con Debug / Play Integrity)
        │
        ▼ (3. Si falta el perfil, reserva el nombre y guarda los datos garantizando unicidad mediante transacción)
 [ ☁️ FirestoreUserProfileRepository — Ejecuta db.runTransaction:

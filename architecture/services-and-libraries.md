@@ -8,7 +8,7 @@ Resumen de servicios externos y dependencias directas de las dos apps. Las versi
 |---|---|
 | **Firebase Authentication** | Registro e inicio de sesión con correo y Google. Android usa Credential Manager; iOS, Google Sign-In. |
 | **Cloud Firestore** | Perfiles, amistades, caprichos, votos, comentarios, fotos y denuncias. El esquema común está en [`firebase-data-contract.md`](firebase-data-contract.md). |
-| **Firebase App Check** | Verifica las solicitudes del cliente: proveedor Debug durante desarrollo y Play Integrity en Android / App Attest o Device Check en iOS para distribución. |
+| **Firebase App Check** | Se probó y se desactivó durante el desarrollo. Los clientes conservan el proveedor Debug durante desarrollo y Play Integrity en Android / App Attest o Device Check en iOS para distribución. |
 | **Ubicación del dispositivo** | Calcula celdas aproximadas de `0,05°` y nombres de zona. Se solicita permiso de ubicación aproximada; no se guardan coordenadas GPS exactas. |
 | **Capacidades del dispositivo** | Cámara y galería para elegir fotos; notificaciones locales para avisos de cierre de votación. No hay servidor backend propio. |
 
