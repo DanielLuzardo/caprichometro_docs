@@ -16,9 +16,9 @@ Estas son las áreas en las que más se centró cada uno.
 |---|---|
 | Registro, inicio de sesión y gestión de sesiones. | Creación y publicación de caprichos y selección de audiencia. |
 | Búsqueda de usuarios, solicitudes de amistad y bloqueos. | Votaciones, rectificación del voto, veredictos y decisión final del autor. |
-| Diseño de la interfaz, navegación y experiencia de usuario. | Optimización del arranque y de la fluidez al recorrer las publicaciones. |
-| Diseño del perfil, los recuerdos y las estadísticas. | Compresión de imágenes en WebP y gestión de la caché. |
-| Comentarios y notificaciones de actividad. | Optimización de las consultas a Firestore y carga progresiva de publicaciones. |
+| Diseño de la interfaz y experiencia de usuario. | Perfil, recuerdos y estadísticas. |
+| Comentarios y notificaciones de actividad. | Compresión de imágenes en WebP y gestión de la caché. |
+| Navegación y ajustes en ambas apps para que las pantallas se vieran y funcionaran de forma parecida. | Optimización del arranque, las consultas a Firestore y la carga progresiva de publicaciones. |
 
 **Trabajo compartido**
 
