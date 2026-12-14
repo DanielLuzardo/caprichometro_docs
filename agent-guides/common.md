@@ -25,7 +25,7 @@ Android (`Caprichometro-Android`) e iOS (`caprichometro_ios`) incorporan `capric
 
 ## 3. Estructura del proyecto
 
-El repositorio contiene las guías de plataforma, la memoria, los documentos de arquitectura, capturas, fixtures de contrato, reglas de Firebase y convenciones de Git:
+El repositorio contiene las guías de plataforma, los documentos de arquitectura, capturas, fixtures de contrato, reglas de Firebase y convenciones de Git:
 
 ```text
 caprichometro_docs/
@@ -44,9 +44,7 @@ caprichometro_docs/
 ├── firebase/
 │   ├── firestore.indexes.json
 │   └── firestore.rules
-├── firebase.json
-├── enlaces-repositorios.txt
-└── memoria-pamn-inicial.md
+└── firebase.json
 ```
 
 `agent-guides/` contiene instrucciones. Los flujos y decisiones técnicas están documentados en `architecture/`; los datos comunes, en el contrato de Firebase. No des por existentes rutas que no estén en el repositorio.

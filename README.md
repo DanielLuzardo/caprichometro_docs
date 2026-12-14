@@ -2,6 +2,30 @@
 
 Este es el repositorio de documentación compartida de Caprichómetro. Las aplicaciones Android e iOS se nutren de sus guías, el contrato de Firebase, las reglas, los fixtures y las decisiones técnicas. Ambas incorporan este repositorio como submódulo en `shared-docs/`.
 
+## Autoría y reparto del trabajo
+
+**Grupo de prácticas 14 · PAMN**
+
+Cada uno desarrolló una aplicación completa. **Daniel Luzardo Martín se encargó de iOS** con Swift y SwiftUI, y **Adrián Robaina Mejías se encargó de Android** con Kotlin y Jetpack Compose. Cada uno implementó en su plataforma todas las pantallas, la lógica de la aplicación, la conexión con Firebase y las pruebas.
+
+Muchas veces decidíamos juntos cómo implementar una funcionalidad. Después, uno de los dos la desarrollaba primero en su plataforma y el otro tomaba esa versión como referencia para reproducir su diseño y comportamiento con la mayor fidelidad posible. Según la funcionalidad, unas veces empezábamos por iOS y otras por Android.
+
+Estas son las áreas en las que más se centró cada uno.
+
+| Daniel Luzardo Martín · iOS | Adrián Robaina Mejías · Android |
+|---|---|
+| Registro, inicio de sesión y gestión de sesiones. | Creación y publicación de caprichos y selección de audiencia. |
+| Búsqueda de usuarios, solicitudes de amistad y bloqueos. | Votaciones, rectificación del voto, veredictos y decisión final del autor. |
+| Diseño de la interfaz, navegación y experiencia de usuario. | Optimización del arranque y de la fluidez al recorrer las publicaciones. |
+| Diseño del perfil, los recuerdos y las estadísticas. | Compresión de imágenes en WebP y gestión de la caché. |
+| Comentarios y notificaciones de actividad. | Optimización de las consultas a Firestore y carga progresiva de publicaciones. |
+
+**Trabajo compartido**
+
+Juntos definimos la arquitectura hexagonal y el modelo de datos de Firebase. Acordamos cómo guardar y leer la información para que, por ejemplo, un capricho publicado desde Android se pudiera ver, comentar y votar desde iOS, y viceversa.
+
+También revisamos la accesibilidad de ambas aplicaciones, preparamos pruebas automatizadas y mediciones de rendimiento, configuramos la integración continua y redactamos la documentación. Durante el desarrollo comparamos las dos versiones para detectar diferencias y corregirlas en cada plataforma.
+
 ## Repositorios de las aplicaciones
 
 - **Android:** [Caprichometro-Android](https://github.com/adrianrobaina102/Caprichometro-Android).
@@ -13,8 +37,6 @@ Los dos proyectos consultan `shared-docs/` como referencia común para mantener 
 
 | Documento | Contenido |
 | --- | --- |
-| [Memoria PAMN](memoria-pamn-inicial.md) | Memoria principal del proyecto (requisitos, UX, arquitectura, datos, pruebas, proceso, IA y trabajo futuro). |
-| [Enlaces a repositorios](enlaces-repositorios.txt) | URLs de los repositorios del proyecto. |
 | [AGENTS.md](AGENTS.md) | Entrada para la IA y reglas para mantener esta documentación. |
 | [Guía común](agent-guides/common.md) | Acuerdos compartidos de producto, arquitectura y desarrollo. |
 | [Guía Android](agent-guides/android.md) | Particularidades de Kotlin, Jetpack Compose, Gradle, App Check y pruebas en Android. |
@@ -35,8 +57,6 @@ Los dos proyectos consultan `shared-docs/` como referencia común para mantener 
 ## Estructura
 
 ```text
-memoria-pamn-inicial.md   Memoria final del proyecto (visión global, casos de uso y diagramas).
-enlaces-repositorios.txt  Listado de repositorios del proyecto.
 agent-guides/             Instrucciones comunes y de cada plataforma.
 architecture/             Contrato de datos compartido, servicios/librerías, ADRs y detalle por módulo.
 captures/                 Capturas de pantalla de la aplicación.
